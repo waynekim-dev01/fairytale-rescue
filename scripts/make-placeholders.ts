@@ -23,7 +23,7 @@ interface Want {
   id: string;
   w: number;
   h: number;
-  kind: '배경' | '물체' | '도구' | '캐릭터' | '파티클';
+  kind: '배경' | '물체' | '도구' | '캐릭터' | '파티클' | 'UI';
 }
 
 const ASSETS = 'assets';
@@ -97,6 +97,14 @@ function shape(want: Want): string {
        <path d="M${c - 12} ${h * 0.58} L${c + 12} ${h * 0.58} L${c} ${h * 0.7} Z" fill="#e8a040"/>`,
     );
   }
+  if (id === 'ui_pot') {
+    return svg(
+      w,
+      h,
+      `<path d="M${w * 0.1} ${h * 0.35} H${w * 0.9} L${w * 0.82} ${h * 0.92} Q${w / 2} ${h} ${w * 0.18} ${h * 0.92} Z" fill="#9a8a78" stroke="#5a4a3a" stroke-width="${sw}"/>
+       <rect x="${w * 0.04}" y="${h * 0.26}" width="${w * 0.92}" height="${h * 0.12}" rx="${h * 0.06}" fill="#b8a690" stroke="#5a4a3a" stroke-width="${sw}"/>`,
+    );
+  }
   if (id === 'char_hero') {
     return svg(
       w,
@@ -151,10 +159,11 @@ function wantsFrom(scenes: Scene[]): Map<string, Want> {
   const charSize: Record<string, [number, number]> = {
     char_hero: [220, 360],
     char_boogi: [180, 180],
+    ui_pot: [230, 210],
   };
   for (const id of REQUIRED_ASSETS) {
     const [w, h] = charSize[id] ?? [200, 200];
-    put({ id, w, h, kind: '캐릭터' });
+    put({ id, w, h, kind: id.startsWith('ui_') ? 'UI' : '캐릭터' });
   }
   return wants;
 }

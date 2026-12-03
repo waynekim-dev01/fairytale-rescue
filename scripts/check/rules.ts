@@ -2,6 +2,7 @@
  * check-content 규칙 (설계안 11절). 규칙 번호가 표와 같다.
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
+import { LineBook } from '../../src/content/lines';
 import { COMMON_LINES, REQUIRED_ASSETS } from '../../src/content/required';
 import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
 import {
@@ -9,7 +10,6 @@ import {
   LICENSE_REQUIRED,
   LINE_COLUMNS,
   LINE_SITUATIONS,
-  type LineRow,
   NAME_SLOT,
   NO_TOOL_NAME_SITUATIONS,
   QUESTION_SITUATIONS,
@@ -75,22 +75,6 @@ function interactionUses(s: Scene) {
 
 function allCues(s: Scene): { animId: string; cue: Cue }[] {
   return Object.entries(s.anims).flatMap(([animId, cues]) => cues.map((cue) => ({ animId, cue })));
-}
-
-class LineIndex {
-  readonly rows: LineRow[];
-  private readonly byId = new Map<string, LineRow>();
-  constructor(rows: LineRow[]) {
-    this.rows = rows;
-    for (const r of rows) if (!this.byId.has(r.id)) this.byId.set(r.id, r);
-  }
-  /** 번호 없이 부른 ID면 변형(_01, _02…)을 모두 돌려준다 */
-  resolve(ref: string): LineRow[] {
-    const exact = this.byId.get(ref);
-    if (exact) return [exact];
-    const re = new RegExp(`^${ref}_\\d{2}$`);
-    return this.rows.filter((r) => re.test(r.id));
-  }
 }
 
 // ───────────────────────── A. 기획안 10장 자동 검사 ─────────────────────────
@@ -457,7 +441,7 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   return refs;
 }
 
-function ruleD(p: Project, add: Add, lines: LineIndex): void {
+function ruleD(p: Project, add: Add, lines: LineBook): void {
   const assetIds = new Set(p.assets.map((a) => a.id));
   const missingAsset = (id: string, what: string, where: string, file?: string) => {
     if (assetIds.has(id)) return;
@@ -755,7 +739,7 @@ function ruleD(p: Project, add: Add, lines: LineIndex): void {
 
 // ───────────────────────── E. 대사·자막 원칙 ─────────────────────────
 
-function ruleE(p: Project, add: Add, lines: LineIndex): void {
+function ruleE(p: Project, add: Add, lines: LineBook): void {
   const { subtitle, check } = p.config;
   // E1: 문제·둘러보기·시범·힌트 대사에 정답 도구 이름 금지
   const allToolNames = new Map<string, Set<string>>(); // 장면 접두 → 이름들
@@ -1033,7 +1017,7 @@ function readyPresets(): string[] {
     .map(([n]) => n);
 }
 
-function ruleG(p: Project, add: Add, lines: LineIndex): void {
+function ruleG(p: Project, add: Add, lines: LineBook): void {
   const { config } = p;
   // 설정값 자체: 준비된 프리셋마다 기본값이 있고 범위 안
   for (const name of readyPresets()) {
@@ -1219,7 +1203,7 @@ function ruleG(p: Project, add: Add, lines: LineIndex): void {
 
 // ───────────────────────── H. 바깥 연결 없음·엔진 분리 ─────────────────────────
 
-function ruleH(p: Project, add: Add, lines: LineIndex): void {
+function ruleH(p: Project, add: Add, lines: LineBook): void {
   const URL = /https?:\/\/[^\s"'`)]+/g;
   for (const t of p.rawTexts) {
     for (const m of t.text.matchAll(URL)) {
@@ -1277,7 +1261,7 @@ function COMMON_REQUIRED_IDS(): string[] {
 export function runChecks(p: Project): Issue[] {
   const issues: Issue[] = [...p.loadIssues];
   const add: Add = (i) => issues.push(i);
-  const lines = new LineIndex(p.lineTables.flatMap((t) => t.rows));
+  const lines = new LineBook(p.lineTables.flatMap((t) => t.rows));
   ruleA(p, add);
   ruleC(p, add);
   ruleD(p, add, lines);
@@ -1288,4 +1272,4 @@ export function runChecks(p: Project): Issue[] {
   return issues;
 }
 
-export const _test = { answerToolIds, LineIndex };
+export const _test = { answerToolIds, LineBook };

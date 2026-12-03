@@ -323,6 +323,8 @@ CLAUDE.md "숫자 설정값은 모두 config" 원칙을 지키려고 이렇게 �
 | 칸 | 뜻 | 10장 v2와의 관계 |
 | --- | --- | --- |
 | `id`, `chapter`, `scene_no`, `beat` | 장면 ID, 챕터, 장면 번호, 챕터 리듬 단계(intro·explore·crisis·battle·celebrate) | 같음 |
+| `title` | 시작 화면·지도에 보이는 장면 이름 (예: "가시덤불") | 추가 (4단계) |
+| `actors` | 구조대원·부기가 처음 서 있는 자리 | 추가 (3단계) |
 | `time_budget_sec` | 장면 목표 시간(초), 210 이하 | 같음 |
 | `map_node` | 지도 징검돌 위치 (나중) | 챕터 파일에서 장면 파일로 옮김 → 장면 추가 때 챕터 파일을 안 고침 |
 | `background` | 배경 그림 ID | 추가 |

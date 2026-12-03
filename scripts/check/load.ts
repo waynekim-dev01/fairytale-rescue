@@ -7,9 +7,9 @@ import { join, relative } from 'node:path';
 import JSON5 from 'json5';
 import type { z } from 'zod';
 import { csvRecords, parseCsv } from '../../src/content/csv';
+import { parseLineTable } from '../../src/content/lines';
 import { GameConfigSchema } from '../../src/content/schema/config';
 import { ChapterSchema, FallbacksSchema, SceneSchema } from '../../src/content/schema/scene';
-import type { LineRow } from '../../src/content/schema/tables';
 import type { AssetEntry, ImageInfo, Issue, LineTable, Located, Project } from './types';
 
 function walk(dir: string): string[] {
@@ -99,26 +99,7 @@ function parseLocated<T>(
 }
 
 export function readLineTable(file: string, text: string): LineTable {
-  const { header, records } = csvRecords(parseCsv(text));
-  const badRows: LineTable['badRows'] = [];
-  const rows: LineRow[] = [];
-  for (const r of records) {
-    if (r.cellCount !== header.length) badRows.push({ line: r.line, cellCount: r.cellCount });
-    const v = r.values;
-    rows.push({
-      id: v['대사 ID'] ?? '',
-      scene: v.장면 ?? '',
-      situation: v.상황 ?? '',
-      text: v.대사 ?? '',
-      subtitle: v.자막 ?? '',
-      emotion: v.감정 ?? '',
-      speed: v.속도 ?? '',
-      memo: v.메모 ?? '',
-      file,
-      line: r.line,
-    });
-  }
-  return { file, header, rows, badRows };
+  return { file, ...parseLineTable(file, text) };
 }
 
 async function imageInfo(path: string): Promise<ImageInfo | undefined> {
