@@ -1,0 +1,82 @@
+import Phaser from 'phaser';
+import { config } from '../app/config';
+import { theme } from './theme';
+
+/** 누른 자리에 퍼지는 동그라미 (빈 곳을 눌러도 반응 — "모든 입력에 무언가 반응") */
+export function ripple(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  layer?: Phaser.GameObjects.Layer,
+): void {
+  const ui = config.ui;
+  const circle = scene.add.circle(x, y, ui.tap_ripple_px / 2, 0xffffff, 0.6).setDepth(10_000);
+  layer?.add(circle);
+  scene.tweens.add({
+    targets: circle,
+    scale: 2,
+    alpha: 0,
+    duration: ui.tap_ripple_sec * 1000,
+    ease: 'Quad.easeOut',
+    onComplete: () => circle.destroy(),
+  });
+}
+
+/** 임시 그림 라벨 글자 (한글 이름). 그림 파일에 굽지 않고 화면 위에 띄운다. */
+export function labelText(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+): Phaser.GameObjects.Text {
+  return scene.add
+    .text(x, y, text, {
+      fontFamily: theme.font,
+      fontSize: `${config.ui.label_font_px}px`,
+      color: theme.labelText,
+      stroke: theme.labelStroke,
+      strokeThickness: Math.round(config.ui.label_font_px / 4),
+    })
+    .setOrigin(0.5, 1);
+}
+
+/** 둥근 네모 버튼 (글자). 누르면 onTap. */
+export function textButton(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  text: string,
+  fontPx: number,
+  onTap: () => void,
+  color: number = theme.button,
+): Phaser.GameObjects.Container {
+  const g = scene.add.graphics();
+  g.fillStyle(color, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h * 0.25);
+  g.lineStyle(6, theme.buttonLine, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h * 0.25);
+  const t = scene.add
+    .text(0, 0, text, { fontFamily: theme.font, fontSize: `${fontPx}px`, color: theme.ink })
+    .setOrigin(0.5);
+  const c = scene.add.container(x, y, [g, t]).setSize(w, h);
+  // 묶음(Container)의 터치 영역은 왼쪽 위가 (0, 0)이다
+  c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
+  c.on('pointerup', () => {
+    scene.tweens.add({ targets: c, scale: 0.92, duration: 80, yoyo: true });
+    onTap();
+  });
+  return c;
+}
+
+/** 그림 파일이 없을 때 (check-content가 막지만 혹시 몰라) 회색 네모로 대신한다. */
+export function ensureTexture(scene: Phaser.Scene, key: string, w = 200, h = 200): string {
+  if (scene.textures.exists(key)) return key;
+  const fallback = `missing_${w}x${h}`;
+  if (!scene.textures.exists(fallback)) {
+    const g = scene.make.graphics({}, false);
+    g.fillStyle(0xcccccc, 1).fillRoundedRect(0, 0, w, h, 24);
+    g.generateTexture(fallback, w, h);
+    g.destroy();
+  }
+  return fallback;
+}

@@ -153,6 +153,8 @@ export const SceneSchema = z.strictObject({
   id: Id,
   chapter: z.string().regex(/^ch\d{2}$/),
   scene_no: z.number().int().min(1).max(9),
+  /** 시작 화면·지도에 보이는 장면 이름 (예: "가시덤불") */
+  title: z.string().min(1),
   beat: z.enum(BEATS),
   time_budget_sec: z.number().int().positive(),
   map_node: Pos.optional(),

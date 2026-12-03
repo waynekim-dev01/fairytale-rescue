@@ -5,10 +5,10 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadProject, schemaIssues } from '../../scripts/check/load';
-import { runChecks } from '../../scripts/check/rules';
+import { chainProblem, runChecks } from '../../scripts/check/rules';
 import type { Issue, Project } from '../../scripts/check/types';
 import { SceneSchema } from '../../src/content/schema/scene';
-import { INTERACTIONS } from '../../src/interactions/catalog';
+import { firstReadyFallback, INTERACTIONS } from '../../src/interactions/catalog';
 
 let base: Project;
 
@@ -124,7 +124,7 @@ describe('A. 기획안 10장 규칙', () => {
     });
     expect(codes(issues, 'error')).toContain('A6');
   });
-  it('A7 장비가 필요한 조작에 대체 조작이 없으면', () => {
+  it('A7 장비가 필요한 조작에 대체 사슬이 없으면', () => {
     INTERACTIONS.test_mic = {
       title: '시험',
       ready: true,
@@ -133,11 +133,39 @@ describe('A. 기획안 10장 규칙', () => {
       params: INTERACTIONS.tap_mash?.params ?? (undefined as never),
     };
     try {
-      const issues = run(() => {});
-      expect(codes(issues, 'error')).toContain('A7');
+      expect(chainProblem('test_mic')).toMatch(/대체 사슬이 없어요/);
+      expect(
+        codes(
+          run(() => {}),
+          'error',
+        ),
+      ).toContain('A7');
     } finally {
       delete INTERACTIONS.test_mic;
     }
+  });
+  it('A7 대체 사슬 맨 끝도 장비가 필요하면 (불기 → 표정에서 멈춤)', () => {
+    const blow = INTERACTIONS.blow;
+    if (!blow) throw new Error('blow가 없어요');
+    const before = blow.fallback;
+    blow.fallback = ['face_expression'];
+    try {
+      expect(chainProblem('blow')).toMatch(/맨 끝/);
+      expect(
+        codes(
+          run(() => {}),
+          'error',
+        ),
+      ).toContain('A7');
+    } finally {
+      blow.fallback = before;
+    }
+  });
+  it('A7 지금 설명표의 사슬은 모두 장비 없는 조작으로 끝난다 (불기 → 표정 → 문지르기)', () => {
+    expect(INTERACTIONS.blow?.fallback).toEqual(['face_expression', 'rub']);
+    for (const type of Object.keys(INTERACTIONS)) expect(chainProblem(type)).toBeUndefined();
+    // 표정은 아직 엔진에 없으니 게임은 문지르기로 넘어가야 한다 (rub도 아직 없어 지금은 없음)
+    expect(firstReadyFallback('blow')).toBeUndefined();
   });
 });
 
@@ -374,6 +402,15 @@ describe('F. 장면 구성', () => {
       if (o && o.role === 'target') delete o.bare_hand;
     });
     expect(codes(issues, 'warn')).toContain('F7');
+  });
+});
+
+describe('F8. 몸으로 하는 동작은 장면당 1개', () => {
+  it('그리기 장면에 연타를 더하면', () => {
+    const issues = run((p) => {
+      thorns(p).steps.solve?.interactions.push({ type: 'tap_mash' });
+    });
+    expect(codes(issues, 'error')).toContain('F8');
   });
 });
 

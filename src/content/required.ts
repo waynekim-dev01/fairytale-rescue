@@ -4,8 +4,8 @@
  * "엔진 코드에 장면 ID가 박혀 있지 않은지(H2)" 검사에서는 예외로 둔다.
  */
 
-/** 공용 그림: 주인공과 부기 (임시는 도형) */
-export const REQUIRED_ASSETS = ['char_hero', 'char_boogi'] as const;
+/** 공용 그림: 주인공, 부기, 뚝딱 냄비 (임시는 도형) */
+export const REQUIRED_ASSETS = ['char_hero', 'char_boogi', 'ui_pot'] as const;
 
 /** 공용 대사 (content/lines/common.csv). 장면 JSON에서는 바꿀 수 없는 엔진 반응. */
 export const COMMON_LINES = {
