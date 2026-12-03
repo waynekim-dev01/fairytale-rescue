@@ -128,6 +128,7 @@ export class HintDirector {
     bag.narrowed = new Set(keep);
     if (bag.selected && !bag.usable(bag.selected)) bag.deselect();
     this.host.renderBag();
+    this.host.view.pulseTools(keep, config.hint.narrow_pulse_sec);
     void this.host.say(COMMON_LINES.together, 2);
   }
 }

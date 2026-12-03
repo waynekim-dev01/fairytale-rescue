@@ -61,6 +61,8 @@ export class PlayController {
   private overlay: InteractionPlugin | null = null;
   private readonly hints: HintDirector;
   private readonly pranks = new PrankCounter(config.prank.same_limit);
+  /** 좁힌 뒤 흐린 도구 안내를 했나 (장면마다 한 번) */
+  private narrowTapSaid = false;
   /** 부기의 제자리 (힌트·도움 뒤 돌아올 곳) */
   private readonly boogiHome: { x: number; y: number };
 
@@ -235,9 +237,20 @@ export class PlayController {
   private onToolTap(id: string, p: Phaser.Input.Pointer): void {
     if (!this.wasTap(p)) return;
     const icon = this.view.toolIcon(id);
-    // 3분 뒤 좁히기에서 흐려진 도구는 고르지 않고 말랑만
-    if (this.isBusy || !this.active?.toolUse || !this.bag.usable(id)) {
+    if (this.isBusy || !this.active?.toolUse) {
       if (icon) void playOnce(this.scene, icon, 'squash');
+      return;
+    }
+    // 3분 뒤 좁히기에서 흐려진 도구: 고르지 않고 말랑만.
+    // 처음 한 번은 부기가 "지금은 반짝이는 두 개로 해보자!" + 남긴 두 도구가 반짝 (형 결정 2026-12-03)
+    if (!this.bag.usable(id)) {
+      if (icon) void playOnce(this.scene, icon, 'squash');
+      if (!this.narrowTapSaid && this.bag.narrowed) {
+        this.narrowTapSaid = true;
+        events.emit({ ev: 'hint', stage: 'narrow_tap' });
+        this.view.pulseTools([...this.bag.narrowed], config.hint.narrow_pulse_sec);
+        void voice.say(COMMON_LINES.narrowTap, 2);
+      }
       return;
     }
     this.bag.select(id);

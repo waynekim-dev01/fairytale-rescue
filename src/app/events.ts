@@ -14,7 +14,7 @@ export type GameEvent =
   | { ev: 'step'; step: string; state: 'start' | 'done'; helped?: boolean }
   | { ev: 'cards'; picked: number[]; right: boolean; helped: boolean }
   | { ev: 'mash'; fill: number; helped: boolean }
-  | { ev: 'hint'; stage: 1 | 2 | 3 | 'narrow' }
+  | { ev: 'hint'; stage: 1 | 2 | 3 | 'narrow' | 'narrow_tap' }
   | { ev: 'prank'; id: string; full: boolean }
   | { ev: 'mission'; id: string; picked: number; right: boolean }
   | { ev: 'line'; id: string; src: string };

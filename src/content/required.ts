@@ -26,6 +26,8 @@ export const COMMON_LINES = {
   prankEnough: 'vo_common_prank_enough',
   /** 3분이 지나면 도구를 좁혀 줌 (기획안 5장) */
   together: 'vo_common_together',
+  /** 좁힌 뒤 흐린 도구를 처음 눌렀을 때 한 번 (형 결정 2026-12-03) */
+  narrowTap: 'vo_common_narrow_tap',
   /** 냄비에 안 맞는 두 도구 (기획안 4장 "퐁") */
   potPong: 'vo_common_pot_pong',
   /** 숨은 도구를 찾았을 때 */
