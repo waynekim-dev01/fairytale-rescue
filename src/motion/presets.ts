@@ -1,0 +1,202 @@
+import type Phaser from 'phaser';
+import { config } from '../app/config';
+import { presetParams } from './params';
+
+/**
+ * 움직임 프리셋 5종 (설계안 9절): 말랑·둥실·숨쉬기·흔들·팝.
+ * - 한 번 움직이기(playOnce): 그림(sprite)의 크기·각도·위치를 잠깐 바꿨다 제자리로.
+ * - 계속 움직이기(startLoop): 그림을 감싼 받침(holder)을 움직인다.
+ *   둘이 다른 것을 움직여서, 숨쉬는 중에 눌러도 말랑 반응이 겹쳐 나온다.
+ * 물체 그림은 아래 가운데가 기준점이라, 말랑·흔들이 바닥을 딛고 움직인다.
+ */
+type Movable = Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject;
+
+function base(target: Movable): { sx: number; sy: number; x: number; y: number; angle: number } {
+  const t = target as Movable & {
+    getData(k: string): unknown;
+    setData(k: string, v: unknown): void;
+  };
+  let b = t.getData('motionBase') as ReturnType<typeof base> | undefined;
+  if (!b) {
+    b = { sx: target.scaleX, sy: target.scaleY, x: target.x, y: target.y, angle: target.angle };
+    t.setData('motionBase', b);
+  }
+  return b;
+}
+
+function tween(scene: Phaser.Scene, cfg: Phaser.Types.Tweens.TweenBuilderConfig): Promise<void> {
+  return new Promise((resolve) => {
+    scene.tweens.add({ ...cfg, onComplete: () => resolve() });
+  });
+}
+
+/** 한 번 움직이기. 끝나면 resolve. appear=true면 "팝"이 0에서 커지며 나타난다. */
+export async function playOnce(
+  scene: Phaser.Scene,
+  target: Movable,
+  name: string,
+  spec: Record<string, unknown> = {},
+  appear = false,
+): Promise<void> {
+  const p = presetParams(config, name, spec);
+  const b = base(target);
+  scene.tweens.killTweensOf(target);
+  target.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
+  switch (name) {
+    case 'squash': {
+      const a = p.amount ?? 0.15;
+      await tween(scene, {
+        targets: target,
+        scaleX: b.sx * (1 + a),
+        scaleY: b.sy * (1 - a),
+        duration: ((p.dur_sec ?? 0.25) * 1000) / 2,
+        ease: 'Quad.easeOut',
+        yoyo: true,
+      });
+      break;
+    }
+    case 'pop': {
+      const o = p.overshoot ?? 1.2;
+      const ms = (p.dur_sec ?? 0.3) * 1000;
+      if (appear) {
+        target.setScale(0);
+        await tween(scene, {
+          targets: target,
+          scaleX: b.sx,
+          scaleY: b.sy,
+          duration: ms,
+          ease: `Back.easeOut`,
+        });
+      } else {
+        await tween(scene, {
+          targets: target,
+          scaleX: b.sx * o,
+          scaleY: b.sy * o,
+          duration: ms / 2,
+          ease: 'Quad.easeOut',
+          yoyo: true,
+        });
+      }
+      break;
+    }
+    case 'bob': {
+      await tween(scene, {
+        targets: target,
+        y: b.y - (p.amp_px ?? 12),
+        duration: ((p.period_sec ?? 2.4) * 1000) / 2,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+      });
+      break;
+    }
+    case 'breathe': {
+      const s = p.scale ?? 0.02;
+      await tween(scene, {
+        targets: target,
+        scaleX: b.sx * (1 + s),
+        scaleY: b.sy * (1 + s),
+        duration: ((p.period_sec ?? 3.2) * 1000) / 2,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+      });
+      break;
+    }
+    case 'sway': {
+      const deg = p.deg ?? 3;
+      const quarter = ((p.period_sec ?? 2.8) * 1000) / 4;
+      await tween(scene, {
+        targets: target,
+        angle: b.angle + deg,
+        duration: quarter,
+        ease: 'Sine.easeOut',
+        yoyo: true,
+      });
+      await tween(scene, {
+        targets: target,
+        angle: b.angle - deg,
+        duration: quarter,
+        ease: 'Sine.easeOut',
+        yoyo: true,
+      });
+      break;
+    }
+    default:
+      break;
+  }
+  target.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
+}
+
+/** 계속 움직이기 (멈춘 장면의 숨쉬기, 살아난 뒤의 둥실·흔들 등). 멈추려면 돌려준 tween을 remove. */
+export function startLoop(
+  scene: Phaser.Scene,
+  holder: Movable,
+  name: string,
+  spec: Record<string, unknown> = {},
+): Phaser.Tweens.Tween | null {
+  const p = presetParams(config, name, spec);
+  const b = base(holder);
+  const phase = Math.random(); // 모두 똑같이 움직이지 않게 시작 위치만 다르게
+  const half = ((p.period_sec ?? 2.4) * 1000) / 2;
+  switch (name) {
+    case 'breathe': {
+      const s = p.scale ?? 0.02;
+      return scene.tweens.add({
+        targets: holder,
+        scaleX: b.sx * (1 + s),
+        scaleY: b.sy * (1 + s),
+        duration: half,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+        delay: phase * half,
+      });
+    }
+    case 'bob':
+      return scene.tweens.add({
+        targets: holder,
+        y: b.y - (p.amp_px ?? 12),
+        duration: half,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+        delay: phase * half,
+      });
+    case 'sway': {
+      const deg = p.deg ?? 3;
+      holder.setAngle(b.angle - deg);
+      return scene.tweens.add({
+        targets: holder,
+        angle: b.angle + deg,
+        duration: half,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+        delay: phase * half,
+      });
+    }
+    case 'squash':
+    case 'pop': {
+      // 한 번 움직이는 프리셋을 계속 쓰면 잠깐씩 쉬면서 되풀이
+      const o = name === 'pop' ? (p.overshoot ?? 1.2) : 1 + (p.amount ?? 0.15);
+      return scene.tweens.add({
+        targets: holder,
+        scaleX: b.sx * o,
+        scaleY: b.sy * (name === 'pop' ? o : 2 - o),
+        duration: ((p.dur_sec ?? 0.3) * 1000) / 2,
+        yoyo: true,
+        repeat: -1,
+        repeatDelay: 1500,
+        delay: phase * 1500,
+      });
+    }
+    default:
+      return null;
+  }
+}
+
+/** 계속 움직이기를 멈추고 제자리로 */
+export function stopLoop(tw: Phaser.Tweens.Tween | null | undefined, holder: Movable): void {
+  tw?.remove();
+  const b = base(holder);
+  holder.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
+}

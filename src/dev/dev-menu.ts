@@ -9,7 +9,7 @@ import { devState } from './dev-state';
 /**
  * 형 메뉴 (형만 아는 숨은 버튼) — 시작 화면 왼쪽 위 구석을 3초 길게 누르면 열린다.
  * 장면 안에서는 열리지 않는다 (아이가 우연히 열 일이 적게).
- * 지금: 음성 확인, 라벨 켜기·끄기, 버전. 12단계에서 기록 내려받기가 더해진다.
+ * 지금: 음성 확인, 라벨 켜기·끄기, 프레임 표시, 버전. 12단계에서 기록 내려받기가 더해진다.
  */
 export function attachDevCorner(scene: Phaser.Scene): void {
   const { corner_px, corner_hold_sec } = config.dev;
@@ -95,7 +95,21 @@ export function openDevMenu(scene: Phaser.Scene): void {
       close();
       openDevMenu(scene);
     }),
-    textButton(scene, W / 2, H * 0.47, bw, bh, '닫기', font, close),
+    textButton(
+      scene,
+      W * 0.35,
+      H * 0.47,
+      bw,
+      bh,
+      `프레임: ${devState.fps ? '켜짐' : '꺼짐'}`,
+      font,
+      () => {
+        devState.setFps(!devState.fps);
+        close();
+        openDevMenu(scene);
+      },
+    ),
+    textButton(scene, W * 0.65, H * 0.47, bw, bh, '닫기', font, close),
   );
   for (const o of items) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth?.(9500);
 }

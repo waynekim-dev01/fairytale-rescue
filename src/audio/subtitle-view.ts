@@ -17,6 +17,7 @@ export class SubtitleView implements SubtitleSink {
   constructor(
     private readonly scene: Phaser.Scene,
     depth = 5000,
+    layer?: Phaser.GameObjects.Layer,
   ) {
     const { design_width: W, design_height: H, subtitle_band } = config.screen;
     const { bag, subtitle } = config;
@@ -36,6 +37,7 @@ export class SubtitleView implements SubtitleSink {
       .container(stageX0 + stageW / 2, H - band / 2, [this.bg, this.text])
       .setDepth(depth)
       .setVisible(false);
+    layer?.add(this.box);
   }
 
   show(line: string): number {

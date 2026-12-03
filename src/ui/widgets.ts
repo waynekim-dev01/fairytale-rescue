@@ -3,9 +3,15 @@ import { config } from '../app/config';
 import { theme } from './theme';
 
 /** 누른 자리에 퍼지는 동그라미 (빈 곳을 눌러도 반응 — "모든 입력에 무언가 반응") */
-export function ripple(scene: Phaser.Scene, x: number, y: number): void {
+export function ripple(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  layer?: Phaser.GameObjects.Layer,
+): void {
   const ui = config.ui;
   const circle = scene.add.circle(x, y, ui.tap_ripple_px / 2, 0xffffff, 0.6).setDepth(10_000);
+  layer?.add(circle);
   scene.tweens.add({
     targets: circle,
     scale: 2,
