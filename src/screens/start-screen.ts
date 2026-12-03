@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { config, versionLabel } from '../app/config';
 import { content } from '../app/content';
+import { voice } from '../app/voice';
 import type { Scene } from '../content/schema/scene';
+import { attachDevCorner } from '../dev/dev-menu';
 import { cardXs, fitScale } from '../logic/layout';
 import { enterFullscreen } from '../platform/fullscreen';
 import { theme } from '../ui/theme';
@@ -46,9 +48,13 @@ export class StartScreen extends Phaser.Scene {
       })
       .setOrigin(1, 1);
 
+    // 형 메뉴: 왼쪽 위 구석을 길게 누르기 (형만 아는 숨은 버튼)
+    attachDevCorner(this);
+
     // 빈 곳을 눌러도 반응 + 첫 탭에 전체화면
     this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       enterFullscreen(this);
+      voice.unlock();
       if (over.length === 0) ripple(this, p.x, p.y);
     });
   }
@@ -80,6 +86,7 @@ export class StartScreen extends Phaser.Scene {
     );
     c.on('pointerup', () => {
       enterFullscreen(this);
+      voice.unlock();
       this.tweens.add({
         targets: c,
         scale: 0.95,

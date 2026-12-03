@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import { config } from '../app/config';
 import { content } from '../app/content';
 import { session } from '../app/session';
+import { voice } from '../app/voice';
+import { SubtitleView } from '../audio/subtitle-view';
 import { sceneImageIds } from '../content/bundle';
+import { COMMON_LINES } from '../content/required';
 import type { Scene } from '../content/schema/scene';
 import { runFlow } from '../logic/flow';
 import { PARTICLE_KINDS, particleAssetId } from '../motion/catalog';
@@ -50,19 +53,28 @@ export class SceneScreen extends Phaser.Scene {
     this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) ripple(this, p.x, p.y);
     });
+    // 나레이션은 화면을 탭하면 넘긴다 (기획안 5장 "기다릴 때")
+    this.input.on('pointerdown', () => voice.queue.skip());
+    voice.attach(new SubtitleView(this));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.stopped = true;
+      voice.detach();
     });
 
     const replay = session.hasPlayed(this.story.id);
     void runFlow(
       this.story.flow,
       {
-        line: async () => {},
+        line: async (name) => {
+          const ref = this.story.lines[name];
+          if (ref) await voice.say(ref, 3);
+        },
         play: (stepId) => this.tempNext(`놀이: ${stepId}`),
         mission: (id) => this.tempNext(`미션: ${id}`),
         revive: async () => {},
-        replayGreeting: async () => {},
+        replayGreeting: async () => {
+          await voice.say(COMMON_LINES.replay, 3);
+        },
       },
       { replay, stopped: () => this.stopped },
     ).then(() => {
