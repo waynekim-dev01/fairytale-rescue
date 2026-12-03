@@ -1,0 +1,213 @@
+// 동화책 구조대 — 숫자 설정값 (config)
+//
+// - 게임의 시간·허용 범위·크기 숫자는 전부 여기 있다 (CLAUDE.md 원칙).
+// - px는 모두 2560×1600 화면 기준이다. 갤럭시탭 S11에서 100px ≈ 9mm.
+// - 고친 뒤에는 `npm run check-content`가 형식을 검사한다. 칸 이름을 틀리면 오류가 난다.
+// - [추정]이 붙은 값은 플레이테스트 기록을 보고 조정한다.
+// - 근거의 "N장"은 design/plan.md 기획안의 장 번호다.
+{
+  // ── 화면 ──
+  screen: {
+    design_width: 2560, // 기준 가로 (CLAUDE.md)
+    design_height: 1600, // 기준 세로
+    subtitle_band: 0.2, // 아래에서 자막 자리 비율 = 1/5 (assets-plan 2절)
+  },
+
+  // ── 화면 글자·여백 크기 ──
+  ui: {
+    title_font_px: 160, // 시작 화면 제목 글자 [추정]
+    button_font_px: 72, // 버튼·안내 글자 [추정]
+    small_font_px: 36, // 버전 번호 같은 작은 글자 [추정]
+    margin_px: 40, // 화면 가장자리 여백 [추정]
+    tap_ripple_px: 90, // 빈 곳을 눌렀을 때 퍼지는 동그라미 크기 [추정]
+    tap_ripple_sec: 0.45, // 그 동그라미가 퍼지는 시간 [추정]
+  },
+
+  // ── 도구 가방 ──
+  bag: {
+    side: 'right', // 가방 쪽: "right"(오른쪽) 또는 "left"(왼쪽) (형 결정 ②)
+    width_px: 280, // 가방 띠 너비 (형 결정 ②)
+    slots: 6, // 가방 칸 수 (4장: 장면마다 도구 4~6개)
+    deselect_after_use: true, // 도구를 한 번 쓰면 손에서 내려놓음 (4장 코어 루프)
+    bare_hand_bag_point_from: 2, // 맨손으로 대상을 몇 번째 누를 때부터 부기가 가방을 가리키나 (4장)
+  },
+
+  // ── 뚝딱 냄비 ── 시간 제한 없음, 냄비를 톡 치면 도구가 가방으로 돌아감 (형 결정 5)
+  pot: {
+    capacity: 2, // 냄비에 담는 도구 수
+  },
+
+  // ── 터치 ──
+  touch: {
+    hit_scale: 1.2, // 터치 영역 = 그림 크기 × 1.2 (4장 "20% 크게")
+    min_hit_px: 160, // 가장 작은 터치 영역, 약 15mm [추정]
+    tap_max_sec: 0.3, // 이 시간 안에 떼면 탭, 넘으면 그리기 (4장 보강 규칙)
+    tap_max_move_px: 40, // 이만큼 안 움직이면 탭으로 봄 [추정]
+  },
+
+  // ── 그리기로 잇기 (draw_connect) ──
+  draw_connect: {
+    anchor_radius_px: 180, // 받침 영역 반지름, 약 17mm (형 결정 7)
+    join_gap_sec: 1.5, // 손을 뗐다가 이 시간 안에 이어 그리면 한 선 (4장)
+    fade_unconnected_sec: 3, // 안 이어진 선이 반짝이 가루로 사라지는 시간 (4장)
+    line_width_px: 36, // 선 굵기 [추정]
+  },
+
+  // ── 연타 (tap_mash) ──
+  tap_mash: {
+    min_rate_per_sec: 3, // 초당 이만큼 넘게 두드리면 게이지가 참 (4장)
+    window_sec: 5, // 두드리는 시간 (4장)
+    success_fill: 0.7, // 이만큼 차면 성공 (4장 "5초에 70%")
+    fill_per_sec: 0.2, // 빠르게 두드리는 동안 1초에 차는 양 → 3.5초면 70% [추정]
+  },
+
+  // ── 숫자 카드 (number_cards) ──
+  number_cards: {
+    wrong_before_help: 1, // 이만큼 틀리면 부기가 같이 세어 줌 (4장 "틀려도 진행") [추정]
+  },
+
+  // ── 힌트 ──
+  hint: {
+    stage1_sec: 15, // 부기가 단서 쪽을 쳐다봄 (4장)
+    stage2_sec: 30, // 부기가 가리키며 혼잣말 (4장)
+    stage3_sec: 45, // 정답 도구 하나가 가방에서 반짝 (4장)
+    narrow_after_sec: 180, // 장면에서 3분이 지나면 도구를 좁혀 줌 (5장)
+    narrow_to_tools: 2, // 좁힐 때 남기는 도구 수 (5장)
+    board_puzzle_max_sec: 60, // 보드게임 퍼즐 최대 시간 (5장)
+    board_puzzle_speedup: 0.5, // 넘으면 힌트 간격을 이만큼 곱함 [추정]
+    glow_per_sec: 1, // 힌트 반짝임이 1초에 몇 번 (9장 "3번 넘게 금지" 안쪽)
+  },
+
+  // ── 장난 포인트 ──
+  prank: {
+    same_limit: 3, // 같은 장난 반응을 이 횟수까지 크게, 넘으면 짧게 (5장)
+  },
+
+  // ── 학습 미션 ──
+  mission: {
+    stone_min: 1, // 숫자 돌 범위 (지시서)
+    stone_max: 9,
+    wrong_before_count_together: 1, // 이만큼 틀리면 부기와 같이 셈 (지시서) [추정]
+    count_step_sec: 0.7, // 같이 셀 때 하나씩 짚는 간격 [추정]
+  },
+
+  // ── 연출 ──
+  anim: {
+    correct_min_sec: 2, // 정답 연출 길이 (9장)
+    correct_max_sec: 4,
+    silly_min_sec: 1.5, // 엉뚱한 답 연출 길이 (9장)
+    silly_max_sec: 3,
+    wait_sec: { short: 0.3, mid: 0.7, long: 1.5 }, // 장면 JSON의 "wait" 길이 이름 [추정]
+    particles: { few: 8, some: 20, many: 40 }, // 장면 JSON의 파티클 양 이름 [추정]
+    hero_walk_px_per_sec: 900, // 구조대원 걷는 빠르기 [추정]
+  },
+
+  // ── 멈춘 장면 (9장 움직임 설계) ──
+  still: {
+    saturation: 0, // 색 남기는 정도: 0 = 흑백, 1 = 원래 색 [확인필요: 태블릿에서 0.1과 비교]
+    paper_strength: 0.35, // 종이 질감 진하기 [추정]
+    breathe_scale: 0.008, // 누를 수 있는 것만 아주 조금 숨쉬기 (0.8%) [추정]
+    line_jitter_px: 0.8, // 연필 선 떨림 크기 [추정]
+    line_jitter_per_sec: 2, // 연필 선 떨림 빠르기 (3 넘으면 안 됨) [추정]
+  },
+
+  // ── 살아남 (색 번짐) ──
+  revive: {
+    bleed_sec: 2, // 색이 화면 전체로 번지는 시간 [추정]
+    edge_softness: 0.15, // 번짐 가장자리 부드러움 [추정]
+    alive_delay_sec: 0.5, // 색이 번진 뒤 배경이 움직이기 시작할 때까지 [추정]
+  },
+
+  // ── 움직임 프리셋 기본값 (장면 JSON에서 값을 빼면 이 값) ──
+  presets: {
+    squash: { amount: 0.15, dur_sec: 0.25 }, // 말랑: 눌리는 정도, 길이
+    bob: { amp_px: 12, period_sec: 2.4 }, // 둥실: 위아래 폭, 한 번 오가는 시간
+    breathe: { scale: 0.02, period_sec: 3.2 }, // 숨쉬기: 커지는 정도, 한 번 숨쉬는 시간
+    sway: { deg: 3, period_sec: 2.8 }, // 흔들: 기우는 각도, 한 번 오가는 시간
+    pop: { overshoot: 1.2, dur_sec: 0.3 }, // 팝: 살짝 넘치는 크기, 길이
+  },
+
+  // ── 안전 (장면 JSON으로 넘을 수 없음) ──
+  safety: {
+    max_flash_per_sec: 3, // 번쩍임 최대 (9장 광과민 기준)
+    shake_max_px: 12, // 화면 흔들림 최대 크기 [추정]
+    shake_max_sec: 0.4, // 화면 흔들림 최대 길이 [추정]
+  },
+
+  // ── 성능 ──
+  perf: {
+    target_fps: 60, // 목표 프레임 (9장)
+    max_moving: 30, // 동시에 움직이는 물체 상한 [추정]
+    max_particles: 150, // 파티클 상한 [추정]
+  },
+
+  // ── 소리 ──
+  audio: {
+    vo_volume: 1, // 대사 크기 [추정]
+    sfx_volume: 0.6, // 효과음 크기 [추정]
+    bgm_volume: 0.35, // 배경음악 크기 [추정]
+    bgm_duck_to: 0.15, // 대사가 나오는 동안 배경음악 크기 [추정]
+    sfx_max_at_once: 4, // 효과음 동시 최대 [추정]
+    sfx_same_gap_sec: 0.08, // 같은 효과음 최소 간격 [추정]
+    narration_max_sec: 10, // 나레이션 한 번 최대 (5장)
+    line_gap_sec: 0.25, // 대사 사이 쉼 [추정]
+  },
+
+  // ── 자막 ──
+  subtitle: {
+    font_px: 88, // 글자 크기, 약 8mm [추정]
+    warn_chars: 10, // 이 글자 수를 넘으면 경고 (CLAUDE.md "10자 안팎")
+    max_chars: 12, // 이 글자 수를 넘으면 오류 [추정]
+    min_show_sec: 1.5, // 최소 보여 주는 시간 [추정]
+    tail_sec: 0.3, // 음성이 끝난 뒤 남기는 시간 [추정]
+    sec_per_char: 0.2, // 음성이 없거나 끝 신호가 없을 때 글자당 시간 [추정]
+  },
+
+  // ── 대사 ──
+  lines: {
+    warn_chars: 20, // 대사가 이 글자 수를 넘으면 경고 (3장 대사 작성 규칙)
+  },
+
+  // ── 기기 음성 (임시 음성) ──
+  voice: {
+    lang: 'ko-KR', // 한국어
+    pitch: 1.3, // 높이: 높고 경쾌하게 (3장) [추정]
+    // 대사표 "속도" 칸 → 빠르기 (3장 "조금 느리게") [추정]
+    speed: { 느리게: 0.75, '조금 느리게': 0.9, 보통: 1.0, 빠르게: 1.15 },
+  },
+
+  // ── check-content 검사 기준 ──
+  check: {
+    max_scene_sec: 210, // 장면 시간 예산 최대 (10장)
+    max_extras: 2, // 추가 요소 장면당 최대 (5장)
+    min_correct: 3, // 정답 최소 (2장)
+    min_hidden: 1, // 숨은 정답 최소 (2장)
+    min_silly: 4, // 엉뚱한 답 최소 (지시서)
+    prank_min: 3, // 장난 포인트 최소 (5장)
+    prank_max: 5, // 장난 포인트 최대 (5장)
+    tools_min: 4, // 가방 도구 최소 (4장)
+    tools_max: 6, // 가방 도구 최대 (4장)
+    unused_tools_min: 1, // 정답에 안 쓰는 도구 최소 (4장)
+    unused_tools_max: 2, // 정답에 안 쓰는 도구 최대 (4장)
+    same_interaction_per_chapter: 2, // 같은 조작 챕터당 최대 (형 결정 6)
+    scene_budget_mb: 4, // 장면 하나 자산 용량 경고 [추정]
+    banned_words: ['틀렸', '땡', '실패', '오답'], // 대사·자막 금지 낱말 (2장)
+  },
+
+  // ── 형 메뉴 (개발용) ──
+  dev: {
+    corner_px: 200, // 시작 화면 왼쪽 위 숨은 구석 크기 [추정]
+    corner_hold_sec: 3, // 이만큼 길게 누르면 형 메뉴 [추정]
+    labels_default: true, // 임시 그림 라벨 처음 상태: 켬 (형 결정 ③)
+  },
+
+  // ── 플레이 기록 ──
+  log: {
+    keep_sessions: 50, // 최근 몇 판까지 보관 [추정]
+  },
+
+  // ── 미리 불러오기 ──
+  preload: {
+    next_scene: true, // 장면을 하는 동안 다음 장면을 뒤에서 불러 둠
+  },
+}

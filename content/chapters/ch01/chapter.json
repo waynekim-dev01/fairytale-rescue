@@ -1,0 +1,12 @@
+{
+  "id": "ch01",
+  "slug": "sleeping_castle",
+  "title": "잠든 가시성",
+  "source": "잠자는 숲속의 공주 (페로, 그림 형제)",
+  "order": 1,
+  "palette": ["장미 분홍", "이끼 초록", "보라 저녁 하늘"],
+  "spell": { "scene_no": 5, "ko": "깨어나라, 잠든 성아!", "en": "Wake up, castle!" },
+  "reward_item": "crown",
+  "story_clue": "ink_footprint",
+  "gives_items": [{ "id": "mirror_shield", "name": "거울 방패" }]
+}

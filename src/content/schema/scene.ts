@@ -1,0 +1,204 @@
+import { z } from 'zod';
+import { Cue } from '../../cues/catalog';
+import { AnswerType, AssetId, BEATS, Id, LineRef, MotionSpec, Pos, ToolKind } from './common';
+
+/**
+ * 장면 JSON 형식 (기획안 10장 v2를 넓힘). 칸 설명은 설계안 6-2절.
+ * 모르는 칸 이름은 오류다(strict). 판정 숫자는 여기 없고 config에 있다(6-1절).
+ */
+
+const Box = {
+  x: z.number(),
+  y: z.number(),
+  w: z.number().positive(),
+  h: z.number().positive(),
+};
+
+export const Tool = z.strictObject({
+  id: Id,
+  name: z.string().min(1),
+  kind: ToolKind,
+  icon: AssetId,
+  /** 숨은 정답 도구: 처음엔 가방에 없고 이 숨김 자리(hide_spot)에서 찾는다 (형 결정 4) */
+  found_at: Id.optional(),
+  /** 냄비로 합쳐서 생기는 도구: 처음엔 가방에 없다 */
+  made: z.literal(true).optional(),
+});
+
+export const SceneObject = z.discriminatedUnion('role', [
+  z.strictObject({
+    id: Id,
+    role: z.literal('target'),
+    name: z.string().min(1),
+    img: AssetId,
+    ...Box,
+    bare_hand: Id.optional(),
+    alive: MotionSpec.optional(),
+    hidden: z.literal(true).optional(),
+  }),
+  z.strictObject({
+    id: Id,
+    role: z.literal('draw_target'),
+    name: z.string().min(1),
+    a: Pos,
+    b: Pos,
+  }),
+  z.strictObject({
+    id: Id,
+    role: z.literal('hide_spot'),
+    name: z.string().min(1),
+    img: AssetId,
+    ...Box,
+  }),
+  z.strictObject({
+    id: Id,
+    role: z.literal('prank'),
+    name: z.string().min(1),
+    img: AssetId,
+    ...Box,
+    anim: Id,
+    alive: MotionSpec.optional(),
+  }),
+  z.strictObject({
+    id: Id,
+    role: z.literal('deco'),
+    name: z.string().min(1),
+    img: AssetId,
+    ...Box,
+    anim: Id.optional(),
+    alive: MotionSpec.optional(),
+    hidden: z.literal(true).optional(),
+  }),
+]);
+
+/** 조작 방식 사용: 이름(type) + 변형 + 내용 칸. 내용 칸은 interactions/catalog가 검사한다. */
+export const InteractionUse = z
+  .object({ type: z.string(), variant: z.string().optional() })
+  .catchall(z.unknown());
+
+const HintLook = z.strictObject({ look: Id });
+const HintPoint = z.strictObject({ point: Id, line: LineRef });
+const HintGlow = z.strictObject({ glow: Id, line: LineRef.optional() });
+/** 힌트 3단계: ① 쳐다보기 ② 가리키며 혼잣말 ③ 가방 속 정답 도구 반짝 (기획안 4장) */
+export const Hints = z.tuple([HintLook, HintPoint, HintGlow]);
+
+export const Step = z.strictObject({
+  interactions: z.array(InteractionUse).min(1),
+  /** answer: 정답·숨은 정답이 나오면 끝 / done: 조작이 끝나면 끝 (카드 완성, 연타 시간 끝) */
+  until: z.enum(['answer', 'done']),
+  done_anim: Id.optional(),
+  board_puzzle: z.string().min(1).optional(),
+  hints: Hints.optional(),
+});
+
+const ToolRef = z.union([Id, z.literal('hand')]);
+const DrawVia = z.string().regex(/^draw:[a-z][a-z0-9_]*$/);
+
+const GoodAnswer = z.strictObject({
+  id: Id,
+  kind: z.enum(['correct', 'hidden']),
+  tool: ToolRef.optional(),
+  target: Id.optional(),
+  via: DrawVia.optional(),
+  type: AnswerType,
+  method_key: Id,
+  anim: Id,
+  /** method_key가 다른 답과 겹쳐도 되는 이유 (예: 원작 재현) — 기획안 10장 */
+  shared_reason: z.string().min(1).optional(),
+});
+
+const SillyAnswer = z.strictObject({
+  id: Id,
+  kind: z.literal('silly'),
+  tool: ToolRef.optional(),
+  target: Id.optional(),
+  via: DrawVia.optional(),
+  anim: Id,
+});
+
+export const Answer = z
+  .discriminatedUnion('kind', [GoodAnswer, SillyAnswer])
+  .superRefine((a, ctx) => {
+    const byTool = a.tool !== undefined && a.target !== undefined;
+    const byDraw = a.via !== undefined;
+    if (byTool === byDraw) {
+      ctx.addIssue({
+        code: 'custom',
+        message: '답은 "tool + target" 또는 "via" 중 하나로만 적어요',
+      });
+    }
+  });
+
+export const Mission = z.strictObject({
+  id: Id,
+  kind: z.enum(['add', 'sub']),
+  a: z.number().int().min(0),
+  b: z.number().int().min(0),
+  /** 세는 물건 그림 */
+  item: AssetId,
+  line: LineRef,
+  right: LineRef,
+  again: LineRef,
+});
+
+/** 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive */
+export const FlowItem = z
+  .string()
+  .regex(
+    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|revive)$/,
+    'flow 칸은 line:이름, play:단계, mission:미션, revive 중 하나예요',
+  );
+
+export const SceneSchema = z.strictObject({
+  id: Id,
+  chapter: z.string().regex(/^ch\d{2}$/),
+  scene_no: z.number().int().min(1).max(9),
+  beat: z.enum(BEATS),
+  time_budget_sec: z.number().int().positive(),
+  map_node: Pos.optional(),
+  background: AssetId,
+  actors: z.strictObject({ hero: Pos, boogi: Pos }),
+  lines: z.record(Id, LineRef),
+  tools: z.array(Tool).min(1),
+  combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
+  objects: z.array(SceneObject).min(1),
+  steps: z.record(Id, Step),
+  flow: z.array(FlowItem).min(1),
+  answers: z.array(Answer).min(1),
+  hints: Hints,
+  missions: z.array(Mission),
+  fallback: z.record(ToolKind, Id).optional(),
+  anims: z.record(Id, z.array(Cue).min(1)),
+});
+
+export type Scene = z.infer<typeof SceneSchema>;
+export type SceneObject = z.infer<typeof SceneObject>;
+export type Answer = z.infer<typeof Answer>;
+export type Tool = z.infer<typeof Tool>;
+export type Step = z.infer<typeof Step>;
+export type Mission = z.infer<typeof Mission>;
+
+export const ChapterSchema = z.strictObject({
+  id: z.string().regex(/^ch\d{2}$/),
+  slug: Id,
+  title: z.string().min(1),
+  source: z.string().min(1),
+  order: z.number().int().min(1),
+  palette: z.array(z.string()),
+  spell: z
+    .strictObject({ scene_no: z.number().int().min(1), ko: z.string(), en: z.string() })
+    .optional(),
+  reward_item: Id.optional(),
+  story_clue: Id.optional(),
+  gives_items: z.array(z.strictObject({ id: Id, name: z.string().min(1) })),
+});
+export type Chapter = z.infer<typeof ChapterSchema>;
+
+/** 도구 종류별 공통 반응 (content/common/fallbacks.json) */
+export const FallbacksSchema = z.strictObject({
+  by_kind: z.record(ToolKind, Id),
+  bare_hand: Id,
+  pickup: Id,
+  anims: z.record(Id, z.array(Cue).min(1)),
+});
+export type Fallbacks = z.infer<typeof FallbacksSchema>;

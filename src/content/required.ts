@@ -1,0 +1,26 @@
+/**
+ * 엔진이 장면과 상관없이 늘 쓰는 공용 자산·대사 (장면 내용이 아니라 엔진의 일부).
+ * check-content는 이것들이 실제로 있는지 검사하고(D1·D2),
+ * "엔진 코드에 장면 ID가 박혀 있지 않은지(H2)" 검사에서는 예외로 둔다.
+ */
+
+/** 공용 그림: 주인공과 부기 (임시는 도형) */
+export const REQUIRED_ASSETS = ['char_hero', 'char_boogi'] as const;
+
+/** 공용 대사 (content/lines/common.csv). 장면 JSON에서는 바꿀 수 없는 엔진 반응. */
+export const COMMON_LINES = {
+  /** 힌트 3단계: 도구만 반짝, 이름은 안 말함 (형 결정 1) */
+  hint3: 'vo_common_hint_3',
+  /** 맨손으로 두 번째부터: 부기가 가방을 가리킴 (기획안 4장) */
+  bag: 'vo_common_bag',
+  /** 같은 장난 3번 넘게: 부기가 웃으며 문제 쪽을 가리킴 (기획안 5장) */
+  prankEnough: 'vo_common_prank_enough',
+  /** 3분이 지나면 도구를 좁혀 줌 (기획안 5장) */
+  together: 'vo_common_together',
+  /** 냄비에 안 맞는 두 도구 (기획안 4장 "퐁") */
+  potPong: 'vo_common_pot_pong',
+  /** 숨은 도구를 찾았을 때 */
+  pickup: 'vo_common_pickup',
+  /** 같은 장면을 다시 할 때 (기획안 4장) */
+  replay: 'vo_common_replay',
+} as const;
