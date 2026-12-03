@@ -5,6 +5,7 @@ import { BootScreen } from './screens/boot-screen';
 import { EndScreen } from './screens/end-screen';
 import { SceneScreen } from './screens/scene-screen';
 import { StartScreen } from './screens/start-screen';
+import { type PlayLogger, startLogging } from './storage/play-log';
 
 /**
  * 게임 시작점.
@@ -28,9 +29,14 @@ const game = new Phaser.Game({
   scene: [BootScreen, StartScreen, SceneScreen, EndScreen],
 });
 
+// 플레이 기록 (지시서 8번): 사건을 받아 적어 기기에 저장
+const logger = startLogging(game);
+
 // 시험 손잡이: `vite build --mode test`로 만든 시험 빌드에서만 생긴다 (배포 빌드에는 없음, 설계안 12절)
 if (import.meta.env.MODE === 'test') {
   const log: GameEvent[] = [];
   events.on((e) => log.push(e));
-  (window as unknown as { __ftr: { game: Phaser.Game; log: GameEvent[] } }).__ftr = { game, log };
+  (
+    window as unknown as { __ftr: { game: Phaser.Game; log: GameEvent[]; logger: PlayLogger } }
+  ).__ftr = { game, log, logger };
 }

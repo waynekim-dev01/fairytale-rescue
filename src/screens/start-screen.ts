@@ -6,6 +6,7 @@ import type { Scene } from '../content/schema/scene';
 import { attachDevCorner } from '../dev/dev-menu';
 import { cardXs, fitScale } from '../logic/layout';
 import { enterFullscreen } from '../platform/fullscreen';
+import { requestPersist } from '../storage/db';
 import { theme } from '../ui/theme';
 import { ensureTexture, ripple } from '../ui/widgets';
 
@@ -55,6 +56,7 @@ export class StartScreen extends Phaser.Scene {
     this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       enterFullscreen(this);
       voice.unlock();
+      void requestPersist();
       if (over.length === 0) ripple(this, p.x, p.y);
     });
   }

@@ -782,24 +782,26 @@ vo_ch01_s2_name_01,1-2,이름,"{이름}아, 해냈어!","{이름}아, 해냈어!
     { "t": 0, "at": "2026-12-10T19:02:11+09:00", "ev": "scene_start", "scene": "ch01_s2_thorns", "replay": false },
     { "t": 4210, "ev": "line", "id": "vo_ch01_s2_problem_01", "src": "device_voice" },
     { "t": 9800, "ev": "tap", "x": 702, "y": 1148, "hit": "mole_hole", "tool": null },
-    { "t": 9805, "ev": "result", "kind": "bare_hand", "target": "mole_hole" },
+    { "t": 9805, "ev": "attempt", "tool": null, "target": "mole_hole", "result": "bare_hand" },
     { "t": 15020, "ev": "tool_select", "tool": "carrot" },
     { "t": 16110, "ev": "attempt", "tool": "carrot", "target": "thorn_wall", "result": "silly", "answer": "sil_crunch" },
     { "t": 31000, "ev": "hint", "stage": 2 },
     { "t": 52000, "ev": "attempt", "tool": "carrot", "target": "mole_hole", "result": "correct", "answer": "ans_mole" },
     { "t": 61000, "ev": "mission", "id": "m_flowers", "picked": 3, "right": true },
-    { "t": 70500, "ev": "scene_end", "dur_sec": 70.5, "hint_max": 2, "answer": "ans_mole" }
+    { "t": 70500, "ev": "scene_end", "scene": "ch01_s2_thorns", "answer": "ans_mole", "at": "2026-12-10T19:03:21+09:00", "dur_sec": 70.5, "hint_max": 2 }
   ]
 }
 ```
 
 - `t`는 장면 시작부터 지난 시간(1/1000초), `x, y`는 2560×1600 기준 위치. 장면 시작·끝 시각, 힌트 단계, **모든 입력(무엇을 어디에)**이 들어간다(지시서 8번).
+- **12단계에서 만든 것:** 사건 종류 = `scene_start`·`scene_end`·`tap`·`tool_select`·`attempt`(결과: correct·hidden·silly·fallback·bare_hand)·`pot`·`pickup`·`draw`·`cards`·`mash`·`step`·`hint`(1·2·3·narrow·narrow_tap)·`prank`·`mission`·`line`(src: file·device_voice·subtitle_only). 사건 알림판(`app/events.ts`)을 그대로 받아 적으므로 새 사건을 만들면 저절로 기록된다. 모아 두었다가 2초 뒤, 장면이 끝날 때, 화면이 꺼지거나 숨을 때 저장한다(`storage/play-log.ts`). 형식 만들기는 `storage/log-format.ts`(시험 있음).
+- 보존 요청(persist)은 시작 화면을 처음 누를 때 한 번 한다. 형 메뉴 설정(라벨·프레임)은 위 저장 데이터 형식(`save_version: 1`)으로 기기에 남는다.
 - 이름·사진·목소리·기기 고유번호는 넣지 않는다.
 
 **내려받기**
 
 - 시작 화면 **왼쪽 위 구석을 3초 길게 누르면** 형 메뉴가 열린다(장면 안에서는 안 열림 → 아이가 우연히 열 일이 적다).
-- 형 메뉴: `기록 내려받기`(모든 판을 JSON 파일 하나로, 이름 `ftr-log-2026-12-10.json`), `기록 지우기`(한 번 더 확인), `라벨 켜기/끄기`, `음성 확인`, `프레임 표시`, `버전`, 장면별 요약표(시간·최대 힌트 단계 — 관찰 양식을 채울 때 참고).
+- 형 메뉴: `기록 내려받기`(모든 판을 JSON 파일 하나로, 이름 `ftr-log-2026-12-10.json`), `기록 지우기`(한 번 더 눌러야 지움), `라벨 켜기/끄기`, `음성 확인`, `프레임 표시`, `버전`, 보존 요청 상태(됨/안 됨/모름), 장면별 요약표(최근 6판: 장면·시각·걸린 시간·최대 힌트 단계·답 — 관찰 양식을 채울 때 참고).
 - 안드로이드 크롬에서 내려받은 파일은 "내 파일 → 다운로드"에 생긴다 \[추정, 확인필요\].
 
 ---
