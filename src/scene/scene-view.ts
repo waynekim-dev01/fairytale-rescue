@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { config } from '../app/config';
-import type { Scene, SceneObject, Tool } from '../content/schema/scene';
+import type { Scene, SceneObject } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
 import { bagSlotYs, bagStrip, fitScale, hitRect } from '../logic/layout';
 import { theme } from '../ui/theme';
@@ -34,15 +34,20 @@ export class SceneView {
   readonly boogiSprite: Phaser.GameObjects.Image;
   readonly pot: Phaser.GameObjects.Image;
   private readonly bagIcons = new Map<string, Phaser.GameObjects.Image>();
-  private readonly bagLabels: Phaser.GameObjects.Text[] = [];
+  private bagLabels: Phaser.GameObjects.Text[] = [];
+  private bagExtras: Phaser.GameObjects.GameObject[] = [];
+  /** 힌트 3단계에서 반짝이는 도구 (가방을 다시 그려도 유지) */
+  private glowId: string | null = null;
   private readonly actorLabels: Phaser.GameObjects.Text[] = [];
+  /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만 — 진짜 그림에서는 배경이 받침을 보여 준다) */
+  private readonly anchorMarks: Phaser.GameObjects.GameObject[] = [];
   private readonly bagSlots: number[];
   private readonly bagX: number;
 
   onObjectTap: (id: string, pointer: Phaser.Input.Pointer) => void = () => {};
-  onToolTap: (toolId: string) => void = () => {};
-  onPotTap: () => void = () => {};
-  onBoogiTap: () => void = () => {};
+  onToolTap: (toolId: string, pointer: Phaser.Input.Pointer) => void = () => {};
+  onPotTap: (pointer: Phaser.Input.Pointer) => void = () => {};
+  onBoogiTap: (pointer: Phaser.Input.Pointer) => void = () => {};
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -85,6 +90,14 @@ export class SceneView {
         view.label = labelText(scene, o.x, o.y - o.h / 2, o.name).setDepth(DEPTH.labels);
         ui.add(view.label);
         if ('hidden' in o && o.hidden) this.setObjectVisible(o.id, false, view);
+      } else if (o.role === 'draw_target') {
+        const g = scene.add.graphics().setDepth(DEPTH.labels - 1);
+        for (const c of [o.a, o.b]) dashedCircle(g, c.x, c.y, config.draw_connect.anchor_radius_px);
+        const label = labelText(scene, (o.a.x + o.b.x) / 2, (o.a.y + o.b.y) / 2, o.name).setDepth(
+          DEPTH.labels,
+        );
+        this.anchorMarks.push(g, label);
+        ui.add([g, label]);
       }
       this.objects.set(o.id, view);
     });
@@ -105,11 +118,19 @@ export class SceneView {
       .setDepth(DEPTH.actors + 1);
     stage.add([this.hero, this.boogi]);
     this.boogiSprite.setInteractive();
-    this.boogiSprite.on('pointerup', () => this.onBoogiTap());
-    this.actorLabels.push(
-      labelText(scene, this.boogi.x, this.boogi.y - actors.boogi_px / 2, '부기').setDepth(
-        DEPTH.labels,
-      ),
+    this.boogiSprite.on('pointerup', (p: Phaser.Input.Pointer) => this.onBoogiTap(p));
+    const boogiLabel = labelText(
+      scene,
+      this.boogi.x,
+      this.boogi.y - actors.boogi_px / 2,
+      '부기',
+    ).setDepth(DEPTH.labels);
+    this.actorLabels.push(boogiLabel);
+    // 부기가 날아다녀도 라벨이 따라가게 (라벨을 켰을 때만 보임)
+    const follow = () => boogiLabel.setPosition(this.boogi.x, this.boogi.y - actors.boogi_px / 2);
+    scene.events.on(Phaser.Scenes.Events.UPDATE, follow);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      scene.events.off(Phaser.Scenes.Events.UPDATE, follow),
     );
 
     // 가방 띠 (오른쪽 또는 왼쪽, config bag.side — 형 결정 ②)
@@ -141,42 +162,127 @@ export class SceneView {
       .setDepth(DEPTH.bag + 1);
     ui.add(this.pot);
     this.pot.setInteractive();
-    this.pot.on('pointerup', () => this.onPotTap());
+    this.pot.on('pointerup', (p: Phaser.Input.Pointer) => this.onPotTap(p));
     this.actorLabels.push(
       labelText(scene, strip.cx, this.pot.y - bag.pot_h / 2, '뚝딱 냄비').setDepth(DEPTH.bag + 2),
     );
     ui.add(this.actorLabels);
 
     // 시작 가방: 숨은 도구(found_at)와 냄비로 만드는 도구(made)는 처음에 없다 (형 결정 4)
-    for (const t of data.tools) {
-      if (!t.found_at && !t.made) this.addTool(t);
-    }
+    this.renderBag(
+      data.tools.filter((x) => !x.found_at && !x.made).map((x) => x.id),
+      null,
+      [],
+    );
 
     this.applyLabels();
     const unsubscribe = devState.subscribe(() => this.applyLabels());
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
   }
 
-  /** 가방 빈 칸에 도구 넣기. 칸이 모자라면 false */
-  addTool(tool: Tool): boolean {
-    if (this.bagIcons.has(tool.id)) return true;
-    const y = this.bagSlots[this.bagIcons.size];
-    if (y === undefined) return false;
+  /**
+   * 가방을 지금 상태대로 다시 그린다.
+   * - slots: 칸별 도구(빈 칸은 null — 냄비에 갔거나 다 쓴 도구), selected: 손에 든 도구(크게 + 테두리), pot: 냄비에 든 도구(냄비 위 작게)
+   * - dimmed: 3분 뒤 좁히기에서 흐리게 할 도구
+   */
+  renderBag(
+    slots: (string | null)[],
+    selected: string | null,
+    pot: string[],
+    dimmed?: Set<string>,
+  ): void {
     const { bag } = config;
-    const icon = this.scene.add
-      .image(this.bagX, y, ensureTexture(this.scene, tool.icon, 256, 256))
-      .setDisplaySize(bag.icon_px * 0.9, bag.icon_px * 0.9)
-      .setDepth(DEPTH.bag + 1);
-    icon.setInteractive();
-    icon.on('pointerup', () => this.onToolTap(tool.id));
-    this.bagIcons.set(tool.id, icon);
-    const label = labelText(this.scene, this.bagX, y + bag.icon_px / 2, tool.name).setDepth(
-      DEPTH.bag + 2,
-    );
-    this.bagLabels.push(label);
-    this.layers.ui.add([icon, label]);
+    for (const icon of this.bagIcons.values()) icon.destroy();
+    this.bagIcons.clear();
+    for (const l of this.bagLabels) l.destroy();
+    this.bagLabels = [];
+    for (const o of this.bagExtras) o.destroy();
+    this.bagExtras = [];
+    const tools = new Map(this.data.tools.map((x) => [x.id, x]));
+    slots.forEach((id, i) => {
+      const tool = id ? tools.get(id) : undefined;
+      const y = this.bagSlots[i];
+      if (!id || !tool || y === undefined) return;
+      const size = bag.icon_px * (id === selected ? 1.0 : 0.88);
+      if (id === selected) {
+        const ring = this.scene.add
+          .rectangle(this.bagX, y, bag.icon_px + 16, bag.icon_px + 16)
+          .setStrokeStyle(10, 0xffb000)
+          .setDepth(DEPTH.bag + 1);
+        this.bagExtras.push(ring);
+        this.layers.ui.add(ring);
+      }
+      const icon = this.scene.add
+        .image(this.bagX, y, ensureTexture(this.scene, tool.icon, 256, 256))
+        .setDisplaySize(size, size)
+        .setDepth(DEPTH.bag + 2)
+        .setAlpha(dimmed && !dimmed.has(id) ? 0.25 : 1);
+      icon.setInteractive();
+      icon.on('pointerup', (p: Phaser.Input.Pointer) => this.onToolTap(id, p));
+      this.bagIcons.set(id, icon);
+      const label = labelText(this.scene, this.bagX, y + bag.icon_px / 2, tool.name).setDepth(
+        DEPTH.bag + 3,
+      );
+      this.bagLabels.push(label);
+      this.layers.ui.add([icon, label]);
+    });
+    // 힌트 3단계: 도구 칸 테두리가 1초에 한 번 은은하게 (밝기 번쩍임 아님, 3번 넘게 금지 안쪽)
+    const glowAt = this.glowId ? slots.indexOf(this.glowId) : -1;
+    const glowY = this.bagSlots[glowAt];
+    if (glowAt >= 0 && glowY !== undefined) {
+      const ring = this.scene.add
+        .rectangle(this.bagX, glowY, bag.icon_px + 24, bag.icon_px + 24)
+        .setStrokeStyle(12, theme.glow)
+        .setDepth(DEPTH.bag + 1)
+        .setAlpha(0.2);
+      this.bagExtras.push(ring);
+      this.layers.ui.add(ring);
+      this.scene.tweens.add({
+        targets: ring,
+        alpha: 1,
+        duration: 500 / config.hint.glow_per_sec,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+    // 냄비에 든 도구: 냄비 위에 작게
+    pot.forEach((id, i) => {
+      const tool = tools.get(id);
+      if (!tool) return;
+      const small = bag.pot_w * 0.42;
+      const x = this.pot.x + (i - (pot.length - 1) / 2) * small * 0.9;
+      const img = this.scene.add
+        .image(x, this.pot.y - bag.pot_h * 0.2, ensureTexture(this.scene, tool.icon, 256, 256))
+        .setDisplaySize(small, small)
+        .setDepth(DEPTH.bag + 2);
+      this.bagExtras.push(img);
+      this.layers.ui.add(img);
+    });
     this.applyLabels();
-    return true;
+  }
+
+  /** 힌트 3단계 반짝임 켜기/끄기 (null = 끄기) */
+  setToolGlow(id: string | null): void {
+    if (this.glowId === id) return;
+    this.glowId = id;
+    this.redrawBag?.();
+  }
+
+  /** 가방을 지금 상태로 다시 그리는 함수 (장면 진행자가 넣어 줌) */
+  redrawBag?: () => void;
+
+  /** 그림 바꾸기 (전 → 후). 상자 크기에 다시 맞추고 터치 영역도 다시 잡는다 */
+  swapImage(id: string, key: string): void {
+    const v = this.objects.get(id);
+    const o = v?.data;
+    if (!v?.sprite || !o || o.role === 'draw_target') return;
+    const { touch } = config;
+    v.sprite.setTexture(ensureTexture(this.scene, key, o.w, o.h));
+    const scale = fitScale(v.sprite.width, v.sprite.height, o.w, o.h);
+    v.sprite.setScale(scale).setData('motionBase', undefined);
+    const r = hitRect(v.sprite.width, v.sprite.height, scale, touch.hit_scale, touch.min_hit_px);
+    v.sprite.input?.hitArea.setTo(r.x, r.y, r.w, r.h);
   }
 
   toolIcon(id: string): Phaser.GameObjects.Image | undefined {
@@ -203,5 +309,19 @@ export class SceneView {
       if (v.label) v.label.setVisible(on && (v.holder?.visible ?? true));
     }
     for (const l of [...this.bagLabels, ...this.actorLabels]) l.setVisible(on);
+    for (const m of this.anchorMarks) (m as Phaser.GameObjects.Graphics).setVisible(on);
+  }
+}
+
+/** 점선 동그라미 */
+function dashedCircle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number): void {
+  const dashes = 24;
+  g.lineStyle(6, theme.anchor, 0.55);
+  for (let i = 0; i < dashes; i += 2) {
+    const a0 = (i / dashes) * Math.PI * 2;
+    const a1 = ((i + 1) / dashes) * Math.PI * 2;
+    g.beginPath();
+    g.arc(x, y, r, a0, a1);
+    g.strokePath();
   }
 }

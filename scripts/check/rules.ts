@@ -17,6 +17,7 @@ import {
 } from '../../src/content/schema/tables';
 import type { Cue } from '../../src/cues/catalog';
 import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
+import { type CardVariant, findValidPick } from '../../src/logic/cards';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
 import type { Issue, Located, Project } from './types';
@@ -924,6 +925,25 @@ function ruleF(p: Project, add: Add): void {
         `가방 도구가 ${bag.length}개예요. ${check.tools_min}~${check.tools_max}개가 좋아요.`,
         'warn',
       );
+    }
+    // F9 가방 칸이 모든 도구(시작·숨은·만드는 도구)를 담을 수 있다 — 칸은 도구마다 고정
+    if (s.tools.length > p.config.bag.slots) {
+      e(
+        'F9',
+        `도구가 모두 ${s.tools.length}개(숨은·만드는 도구 포함)인데 가방 칸은 ${p.config.bag.slots}칸이에요.`,
+      );
+    }
+    // F10 숫자 카드에 맞는 조합이 하나 이상 있다 (없으면 부기도 도와줄 수 없음)
+    for (const u of interactionUses(s)) {
+      if (u.type !== 'number_cards') continue;
+      const cards = Array.isArray(u.cards) ? u.cards.map(Number) : [];
+      const variant = (u.variant ?? 'run') as CardVariant;
+      const sum = typeof u.target_sum === 'number' ? u.target_sum : undefined;
+      if (variant === 'sum' && sum === undefined) {
+        e('F10', '합 카드(sum)인데 target_sum(만들 합)이 없어요.');
+      } else if (!findValidPick(cards, variant, Number(u.pick), sum)) {
+        e('F10', `숫자 카드 [${cards.join(', ')}]에서 ${u.pick}장으로 맞는 조합이 없어요.`);
+      }
     }
     const used = answerToolIds(s);
     const unused = bag.filter((t) => !used.has(t.id)).length;

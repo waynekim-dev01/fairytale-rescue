@@ -7,6 +7,15 @@
 /** 공용 그림: 주인공, 부기, 뚝딱 냄비 (임시는 도형) */
 export const REQUIRED_ASSETS = ['char_hero', 'char_boogi', 'ui_pot'] as const;
 
+/**
+ * 엔진 효과음. 프로토타입 임시 효과음은 11단계에서 만든다 — 그때 REQUIRED_ASSETS처럼 있는지 검사한다.
+ * 그 전에는 파일이 없으면 조용히 넘어간다 (audio/sfx.ts).
+ */
+export const ENGINE_SFX = {
+  /** 안 이어진 선이 "툭" 떨어지며 가루가 될 때 (기획안 4장) */
+  drawDrop: 'sfx_silly_plop_01',
+} as const;
+
 /** 공용 대사 (content/lines/common.csv). 장면 JSON에서는 바꿀 수 없는 엔진 반응. */
 export const COMMON_LINES = {
   /** 힌트 3단계: 도구만 반짝, 이름은 안 말함 (형 결정 1) */
@@ -23,4 +32,8 @@ export const COMMON_LINES = {
   pickup: 'vo_common_pickup',
   /** 같은 장면을 다시 할 때 (기획안 4장) */
   replay: 'vo_common_replay',
+  /** 숫자 카드가 안 맞을 때: 부기가 같이 셈 (기획안 4장 "틀려도 진행") */
+  cardsHelp: 'vo_common_cards_help',
+  /** 연타 게이지를 못 채웠을 때: 부기가 같이 두드림 (기획안 4장) */
+  mashHelp: 'vo_common_mash_help',
 } as const;

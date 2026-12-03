@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { loadBundle } from '../../src/content/bundle';
+import { Bag } from '../../src/logic/bag';
+import { judgeDraw, judgeUse, solves } from '../../src/logic/judge';
+
+const bundle = loadBundle();
+const thorns = bundle.scenes.find((s) => s.id === 'ch01_s2_thorns');
+const dragon = bundle.scenes.find((s) => s.id === 'ch01_s4_dragon');
+const fallbacks = bundle.fallbacks;
+if (!thorns || !dragon || !fallbacks) throw new Error('시험 데이터가 없어요');
+
+describe('가방과 뚝딱 냄비 (형 결정 4·5)', () => {
+  it('시작 가방에는 숨은 도구와 만드는 도구가 없다', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.inBag).toEqual(['glove', 'scissors', 'carrot', 'watering_can']);
+  });
+
+  it('도구를 톡 하면 고르고, 한 번 더 톡 하면 내려놓는다', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.select('carrot')).toBe('carrot');
+    expect(bag.select('carrot')).toBeNull();
+  });
+
+  it('장갑 + 가위를 냄비에 하나씩 넣으면 큰 가위 (시간 제한 없음)', () => {
+    const bag = new Bag(thorns, 2);
+    bag.select('glove');
+    expect(bag.tapPot()).toEqual({ kind: 'added', tool: 'glove' });
+    expect(bag.has('glove')).toBe(false);
+    bag.select('scissors');
+    const r = bag.tapPot();
+    expect(r).toMatchObject({ kind: 'made', result: 'big_scissors' });
+    expect(bag.has('big_scissors')).toBe(true);
+    expect(bag.has('scissors')).toBe(false);
+  });
+
+  it('안 맞는 두 도구는 "퐁" 하고 가방으로 돌아온다', () => {
+    const bag = new Bag(thorns, 2);
+    bag.select('carrot');
+    bag.tapPot();
+    bag.select('watering_can');
+    expect(bag.tapPot()).toEqual({ kind: 'pong', returned: ['carrot', 'watering_can'] });
+    expect(bag.has('carrot') && bag.has('watering_can')).toBe(true);
+  });
+
+  it('아무것도 안 든 채 냄비를 톡 하면 넣은 도구가 가방으로 돌아온다', () => {
+    const bag = new Bag(thorns, 2);
+    bag.select('glove');
+    bag.tapPot();
+    expect(bag.tapPot()).toEqual({ kind: 'returned', returned: ['glove'] });
+    expect(bag.has('glove')).toBe(true);
+  });
+
+  it('칸은 고정: 냄비에 갔다 와도 제 칸으로 돌아오고, 새 도구는 다음 빈 칸을 받는다', () => {
+    const bag = new Bag(thorns, 2);
+    const start = ['glove', 'scissors', 'carrot', 'watering_can'];
+    expect(bag.layout()).toEqual(start);
+    bag.select('glove');
+    bag.tapPot();
+    expect(bag.layout()).toEqual([null, 'scissors', 'carrot', 'watering_can']);
+    bag.select('carrot');
+    bag.tapPot(); // 퐁
+    expect(bag.layout()).toEqual(start);
+    bag.pickup('bandage');
+    bag.select('glove');
+    bag.tapPot();
+    bag.select('scissors');
+    bag.tapPot(); // 뚝딱 큰 가위
+    expect(bag.layout()).toEqual([null, null, 'carrot', 'watering_can', 'bandage', 'big_scissors']);
+    bag.take('carrot');
+    expect(bag.layout()[2]).toBeNull();
+  });
+
+  it('숨은 도구(반창고)는 풀숲에서 한 번만 줍는다', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.hiddenAt('grass_tuft')).toBe('bandage');
+    expect(bag.pickup('bandage')).toBe(true);
+    expect(bag.hiddenAt('grass_tuft')).toBeUndefined();
+  });
+});
+
+describe('판정: 도구 × 대상', () => {
+  it('당근 → 두더지 굴은 정답', () => {
+    const r = judgeUse(thorns, fallbacks, 'carrot', 'mole_hole', 0, 2);
+    expect(r.kind === 'answer' && r.answer.id).toBe('ans_mole');
+    expect(r.kind === 'answer' && solves(r.answer)).toBe(true);
+  });
+
+  it('당근 → 덤불은 엉뚱한 답 (풀지 않음)', () => {
+    const r = judgeUse(thorns, fallbacks, 'carrot', 'thorn_wall', 0, 2);
+    expect(r.kind === 'answer' && r.answer.kind).toBe('silly');
+    expect(r.kind === 'answer' && solves(r.answer)).toBe(false);
+  });
+
+  it('맞는 답이 없으면 도구 종류별 공통 반응 (물뿌리개 → 두더지 굴: 첨벙)', () => {
+    expect(judgeUse(thorns, fallbacks, 'watering_can', 'mole_hole', 0, 2)).toEqual({
+      kind: 'fallback',
+      anim: 'g_splash',
+      common: true,
+    });
+  });
+
+  it('맨손: 대상의 맨손 반응, 두 번째부터 부기가 가방을 가리킴', () => {
+    const first = judgeUse(thorns, fallbacks, null, 'thorn_wall', 1, 2);
+    expect(first).toEqual({ kind: 'bare', anim: 'b_thorn_poke', common: false, pointBag: false });
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 2, 2)).toMatchObject({ pointBag: true });
+  });
+
+  it('맨손 정답: 1-4 분수 레버 (형 결정 8)', () => {
+    const r = judgeUse(dragon, fallbacks, null, 'fountain_lever', 1, 2);
+    expect(r.kind === 'answer' && r.answer.id).toBe('ans_water_curtain');
+  });
+
+  it('그려서 이으면 무지개 다리', () => {
+    expect(judgeDraw(thorns, 'sky_anchor')?.id).toBe('ans_bridge');
+  });
+});

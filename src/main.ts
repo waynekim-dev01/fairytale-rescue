@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { config } from './app/config';
+import { events, type GameEvent } from './app/events';
 import { BootScreen } from './screens/boot-screen';
 import { EndScreen } from './screens/end-screen';
 import { SceneScreen } from './screens/scene-screen';
@@ -21,11 +22,15 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { activePointers: 3 },
+  // 시험 빌드만: 화면이 느려도 게임 시계가 실제 시계대로 가게 (설계안 9절 "시험할 때 주의" ⓒ)
+  fps: { smoothStep: import.meta.env.MODE !== 'test' },
   banner: false,
   scene: [BootScreen, StartScreen, SceneScreen, EndScreen],
 });
 
 // 시험 손잡이: `vite build --mode test`로 만든 시험 빌드에서만 생긴다 (배포 빌드에는 없음, 설계안 12절)
 if (import.meta.env.MODE === 'test') {
-  (window as unknown as { __ftr: { game: Phaser.Game } }).__ftr = { game };
+  const log: GameEvent[] = [];
+  events.on((e) => log.push(e));
+  (window as unknown as { __ftr: { game: Phaser.Game; log: GameEvent[] } }).__ftr = { game, log };
 }
