@@ -423,6 +423,16 @@ describe('F9. 가방 칸이 모든 도구를 담는다', () => {
   });
 });
 
+describe('F10. 숫자 카드에 맞는 조합이 있다', () => {
+  it('이어지는 세 장이 없는 카드', () => {
+    const issues = run((p) => {
+      const use = dragon(p).steps.shield?.interactions[0];
+      if (use) use.cards = [1, 3, 5, 7, 9];
+    });
+    expect(codes(issues, 'error')).toContain('F10');
+  });
+});
+
 describe('G. 움직임·안전', () => {
   it('G1 없는 프리셋', () => {
     const issues = run((p) => {

@@ -36,6 +36,17 @@ export function bagStrip(
   return { x0, x1: x0 + widthPx, cx: x0 + widthPx / 2 };
 }
 
+/** 무대(가방 띠를 뺀 장면 자리)의 x 범위 */
+export function stageSpan(
+  side: 'right' | 'left',
+  bagWidthPx: number,
+  screenW: number,
+): { x0: number; x1: number; cx: number } {
+  const x0 = side === 'left' ? bagWidthPx : 0;
+  const x1 = side === 'left' ? screenW : screenW - bagWidthPx;
+  return { x0, x1, cx: (x0 + x1) / 2 };
+}
+
 /** 가방 칸의 가운데 y 좌표들 (위에서부터) */
 export function bagSlotYs(slots: number, iconPx: number, gapPx: number, top: number): number[] {
   return Array.from({ length: slots }, (_, i) => top + iconPx / 2 + i * (iconPx + gapPx));

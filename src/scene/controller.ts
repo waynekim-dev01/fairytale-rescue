@@ -257,6 +257,8 @@ export class PlayController {
       hit: id,
       tool: this.bag.selected,
     });
+    // 숫자 카드·연타처럼 장면을 덮는 조작 중에는 그 조작이 손짓을 받는다
+    if (this.active?.plugins.some((pl) => pl.capturesTaps)) return;
     if (this.isBusy) {
       void playOnce(this.scene, v.sprite, 'squash');
       return;

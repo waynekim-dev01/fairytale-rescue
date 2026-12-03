@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bagSlotYs, bagStrip, cardXs, fitScale, hitRect } from '../../src/logic/layout';
+import { bagSlotYs, bagStrip, cardXs, fitScale, hitRect, stageSpan } from '../../src/logic/layout';
 
 describe('화면 배치 계산', () => {
   it('그림을 상자 안에 비율을 지켜 맞춘다', () => {
@@ -21,6 +21,8 @@ describe('화면 배치 계산', () => {
   it('가방 띠는 config 한 줄로 좌우가 바뀐다 (형 결정 ②)', () => {
     expect(bagStrip('right', 280, 2560)).toEqual({ x0: 2280, x1: 2560, cx: 2420 });
     expect(bagStrip('left', 280, 2560)).toEqual({ x0: 0, x1: 280, cx: 140 });
+    expect(stageSpan('right', 280, 2560)).toEqual({ x0: 0, x1: 2280, cx: 1140 });
+    expect(stageSpan('left', 280, 2560)).toEqual({ x0: 280, x1: 2560, cx: 1420 });
   });
 
   it('가방 칸은 위에서부터 차례로', () => {

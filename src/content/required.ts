@@ -32,4 +32,8 @@ export const COMMON_LINES = {
   pickup: 'vo_common_pickup',
   /** 같은 장면을 다시 할 때 (기획안 4장) */
   replay: 'vo_common_replay',
+  /** 숫자 카드가 안 맞을 때: 부기가 같이 셈 (기획안 4장 "틀려도 진행") */
+  cardsHelp: 'vo_common_cards_help',
+  /** 연타 게이지를 못 채웠을 때: 부기가 같이 두드림 (기획안 4장) */
+  mashHelp: 'vo_common_mash_help',
 } as const;

@@ -31,6 +31,8 @@ export interface PlayContext {
 export interface InteractionPlugin {
   /** 화면에 선을 긋는 조작이면 true → 이 단계에서는 탭·그리기 구분 규칙을 쓴다 (gestures.isTap) */
   readonly strokes?: boolean;
+  /** 장면 위를 덮는 조작(숫자 카드·연타)이면 true → 그동안 장면 물체는 판정·연출하지 않는다 */
+  readonly capturesTaps?: boolean;
   /** 화면 전체 손짓 (그리기·연타) */
   onPointerDown?(p: Phaser.Input.Pointer): void;
   /** stroke: 지금까지 보면 그리기인가 (탭 → 그리기로만 바뀜) */

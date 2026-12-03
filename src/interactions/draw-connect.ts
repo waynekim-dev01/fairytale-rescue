@@ -4,7 +4,7 @@ import { events } from '../app/events';
 import { playSfx } from '../audio/sfx';
 import { ENGINE_SFX } from '../content/required';
 import type { Pt } from '../logic/gestures';
-import { bagStrip } from '../logic/layout';
+import { stageSpan } from '../logic/layout';
 import { type Anchor, offsetLine, type Stroke, StrokeBook, smooth } from '../logic/strokes';
 import { burst } from '../motion/particles';
 import { theme } from '../ui/theme';
@@ -53,11 +53,10 @@ class DrawConnect implements InteractionPlugin {
       joinGapSec: c.join_gap_sec,
       pointGap: c.point_gap_px,
     });
-    const W = config.screen.design_width;
-    const strip = bagStrip(config.bag.side, config.bag.width_px, W);
+    const span = stageSpan(config.bag.side, config.bag.width_px, config.screen.design_width);
     const half = c.line_width_px / 2;
-    this.stageX0 = (config.bag.side === 'left' ? strip.x1 : 0) + half;
-    this.stageX1 = (config.bag.side === 'left' ? W : strip.x0) - half;
+    this.stageX0 = span.x0 + half;
+    this.stageX1 = span.x1 - half;
   }
 
   onPointerDown(p: Phaser.Input.Pointer): void {

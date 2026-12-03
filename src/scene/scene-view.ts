@@ -117,10 +117,18 @@ export class SceneView {
     stage.add([this.hero, this.boogi]);
     this.boogiSprite.setInteractive();
     this.boogiSprite.on('pointerup', (p: Phaser.Input.Pointer) => this.onBoogiTap(p));
-    this.actorLabels.push(
-      labelText(scene, this.boogi.x, this.boogi.y - actors.boogi_px / 2, '부기').setDepth(
-        DEPTH.labels,
-      ),
+    const boogiLabel = labelText(
+      scene,
+      this.boogi.x,
+      this.boogi.y - actors.boogi_px / 2,
+      '부기',
+    ).setDepth(DEPTH.labels);
+    this.actorLabels.push(boogiLabel);
+    // 부기가 날아다녀도 라벨이 따라가게 (라벨을 켰을 때만 보임)
+    const follow = () => boogiLabel.setPosition(this.boogi.x, this.boogi.y - actors.boogi_px / 2);
+    scene.events.on(Phaser.Scenes.Events.UPDATE, follow);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      scene.events.off(Phaser.Scenes.Events.UPDATE, follow),
     );
 
     // 가방 띠 (오른쪽 또는 왼쪽, config bag.side — 형 결정 ②)
