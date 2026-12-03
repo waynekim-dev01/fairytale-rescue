@@ -58,6 +58,16 @@ export async function getLogs(): Promise<PlayLog[]> {
   return ((await run('logs', 'readonly', (s) => s.getAll())) as PlayLog[] | undefined) ?? [];
 }
 
+/** 최근 keep개만 남기고 오래된 기록을 지운다 (config log.keep_sessions) */
+export async function pruneLogs(keep: number): Promise<void> {
+  const logs = await getLogs();
+  if (logs.length <= keep) return;
+  const old = [...logs]
+    .sort((a, b) => (a.started_at < b.started_at ? -1 : 1))
+    .slice(0, logs.length - keep);
+  for (const l of old) await run('logs', 'readwrite', (s) => s.delete(l.session_id));
+}
+
 export async function clearLogs(): Promise<void> {
   await run('logs', 'readwrite', (s) => s.clear());
 }

@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
-import { appVersion } from '../app/config';
+import { appVersion, config } from '../app/config';
 import { events } from '../app/events';
 import { deviceVoice, voice } from '../app/voice';
-import { clearLogs, putLog } from './db';
+import { clearLogs, pruneLogs, putLog } from './db';
 import { LogBuilder, newSessionId, type PlayLog } from './log-format';
 
 /** 모아 둔 기록을 저장하기까지 기다리는 시간 (장면이 끝나면 바로 저장) */
@@ -20,6 +20,7 @@ export class PlayLogger {
 
   constructor(private readonly game: Phaser.Game) {
     this.builder = this.fresh();
+    void pruneLogs(config.log.keep_sessions);
     events.on((e) => {
       this.builder.add(e, Date.now());
       if (e.ev === 'scene_end') void this.flush();

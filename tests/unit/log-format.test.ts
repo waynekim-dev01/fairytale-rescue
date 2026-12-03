@@ -5,6 +5,7 @@ import {
   LogBuilder,
   logFileName,
   newSessionId,
+  playtestStats,
   summarize,
 } from '../../src/storage/log-format';
 
@@ -68,5 +69,24 @@ describe('플레이 기록 형식 (지시서 8번, 설계안 10절)', () => {
       sessions: 0,
       app_version: '0.1.0+abc',
     });
+  });
+});
+
+describe('플레이테스트 통과 기준 세기 (기획안 11장)', () => {
+  it('목표 1.5배 넘은 판, 힌트 3단계까지 간 판', () => {
+    const row = (scene: string, dur: number, hint: number) => ({
+      scene,
+      at: '',
+      dur_sec: dur,
+      hint_max: hint,
+      answer: '-',
+    });
+    const budgets: Record<string, number> = { a: 150, b: 120 };
+    const s = playtestStats(
+      [row('a', 100, 0), row('a', 240, 3), row('b', 170, 2), row('b', 190, 3)],
+      (id) => budgets[id],
+      1.5,
+    );
+    expect(s).toEqual({ plays: 4, overBudget: 2, hint3: 2, hint3Share: 0.5 });
   });
 });

@@ -197,6 +197,8 @@ export const GameConfigSchema = z.strictObject({
   }),
   log: z.strictObject({
     keep_sessions: count.min(1),
+    playtest_over_budget: pos,
+    playtest_hint3_share: ratio,
   }),
   preload: z.strictObject({
     next_scene: z.boolean(),

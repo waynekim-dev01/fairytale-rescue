@@ -5,7 +5,7 @@ import { deviceVoice, voice } from '../app/voice';
 import { SubtitleView } from '../audio/subtitle-view';
 import { downloadJson } from '../platform/download';
 import { getLogs, persisted } from '../storage/db';
-import { exportBundle, logFileName, summarize } from '../storage/log-format';
+import { exportBundle, logFileName, playtestStats, summarize } from '../storage/log-format';
 import { playLogger } from '../storage/play-log';
 import { theme } from '../ui/theme';
 import { textButton } from '../ui/widgets';
@@ -167,14 +167,22 @@ export function openDevMenu(scene: Phaser.Scene): void {
     const titles = new Map(
       content.scenes.map((s) => [s.id, `${Number(s.chapter.slice(2))}-${s.scene_no} ${s.title}`]),
     );
-    const rows = summarize(logs).slice(0, 6);
+    const all = summarize(logs);
+    const rows = all.slice(0, 6);
+    const budgets = new Map(content.scenes.map((s) => [s.id, s.time_budget_sec]));
+    const { playtest_over_budget: over, playtest_hint3_share: share } = config.log;
+    const st = playtestStats(all, (id) => budgets.get(id), over);
     const lines = [
-      `보존 요청: ${keep === null ? '모름' : keep ? '됨' : '안 됨'}  ·  저장된 기록: ${logs.length}번 켠 것  ·  끝낸 장면: ${summarize(logs).length}판`,
+      `보존 요청: ${keep === null ? '모름' : keep ? '됨' : '안 됨'}  ·  저장된 기록: ${logs.length}번 켠 것  ·  끝낸 장면: ${all.length}판`,
+      // 기획안 11장 플레이테스트 통과 기준 중 기록으로 셀 수 있는 두 가지
+      `통과 기준: 목표 시간 ${over}배 넘은 판 ${st.overBudget}/${st.plays}  ·  힌트 3단계 간 판 ${st.hint3}/${st.plays} (${Math.round(st.hint3Share * 100)}%, ${Math.round(share * 100)}% 이하면 통과)`,
       '',
-      rows.length ? '최근 장면       시각   걸린 시간  최대 힌트  답' : '아직 끝낸 장면이 없어요.',
+      rows.length
+        ? '최근 장면       시각   걸린 시간/목표  최대 힌트  답'
+        : '아직 끝낸 장면이 없어요.',
       ...rows.map(
         (r) =>
-          `${(titles.get(r.scene) ?? r.scene).padEnd(10)}  ${r.at.slice(11, 16)}  ${String(r.dur_sec).padStart(6)}초  ${String(r.hint_max).padStart(6)}단계  ${r.answer}`,
+          `${(titles.get(r.scene) ?? r.scene).padEnd(10)}  ${r.at.slice(11, 16)}  ${String(r.dur_sec).padStart(6)}/${budgets.get(r.scene) ?? '?'}초  ${String(r.hint_max).padStart(6)}단계  ${r.answer}`,
       ),
     ];
     if (summary.active) summary.setText(lines.join('\n'));

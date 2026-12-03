@@ -123,6 +123,30 @@ export function summarize(logs: PlayLog[]): SummaryRow[] {
   return rows.sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 
+/** 플레이테스트 통과 기준 중 기록으로 셀 수 있는 두 가지 (기획안 11장) */
+export interface PlaytestStats {
+  plays: number;
+  /** 장면 시간이 목표의 overRatio배를 넘은 판 */
+  overBudget: number;
+  /** 힌트 3단계까지 간 판 */
+  hint3: number;
+  hint3Share: number;
+}
+
+export function playtestStats(
+  rows: SummaryRow[],
+  budgetSec: (scene: string) => number | undefined,
+  overRatio: number,
+): PlaytestStats {
+  const plays = rows.length;
+  const overBudget = rows.filter((r) => {
+    const b = budgetSec(r.scene);
+    return b !== undefined && r.dur_sec > b * overRatio;
+  }).length;
+  const hint3 = rows.filter((r) => r.hint_max >= 3).length;
+  return { plays, overBudget, hint3, hint3Share: plays ? hint3 / plays : 0 };
+}
+
 /** 내려받는 파일 하나 = 모든 판 */
 export function exportBundle(logs: PlayLog[], appVersion: string, now: Date) {
   return {
