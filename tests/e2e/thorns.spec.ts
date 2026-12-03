@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
-import { Game } from './game';
+import { expect } from '@playwright/test';
+import { test } from './game';
 
 /** 1-2 가시덤불: 정답 3개(두더지·큰 가위·무지개 다리) + 숨은 정답(반창고) + 엉뚱한 답 4개 */
 test.describe('1-2 가시덤불', () => {
-  test('맨손 → 엉뚱한 답 4개 → 두더지 땅굴(정답) → 미션 → 끝 → 기록 내려받기', async ({ page }) => {
-    const g = new Game(page);
+  test('맨손 → 엉뚱한 답 4개 → 두더지 땅굴(정답) → 미션 → 끝 → 기록 내려받기', async ({
+    g,
+    page,
+  }) => {
     await g.open();
     await g.startScene(0);
     await g.untilStep('solve');
@@ -65,8 +67,7 @@ test.describe('1-2 가시덤불', () => {
     g.expectClean();
   });
 
-  test('장갑 + 가위를 냄비에 → 큰 가위(정답), 미션은 틀려도 같이 세고 진행', async ({ page }) => {
-    const g = new Game(page);
+  test('장갑 + 가위를 냄비에 → 큰 가위(정답), 미션은 틀려도 같이 세고 진행', async ({ g }) => {
     await g.open();
     await g.startScene(0);
     await g.untilStep('solve');
@@ -89,8 +90,7 @@ test.describe('1-2 가시덤불', () => {
     g.expectClean();
   });
 
-  test('덤불 위로 선을 이어 무지개 다리(정답)', async ({ page }) => {
-    const g = new Game(page);
+  test('덤불 위로 선을 이어 무지개 다리(정답)', async ({ g }) => {
     await g.open();
     await g.startScene(0);
     await g.untilStep('solve');
@@ -114,11 +114,15 @@ test.describe('1-2 가시덤불', () => {
     g.expectClean();
   });
 
-  test('풀숲에서 반창고를 찾아 덤불에 붙이기(숨은 정답)', async ({ page }) => {
-    const g = new Game(page);
+  test('연출 중에 덤불을 마구 눌러도 멈추지 않음 → 반창고(숨은 정답)', async ({ g }) => {
     await g.open();
     await g.startScene(0);
     await g.untilStep('solve');
+    // 13단계에서 찾은 버그: 연출 중 같은 대상을 누르면 앞 움직임이 지워져 게임이 "연출 중"에 갇혔다
+    await g.tapTool('carrot');
+    await g.tapObj('thorn_wall');
+    for (let i = 0; i < 4; i++) await g.tapObj('thorn_wall');
+    await g.idle();
     await g.tapObj('grass_tuft');
     await g.idle();
     await g.use('bandage', 'thorn_wall');

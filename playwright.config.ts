@@ -10,8 +10,9 @@ const PORT = 4180;
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  // 시험용 크롬은 그래픽을 소프트웨어로 그려서 느리다 (설계안 9절 "시험할 때 주의")
-  timeout: 240_000,
+  // 시험용 크롬은 그래픽을 소프트웨어로 그려서 느리다 (설계안 9절 "시험할 때 주의").
+  // GitHub 시험 컴퓨터는 이 작업 환경보다 몇 배 더 느려서 넉넉히
+  timeout: 600_000,
   expect: { timeout: 15_000 },
   fullyParallel: true,
   workers: 2,

@@ -18,6 +18,7 @@ import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
+import { cutTweens, takeTurn, tweenAsync } from '../motion/tween';
 import { ripple } from '../ui/widgets';
 import { HintDirector } from './hint-director';
 import type { Layers } from './layers';
@@ -503,7 +504,7 @@ export class PlayController {
     return this.boogiTrip(tx, ty, tilt, 600, config.hint.point_hold_sec * 1000);
   }
 
-  private boogiTrip(
+  private async boogiTrip(
     x: number,
     y: number,
     angle: number,
@@ -512,30 +513,19 @@ export class PlayController {
   ): Promise<void> {
     const b = this.view.boogi;
     const home = this.boogiHome;
-    this.scene.tweens.killTweensOf(b);
-    return new Promise((resolve) => {
-      this.scene.tweens.add({
-        targets: b,
-        x,
-        y,
-        angle,
-        duration: ms,
-        ease: 'Sine.easeInOut',
-        onComplete: () => {
-          this.scene.tweens.add({
-            targets: b,
-            x: home.x,
-            y: home.y,
-            angle: 0,
-            delay: holdMs,
-            duration: ms,
-            ease: 'Sine.easeInOut',
-            onComplete: () => resolve(),
-            onStop: () => resolve(),
-          });
-        },
-        onStop: () => resolve(),
-      });
+    // 앞 나들이는 여기서 끝난 것으로 (그걸 기다리던 연출이 갇히지 않게 — motion/tween.ts)
+    cutTweens(this.scene, b);
+    const stillMine = takeTurn(b);
+    await tweenAsync(this.scene, { targets: b, x, y, angle, duration: ms, ease: 'Sine.easeInOut' });
+    if (!stillMine()) return;
+    await tweenAsync(this.scene, {
+      targets: b,
+      x: home.x,
+      y: home.y,
+      angle: 0,
+      delay: holdMs,
+      duration: ms,
+      ease: 'Sine.easeInOut',
     });
   }
 

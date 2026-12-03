@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { config } from '../app/config';
 import { presetParams } from './params';
+import { cutTweens, takeTurn, tweenAsync } from './tween';
 
 /**
  * 움직임 프리셋 5종 (설계안 9절): 말랑·둥실·숨쉬기·흔들·팝.
@@ -24,10 +25,12 @@ function base(target: Movable): { sx: number; sy: number; x: number; y: number; 
   return b;
 }
 
-function tween(scene: Phaser.Scene, cfg: Phaser.Types.Tweens.TweenBuilderConfig): Promise<void> {
-  return new Promise((resolve) => {
-    scene.tweens.add({ ...cfg, onComplete: () => resolve() });
-  });
+/** 기다릴 수 있는 움직임 (끊겨도 약속을 지킴 — motion/tween.ts) */
+function tween(
+  scene: Phaser.Scene,
+  cfg: Phaser.Types.Tweens.TweenBuilderConfig & { targets: Movable },
+): Promise<void> {
+  return tweenAsync(scene, cfg);
 }
 
 /** 한 번 움직이기. 끝나면 resolve. appear=true면 "팝"이 0에서 커지며 나타난다. */
@@ -40,7 +43,9 @@ export async function playOnce(
 ): Promise<void> {
   const p = presetParams(config, name, spec);
   const b = base(target);
-  scene.tweens.killTweensOf(target);
+  // 같은 그림을 다시 움직이면 앞 움직임은 여기서 끝난 것으로 (앞 연출이 갇히지 않게)
+  cutTweens(scene, target);
+  const stillMine = takeTurn(target);
   target.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
   switch (name) {
     case 'squash': {
@@ -111,6 +116,7 @@ export async function playOnce(
         ease: 'Sine.easeOut',
         yoyo: true,
       });
+      if (!stillMine()) return;
       await tween(scene, {
         targets: target,
         angle: b.angle - deg,
@@ -123,7 +129,8 @@ export async function playOnce(
     default:
       break;
   }
-  target.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
+  // 그새 다른 움직임이 시작됐으면 제자리로 돌리지 않는다 (그 움직임이 이어서 맡음)
+  if (stillMine()) target.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
 }
 
 /** 계속 움직이기 (멈춘 장면의 숨쉬기, 살아난 뒤의 둥실·흔들 등). 멈추려면 돌려준 tween을 remove. */

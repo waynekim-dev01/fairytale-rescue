@@ -34,9 +34,12 @@ const logger = startLogging(game);
 
 // 시험 손잡이: `vite build --mode test`로 만든 시험 빌드에서만 생긴다 (배포 빌드에는 없음, 설계안 12절)
 if (import.meta.env.MODE === 'test') {
-  const log: GameEvent[] = [];
-  events.on((e) => log.push(e));
+  // 사건마다 일어난 순간(페이지 시계 ms)을 붙여 둔다 — 시험이 늦게 알아채도 시각은 정확하게
+  const log: (GameEvent & { _ms: number })[] = [];
+  events.on((e) => log.push({ ...e, _ms: Math.round(performance.now()) }));
   (
-    window as unknown as { __ftr: { game: Phaser.Game; log: GameEvent[]; logger: PlayLogger } }
+    window as unknown as {
+      __ftr: { game: Phaser.Game; log: (GameEvent & { _ms: number })[]; logger: PlayLogger };
+    }
   ).__ftr = { game, log, logger };
 }

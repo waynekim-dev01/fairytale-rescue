@@ -29,7 +29,7 @@ jobs:
   e2e:
     name: 브라우저 시험 (두 장면 모든 답 경로 끝까지)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

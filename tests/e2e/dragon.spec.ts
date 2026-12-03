@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { Game } from './game';
+import { expect } from '@playwright/test';
+import { type Game, test } from './game';
 
 /** 1-4 마녀와 용: 카드 방패 → 연타 → 뺄셈 미션 → 정답 3개(눈송이·숨바꼭질·물 커튼) + 숨은 정답(케이크) + 엉뚱한 답 4개 */
 async function throughBattle(g: Game): Promise<void> {
@@ -15,8 +15,7 @@ async function throughBattle(g: Game): Promise<void> {
 }
 
 test.describe('1-4 마녀와 용', () => {
-  test('카드·연타·미션 → 엉뚱한 답 4개 → 얼음사탕(정답) → 끝', async ({ page }) => {
-    const g = new Game(page);
+  test('카드·연타·미션 → 엉뚱한 답 4개 → 얼음사탕(정답) → 끝', async ({ g }) => {
     await g.open();
     await g.startScene(1);
     await throughBattle(g);
@@ -46,8 +45,7 @@ test.describe('1-4 마녀와 용', () => {
     g.expectClean();
   });
 
-  test('눈가리개로 숨바꼭질(정답)', async ({ page }) => {
-    const g = new Game(page);
+  test('눈가리개로 숨바꼭질(정답)', async ({ g }) => {
     await g.open();
     await g.startScene(1);
     await throughBattle(g);
@@ -57,8 +55,7 @@ test.describe('1-4 마녀와 용', () => {
     g.expectClean();
   });
 
-  test('맨손으로 분수 레버 → 물 커튼(정답)', async ({ page }) => {
-    const g = new Game(page);
+  test('맨손으로 분수 레버 → 물 커튼(정답)', async ({ g }) => {
     await g.open();
     await g.startScene(1);
     await throughBattle(g);
@@ -68,8 +65,7 @@ test.describe('1-4 마녀와 용', () => {
     g.expectClean();
   });
 
-  test('바구니에서 케이크를 찾아 용에게(숨은 정답)', async ({ page }) => {
-    const g = new Game(page);
+  test('바구니에서 케이크를 찾아 용에게(숨은 정답)', async ({ g }) => {
     await g.open();
     await g.startScene(1);
     await throughBattle(g);

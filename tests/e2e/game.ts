@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 /**
  * 브라우저 시험 도우미: 게임을 손가락처럼 누른다 (설계안 12절).
@@ -46,6 +46,9 @@ interface GameScene {
 /** 브라우저 안의 시험 손잡이. evaluate 함수는 브라우저로 따로 넘어가므로 그 안에서 직접 꺼낸다 */
 type W = { __ftr: Ftr };
 
+/** 한 동작을 기다리는 최대 시간. GitHub 시험 컴퓨터는 그래픽을 소프트웨어로 그려서 여기보다 몇 배 느리다 */
+const WAIT_MS = 180_000;
+
 export class Game {
   /** 바깥 주소로 나간 요청 (0건이어야 함) */
   readonly external: string[] = [];
@@ -57,6 +60,14 @@ export class Game {
   async open(): Promise<void> {
     const { page } = this;
     page.on('pageerror', (e) => this.errors.push(e.message));
+    // 기기 음성은 끈다 (자막만): 게임 흐름 시험이라 음성은 상관없고, 시험 컴퓨터의 음성은
+    // 끝 신호가 안 와서 대사마다 안전 시간을 다 채울 수 있다 [추정]. 태블릿 음성은 형이 손으로 확인.
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'speechSynthesis', {
+        get: () => undefined,
+        configurable: true,
+      });
+    });
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if (url.hostname === 'localhost' || url.protocol === 'data:' || url.protocol === 'blob:') {
@@ -65,6 +76,12 @@ export class Game {
       this.external.push(url.href);
       return route.abort();
     });
+    // E2E_CPU_SLOWDOWN=3 이면 크롬을 3배 느리게 (느린 GitHub 시험 컴퓨터 흉내 — 시험이 버티는지 확인용)
+    const slow = Number(process.env.E2E_CPU_SLOWDOWN ?? 0);
+    if (slow > 1) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    }
     await page.goto('./');
     await page.waitForFunction(() => {
       const f = (window as unknown as { __ftr?: Ftr }).__ftr;
@@ -130,10 +147,11 @@ export class Game {
     );
   }
 
-  /** 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 */
+  /** 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 (GitHub 시험 컴퓨터는 느려서 시간으로 잼) */
   async untilStep(stepId: string): Promise<void> {
     const spot = await this.emptySpot();
-    for (let i = 0; i < 120; i++) {
+    const deadline = Date.now() + WAIT_MS;
+    while (Date.now() < deadline) {
       if ((await this.step()) === stepId) return;
       await this.tapAt(spot.x, spot.y);
       await this.page.waitForTimeout(300);
@@ -147,9 +165,7 @@ export class Game {
     await this.page.waitForFunction(
       () => !(window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.isBusy,
       null,
-      {
-        timeout: 30_000,
-      },
+      { timeout: WAIT_MS },
     );
   }
 
@@ -243,23 +259,22 @@ export class Game {
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.overlay,
       null,
-      { timeout: 60_000 },
+      { timeout: WAIT_MS },
     );
     await this.page.waitForTimeout(400);
   }
 
   /** 대사를 넘기며 장면 끝 화면까지 */
   async untilEnd(): Promise<void> {
-    for (let i = 0; i < 150; i++) {
-      if (await this.page.evaluate(() => (window as unknown as W).__ftr.game.scene.isActive('end')))
-        return;
-      const onScene = await this.page.evaluate(() =>
-        (window as unknown as W).__ftr.game.scene.isActive('scene'),
-      );
-      if (onScene) {
-        const spot = await this.emptySpot();
-        await this.tapAt(spot.x, spot.y);
-      }
+    const spot = await this.emptySpot();
+    const deadline = Date.now() + WAIT_MS;
+    while (Date.now() < deadline) {
+      const where = await this.page.evaluate(() => {
+        const s = (window as unknown as W).__ftr.game.scene;
+        return s.isActive('end') ? 'end' : s.isActive('scene') ? 'scene' : 'other';
+      });
+      if (where === 'end') return;
+      if (where === 'scene') await this.tapAt(spot.x, spot.y);
       await this.page.waitForTimeout(300);
     }
     throw new Error('장면 끝 화면이 나오지 않았어요');
@@ -276,9 +291,40 @@ export class Game {
       .map((e) => ({ result: String(e.result), answer: e.answer as string | undefined }));
   }
 
+  /** 실패했을 때 원인 찾기용: 지금 상태와 최근 사건 */
+  async debugState(): Promise<string> {
+    try {
+      const state = await this.page.evaluate(() => {
+        const f = (window as unknown as W).__ftr;
+        const play = f.game.scene.getScene('scene')?.play;
+        return {
+          screens: ['start', 'scene', 'end'].filter((k) => f.game.scene.isActive(k)),
+          step: play?.currentStep ?? null,
+          busy: play?.isBusy ?? null,
+          overlay: !!play?.overlay,
+          last: f.log.slice(-20).map((e) => Object.values(e).join(' ')),
+        };
+      });
+      return JSON.stringify({ ...state, errors: this.errors, external: this.external }, null, 1);
+    } catch (e) {
+      return `상태를 읽지 못했어요: ${String(e)}`;
+    }
+  }
+
   /** 시험 끝에 늘 확인: 바깥 요청 0건, 페이지 오류 0건 */
   expectClean(): void {
     expect(this.external, '바깥 주소 요청').toEqual([]);
     expect(this.errors, '페이지 오류').toEqual([]);
   }
 }
+
+/** 시험마다 Game 하나. 실패하면 마지막 상태를 로그에 남긴다 (GitHub 시험 로그에서 원인 찾기) */
+export const test = base.extend<{ g: Game }>({
+  g: async ({ page }, use, testInfo) => {
+    const g = new Game(page);
+    await use(g);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      console.log(`[실패 시 상태] ${testInfo.title}\n${await g.debugState()}`);
+    }
+  },
+});
