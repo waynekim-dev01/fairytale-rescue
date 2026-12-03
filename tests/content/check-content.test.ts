@@ -414,6 +414,15 @@ describe('F8. 몸으로 하는 동작은 장면당 1개', () => {
   });
 });
 
+describe('F9. 가방 칸이 모든 도구를 담는다', () => {
+  it('도구가 칸보다 많으면', () => {
+    const issues = run((p) => {
+      p.config.bag.slots = 5;
+    });
+    expect(codes(issues, 'error')).toContain('F9');
+  });
+});
+
 describe('G. 움직임·안전', () => {
   it('G1 없는 프리셋', () => {
     const issues = run((p) => {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { config } from '../app/config';
 import { content } from '../app/content';
+import { events } from '../app/events';
 import { session } from '../app/session';
 import { voice } from '../app/voice';
 import { SubtitleView } from '../audio/subtitle-view';
@@ -10,25 +11,27 @@ import type { Scene } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
 import { runFlow } from '../logic/flow';
 import { PARTICLE_KINDS, particleAssetId } from '../motion/catalog';
-import { playOnce } from '../motion/presets';
+import { PlayController } from '../scene/controller';
 import { type Layers, makeLayers } from '../scene/layers';
 import { SceneView } from '../scene/scene-view';
 import { StillAlive } from '../scene/still-alive';
 import { theme } from '../ui/theme';
-import { ripple, textButton } from '../ui/widgets';
+import { textButton } from '../ui/widgets';
 
 /**
  * 장면 화면 (설계안 5절). 장면 JSON을 그리고, flow 목록대로 진행한다.
  *
- * 지금(6단계까지): 조작 방식(7~9단계)과 미션(10단계)이 아직 없어서, 놀이 단계와 미션은
- * 아래 왼쪽의 회색 "임시: 다음" 버튼으로 넘긴다. 그 단계들이 생기면 버튼은 사라진다.
- * 장면은 색이 빠진 채 거의 멈춰 시작하고, 마지막 놀이 단계를 넘기면 색과 움직임이 돌아온다.
+ * 터치·가방·판정·연출은 장면 진행자(PlayController)가 맡는다.
+ * 아직 엔진에 없는 조작(9단계 전 숫자 카드·연타)과 미션(10단계 전)은 아래 왼쪽의 회색
+ * "임시: 다음" 버튼으로 넘긴다. 그 단계들이 생기면 버튼은 사라진다.
+ * 장면은 색이 빠진 채 거의 멈춰 시작하고, 정답을 내면 그 자리에서 색과 움직임이 번져 돌아온다.
  */
 export class SceneScreen extends Phaser.Scene {
   private story!: Scene;
   private view!: SceneView;
   private layers!: Layers;
   private still!: StillAlive;
+  private play!: PlayController;
   private stopped = false;
 
   constructor() {
@@ -55,14 +58,8 @@ export class SceneScreen extends Phaser.Scene {
     this.layers = makeLayers(this);
     this.view = new SceneView(this, this.story, this.layers);
     this.still = new StillAlive(this, this.layers, this.view);
-    // 손끝 반응: 누르면 바로 "말랑" (설계안 9절 움직임 3층)
-    this.view.onObjectTap = (id) => this.poke(this.view.objects.get(id)?.sprite);
-    this.view.onToolTap = (id) => this.poke(this.view.toolIcon(id));
-    this.view.onPotTap = () => this.poke(this.view.pot);
-    this.view.onBoogiTap = () => this.poke(this.view.boogiSprite);
-    this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (over.length === 0) ripple(this, p.x, p.y, this.layers.ui);
-    });
+    this.play = new PlayController(this, this.story, this.view, this.layers, this.still);
+    this.play.tempNext = (label) => this.tempNext(label);
     // 나레이션은 화면을 탭하면 넘긴다 (기획안 5장 "기다릴 때")
     this.input.on('pointerdown', () => voice.queue.skip());
     voice.attach(new SubtitleView(this, 5000, this.layers.ui));
@@ -73,6 +70,7 @@ export class SceneScreen extends Phaser.Scene {
     });
 
     const replay = session.hasPlayed(this.story.id);
+    events.emit({ ev: 'scene_start', scene: this.story.id, replay });
     void runFlow(
       this.story.flow,
       {
@@ -80,10 +78,10 @@ export class SceneScreen extends Phaser.Scene {
           const ref = this.story.lines[name];
           if (ref) await voice.say(ref, 3);
         },
-        play: (stepId) => this.tempNext(`놀이: ${stepId}`),
+        play: (stepId) => this.play.play(stepId),
         mission: (id) => this.tempNext(`미션: ${id}`),
-        // 7단계부터는 정답 대상 자리에서 번진다. 지금은 무대 가운데에서.
-        revive: () => this.still.reviveAll(this.stageCenter()),
+        // 정답을 낸 대상 자리에서 번진다 (없으면 무대 가운데)
+        revive: () => this.still.reviveAll(this.play.lastOrigin ?? this.stageCenter()),
         replayGreeting: async () => {
           await voice.say(COMMON_LINES.replay, 3);
         },
@@ -91,14 +89,10 @@ export class SceneScreen extends Phaser.Scene {
       { replay, stopped: () => this.stopped },
     ).then(() => {
       if (this.stopped) return;
+      events.emit({ ev: 'scene_end', scene: this.story.id, answer: this.play.solvedBy });
       session.markPlayed(this.story.id);
       this.scene.start('end', { sceneId: this.story.id });
     });
-  }
-
-  /** 누르면 바로 "말랑" */
-  private poke(target?: Phaser.GameObjects.Image): void {
-    if (target) void playOnce(this, target, 'squash');
   }
 
   private stageCenter(): { x: number; y: number } {

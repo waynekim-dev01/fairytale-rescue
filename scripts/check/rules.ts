@@ -925,6 +925,13 @@ function ruleF(p: Project, add: Add): void {
         'warn',
       );
     }
+    // F9 가방 칸이 모든 도구(시작·숨은·만드는 도구)를 담을 수 있다 — 칸은 도구마다 고정
+    if (s.tools.length > p.config.bag.slots) {
+      e(
+        'F9',
+        `도구가 모두 ${s.tools.length}개(숨은·만드는 도구 포함)인데 가방 칸은 ${p.config.bag.slots}칸이에요.`,
+      );
+    }
     const used = answerToolIds(s);
     const unused = bag.filter((t) => !used.has(t.id)).length;
     if (unused < check.unused_tools_min || unused > check.unused_tools_max) {

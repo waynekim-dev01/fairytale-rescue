@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { config } from './app/config';
+import { events, type GameEvent } from './app/events';
 import { BootScreen } from './screens/boot-screen';
 import { EndScreen } from './screens/end-screen';
 import { SceneScreen } from './screens/scene-screen';
@@ -27,5 +28,7 @@ const game = new Phaser.Game({
 
 // 시험 손잡이: `vite build --mode test`로 만든 시험 빌드에서만 생긴다 (배포 빌드에는 없음, 설계안 12절)
 if (import.meta.env.MODE === 'test') {
-  (window as unknown as { __ftr: { game: Phaser.Game } }).__ftr = { game };
+  const log: GameEvent[] = [];
+  events.on((e) => log.push(e));
+  (window as unknown as { __ftr: { game: Phaser.Game; log: GameEvent[] } }).__ftr = { game, log };
 }
