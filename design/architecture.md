@@ -167,7 +167,8 @@ fairytale-rescue/
 ├─ scripts/                      도우미 프로그램 (게임에 안 들어감)
 │  ├─ check-content.ts           장면·대사·config·장부 자동 검사
 │  ├─ check-offline.ts           빌드 결과에 바깥 주소 호출이 없는지 검사
-│  ├─ make-placeholders.ts       임시 도형 그림·임시 효과음 만들기 + 장부 줄 추가
+│  ├─ make-placeholders.ts       임시 도형 그림 만들기 + 장부 줄 추가
+│  ├─ make-sfx.ts                임시 효과음 합성(ffmpeg) + 장부 줄 추가 (11단계)
 │  ├─ convert-images.ts          원본 PNG → 규격 WebP (본제작)
 │  ├─ process-audio.ts           무음 자르기·음량 맞춤·OGG (본제작)
 │  └─ subset-fonts.ts            대사표 글자만 남긴 글꼴 (본제작)
@@ -345,7 +346,7 @@ CLAUDE.md "숫자 설정값은 모두 config" 원칙을 지키려고 이렇게 �
 
 | 큐 | 하는 일 | 예 |
 | --- | --- | --- |
-| `move_hero` | 구조대원이 대상 옆으로 걸어감 | `{ "do": "move_hero", "to": "thorn_wall" }` |
+| `move_hero` | 구조대원이 대상 옆으로 걸어감. 발은 대상 바닥 높이, 다만 그 장면의 땅(처음 서 있던 발 높이)보다 위로는 안 뜸 — 용의 입처럼 높은 대상이면 그 아래 땅에 선다 (11단계) | `{ "do": "move_hero", "to": "thorn_wall" }` |
 | `motion` | 물체에 움직임 프리셋 | `{ "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.25 }` |
 | `swap` | 그림 바꾸기 (전 → 후) | `{ "do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after" }` |
 | `show` / `hide` | 물체 나타내기·숨기기 | `{ "do": "show", "obj": "flower_1", "preset": "pop" }` |
@@ -610,6 +611,11 @@ vo_ch01_s2_name_01,1-2,이름,"{이름}아, 해냈어!","{이름}아, 해냈어!
 ---
 
 ## 8. 소리
+
+**효과음 (11단계)**: 프로토타입은 `npm run make-sfx`가 ffmpeg로 합성한 임시 소리 7개(`assets/audio/sfx/`, 장부 "자체 제작(임시 합성)"). 같은 이름의 진짜 효과음(예: Kenney CC0)으로 덮어쓰면 코드·데이터는 그대로다.
+- 정답·숨은 정답·엉뚱한 답·조합 소리는 **장면 데이터의 `sfx` 큐**(연출 안)가 낸다. 공통 반응(fallbacks.json)도 같다.
+- 엔진은 손짓에 붙는 소리 4개만 낸다(`ENGINE_SFX`: 톡·퐁·툭·반짝) — 도구·카드·숫자 돌 고르기, 연타, 냄비, 안 이어진 선, 카드·연타·미션 맞힘. check-content가 이 4개 파일이 있는지 본다(D1).
+- 틀렸을 때 나는 소리는 없다(버저음 금지). 엉뚱한 답은 "뾰옹" 같은 웃긴 소리.
 
 **대사가 나오는 곳 (대사마다 따로 정해짐)**
 

@@ -18,7 +18,8 @@
     "check-offline": "tsx scripts/check-offline.ts",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run check-content && npm run build && npm run check-offline",
     "check-content": "tsx scripts/check-content.ts",
-    "make-placeholders": "tsx scripts/make-placeholders.ts"
+    "make-placeholders": "tsx scripts/make-placeholders.ts",
+    "make-sfx": "tsx scripts/make-sfx.ts"
   },
   "dependencies": {
     "phaser": "4.2.1",

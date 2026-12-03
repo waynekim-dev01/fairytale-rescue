@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { config } from '../app/config';
 import { events } from '../app/events';
-import { COMMON_LINES } from '../content/required';
+import { playSfx } from '../audio/sfx';
+import { COMMON_LINES, ENGINE_SFX } from '../content/required';
 import { stageSpan } from '../logic/layout';
 import { MashGauge } from '../logic/mash';
 import { burst } from '../motion/particles';
@@ -57,6 +58,7 @@ class TapMash implements InteractionPlugin {
     const now = this.now();
     if (!this.gauge) this.gauge = new MashGauge(config.tap_mash, now);
     this.gauge.tap(now);
+    playSfx(ENGINE_SFX.tap);
     this.ctx.meaningful();
     burst(this.ctx.scene, this.ctx.layers.ui, 'sparkle', p.x, p.y, 'few');
     this.ctx.scene.tweens.add({
@@ -145,6 +147,7 @@ class TapMash implements InteractionPlugin {
   private async finish(helped: boolean): Promise<void> {
     this.done = true;
     events.emit({ ev: 'mash', fill: Math.round((this.gauge?.fill ?? 0) * 100) / 100, helped });
+    playSfx(ENGINE_SFX.win);
     burst(this.ctx.scene, this.ctx.layers.ui, 'sparkle', this.root.x, this.root.y, 'some');
     await this.tween(this.root, { scale: 1.12, duration: 160, yoyo: true });
     await this.tween(this.root, { alpha: 0, duration: 300 });

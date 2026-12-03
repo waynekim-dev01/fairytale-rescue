@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { config } from '../app/config';
 import { events } from '../app/events';
+import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
+import { ENGINE_SFX } from '../content/required';
 import type { Mission } from '../content/schema/scene';
 import type { InteractionPlugin } from '../interactions/types';
 import { cardXs, stageSpan } from '../logic/layout';
@@ -146,11 +148,13 @@ export class MissionBoard implements InteractionPlugin {
   }
 
   private async pick(stone: Spot & { n: number }): Promise<void> {
+    playSfx(ENGINE_SFX.tap);
     const result = this.judge.pick(stone.n);
     events.emit({ ev: 'mission', id: this.m.id, picked: stone.n, right: result === 'right' });
     const { scene, layers } = this.host;
     if (result === 'right') {
       this.locked = true;
+      playSfx(ENGINE_SFX.win);
       burst(scene, layers.ui, 'sparkle', stone.x, stone.y, 'some');
       void playOnce(scene, stone.obj, 'pop');
       for (const it of this.items) void playOnce(scene, it.obj, 'pop');

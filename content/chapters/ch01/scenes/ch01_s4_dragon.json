@@ -30,7 +30,7 @@
     { "id": "dragon_mouth", "role": "target", "name": "용의 입", "img": "ch01_s4_obj_dragon_mouth", "x": 1180, "y": 430, "w": 260, "h": 200, "bare_hand": "b_mouth" },
     { "id": "dragon_tail", "role": "prank", "name": "용 꼬리", "img": "ch01_s4_obj_dragon_tail", "x": 2110, "y": 900, "w": 220, "h": 160, "anim": "k_tail" },
     { "id": "fountain_lever", "role": "target", "name": "분수 레버", "img": "ch01_s4_obj_fountain_lever", "x": 760, "y": 1000, "w": 200, "h": 240 },
-    { "id": "witch_broom", "role": "prank", "name": "마녀 빗자루", "img": "ch01_s4_obj_broom", "x": 1000, "y": 1200, "w": 240, "h": 110, "anim": "k_broom" },
+    { "id": "witch_broom", "role": "prank", "name": "마녀 빗자루", "img": "ch01_s4_obj_broom", "x": 1300, "y": 1200, "w": 240, "h": 110, "anim": "k_broom" },
     { "id": "basket", "role": "hide_spot", "name": "바구니", "img": "ch01_s4_obj_basket", "x": 1950, "y": 1160, "w": 260, "h": 170 },
     { "id": "shield", "role": "deco", "name": "방패", "img": "ch01_s4_obj_shield", "x": 420, "y": 1000, "w": 220, "h": 240, "hidden": true }
   ],
@@ -108,45 +108,53 @@
       { "do": "move_hero", "to": "dragon_mouth" },
       { "do": "line", "id": "vo_ch01_s4_answer_snow" },
       { "do": "motion", "obj": "dragon_mouth", "preset": "pop", "overshoot": 1.2 },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "droplet", "at": "dragon_mouth", "amount": "many" }
     ],
     "a_hide_seek": [
       { "do": "line", "id": "vo_ch01_s4_answer_hide" },
       { "do": "move_hero", "to": "dragon" },
       { "do": "motion", "obj": "dragon", "preset": "sway", "deg": 6, "period_sec": 1 },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "note", "at": "dragon", "amount": "few" }
     ],
     "a_water_curtain": [
       { "do": "move_hero", "to": "fountain_lever" },
       { "do": "line", "id": "vo_ch01_s4_answer_water" },
       { "do": "motion", "obj": "fountain_lever", "preset": "squash", "amount": 0.3 },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "droplet", "at": "dragon", "amount": "many" }
     ],
     "a_birthday": [
       { "do": "line", "id": "vo_ch01_s4_hidden" },
       { "do": "move_hero", "to": "dragon" },
       { "do": "motion", "obj": "dragon", "preset": "pop", "overshoot": 1.15 },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "sparkle", "at": "dragon", "amount": "many" }
     ],
     "s_fire_crown": [
       { "do": "line", "id": "vo_ch01_s4_silly_crown" },
       { "do": "move_hero", "to": "dragon_mouth" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "particles", "kind": "smoke", "at": "dragon_mouth", "amount": "some" },
       { "do": "motion", "obj": "dragon", "preset": "pop", "overshoot": 1.1 }
     ],
     "s_cream_fountain": [
       { "do": "line", "id": "vo_ch01_s4_silly_cream" },
       { "do": "move_hero", "to": "fountain_lever" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "fountain_lever", "preset": "pop", "overshoot": 1.25 }
     ],
     "s_snowman_hat": [
       { "do": "line", "id": "vo_ch01_s4_silly_hat" },
       { "do": "move_hero", "to": "witch" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "witch", "preset": "squash", "amount": 0.2 }
     ],
     "s_witch_flowers": [
       { "do": "line", "id": "vo_ch01_s4_silly_flowers" },
       { "do": "move_hero", "to": "witch" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "particles", "kind": "petal", "at": "witch", "amount": "many" }
     ],
     "b_witch": [

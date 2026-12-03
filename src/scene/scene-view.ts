@@ -29,6 +29,8 @@ export class SceneView {
   readonly objects = new Map<string, ObjectView>();
   readonly background: Phaser.GameObjects.Image;
   readonly hero: Phaser.GameObjects.Container;
+  /** 이 장면의 땅 높이 = 구조대원이 처음 서 있는 발 높이 (걸어가도 이보다 위로 뜨지 않음) */
+  readonly heroGround: number;
   readonly boogi: Phaser.GameObjects.Container;
   readonly heroSprite: Phaser.GameObjects.Image;
   readonly boogiSprite: Phaser.GameObjects.Image;
@@ -113,6 +115,7 @@ export class SceneView {
     this.hero = scene.add
       .container(data.actors.hero.x, data.actors.hero.y + actors.hero_h / 2, [this.heroSprite])
       .setDepth(DEPTH.actors);
+    this.heroGround = this.hero.y;
     this.boogiSprite = scene.add
       .image(0, 0, ensureTexture(scene, 'char_boogi'))
       .setDisplaySize(actors.boogi_px, actors.boogi_px);

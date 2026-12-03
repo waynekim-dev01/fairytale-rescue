@@ -8,12 +8,18 @@
 export const REQUIRED_ASSETS = ['char_hero', 'char_boogi', 'ui_pot'] as const;
 
 /**
- * 엔진 효과음. 프로토타입 임시 효과음은 11단계에서 만든다 — 그때 REQUIRED_ASSETS처럼 있는지 검사한다.
- * 그 전에는 파일이 없으면 조용히 넘어간다 (audio/sfx.ts).
+ * 엔진 효과음 (설계안 8절). 프로토타입은 임시 합성 소리(npm run make-sfx, 11단계).
+ * 정답·엉뚱한 답 소리는 장면 데이터의 sfx 큐가 내고, 엔진은 손짓에 붙는 소리만 낸다.
  */
 export const ENGINE_SFX = {
+  /** 도구·카드·숫자 돌 고르기, 냄비에 넣기, 연타 */
+  tap: 'sfx_ui_tap_01',
+  /** 냄비에서 안 맞는 두 도구가 "퐁" */
+  pong: 'sfx_silly_pong_01',
   /** 안 이어진 선이 "툭" 떨어지며 가루가 될 때 (기획안 4장) */
   drawDrop: 'sfx_silly_plop_01',
+  /** 카드 맞춤·연타 성공·미션 맞힘 */
+  win: 'sfx_magic_sparkle_01',
 } as const;
 
 /** 공용 대사 (content/lines/common.csv). 장면 JSON에서는 바꿀 수 없는 엔진 반응. */

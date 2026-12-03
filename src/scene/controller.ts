@@ -3,8 +3,9 @@ import { config } from '../app/config';
 import { content } from '../app/content';
 import { events } from '../app/events';
 import { voice } from '../app/voice';
+import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
-import { COMMON_LINES } from '../content/required';
+import { COMMON_LINES, ENGINE_SFX } from '../content/required';
 import type { Answer, Scene, Step } from '../content/schema/scene';
 import type { Cue } from '../cues/catalog';
 import { runCues } from '../cues/runner';
@@ -254,6 +255,7 @@ export class PlayController {
       return;
     }
     this.bag.select(id);
+    playSfx(ENGINE_SFX.tap);
     this.renderBag();
     this.meaningful();
     events.emit({ ev: 'tool_select', tool: this.bag.selected });
@@ -268,12 +270,14 @@ export class PlayController {
     if (r.kind === 'empty') return;
     this.meaningful();
     if (r.kind === 'added') {
+      playSfx(ENGINE_SFX.tap);
       events.emit({ ev: 'pot', result: 'added', tools: [r.tool] });
       burst(this.scene, this.layers.stage, 'sparkle', this.view.pot.x, this.view.pot.y, 'few');
     } else if (r.kind === 'returned') {
       events.emit({ ev: 'pot', result: 'returned', tools: r.returned });
     } else if (r.kind === 'pong') {
       events.emit({ ev: 'pot', result: 'pong', tools: r.returned });
+      playSfx(ENGINE_SFX.pong);
       void this.busyWhile(voice.say(COMMON_LINES.potPong, 2));
     } else if (r.kind === 'made') {
       events.emit({ ev: 'pot', result: `made:${r.result}`, tools: r.used });
