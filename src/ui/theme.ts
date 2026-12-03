@@ -10,13 +10,17 @@ export const theme = {
   slot: 0xffffff,
   button: 0xffd97a,
   buttonLine: 0xb08a2a,
-  temp: 0xdddddd,
   labelText: '#3a3630',
   labelStroke: '#ffffff',
   /** 마법 붓 선 (색 빠진 세상에서도 보이게) */
   brush: 0x6a4bc4,
   /** 무지개 다리 띠 (바깥 → 안) */
   rainbow: [0xff5a5a, 0xffa23a, 0xffe14a, 0x6fdc6f, 0x5ab4ff, 0xa77bff],
+  /** 힌트 3단계 가방 칸 반짝임 */
+  glow: 0xffc83a,
+  /** 학습 미션 숫자 돌 */
+  stone: 0xdfe8f0,
+  stoneLine: 0x7d8fa3,
   /** 연타 게이지 채움 / 성공 기준 눈금 */
   gauge: 0xff8a3d,
   gaugeMark: 0x4a4640,

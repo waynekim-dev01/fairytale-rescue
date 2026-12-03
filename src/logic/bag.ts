@@ -35,6 +35,11 @@ export class Bag {
     for (const t of scene.tools) if (!t.found_at && !t.made) this.add(t.id);
   }
 
+  /** 3분 뒤 좁히기에서 남긴 도구인가 (좁히지 않았으면 모두 쓸 수 있음) */
+  usable(id: string): boolean {
+    return !this.narrowed || this.narrowed.has(id);
+  }
+
   /** 칸별 도구 (비었으면 null). 화면은 이 순서대로 그린다 */
   layout(): (string | null)[] {
     return this.owners.map((id) => (this.has(id) ? id : null));
@@ -46,7 +51,7 @@ export class Bag {
 
   /** 도구를 톡: 고르기 ↔ 내려놓기. 고른 도구를 돌려준다 */
   select(id: string): string | null {
-    if (!this.has(id)) return this.selected;
+    if (!this.has(id) || !this.usable(id)) return this.selected;
     this.selected = this.selected === id ? null : id;
     return this.selected;
   }
@@ -109,6 +114,8 @@ export class Bag {
 
   private add(id: string): void {
     this.inBag.push(id);
+    // 좁힌 뒤에 줍거나 만든 도구는 쓸 수 있게
+    this.narrowed?.add(id);
     if (!this.owners.includes(id)) this.owners.push(id);
   }
 

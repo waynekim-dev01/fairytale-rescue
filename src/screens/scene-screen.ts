@@ -16,14 +16,11 @@ import { type Layers, makeLayers } from '../scene/layers';
 import { SceneView } from '../scene/scene-view';
 import { StillAlive } from '../scene/still-alive';
 import { theme } from '../ui/theme';
-import { textButton } from '../ui/widgets';
 
 /**
  * 장면 화면 (설계안 5절). 장면 JSON을 그리고, flow 목록대로 진행한다.
  *
- * 터치·가방·판정·연출은 장면 진행자(PlayController)가 맡는다.
- * 아직 엔진에 없는 조작(9단계 전 숫자 카드·연타)과 미션(10단계 전)은 아래 왼쪽의 회색
- * "임시: 다음" 버튼으로 넘긴다. 그 단계들이 생기면 버튼은 사라진다.
+ * 터치·가방·판정·연출·힌트·미션은 장면 진행자(PlayController)가 맡는다.
  * 장면은 색이 빠진 채 거의 멈춰 시작하고, 정답을 내면 그 자리에서 색과 움직임이 번져 돌아온다.
  */
 export class SceneScreen extends Phaser.Scene {
@@ -59,7 +56,6 @@ export class SceneScreen extends Phaser.Scene {
     this.view = new SceneView(this, this.story, this.layers);
     this.still = new StillAlive(this, this.layers, this.view);
     this.play = new PlayController(this, this.story, this.view, this.layers, this.still);
-    this.play.tempNext = (label) => this.tempNext(label);
     // 나레이션은 화면을 탭하면 넘긴다 (기획안 5장 "기다릴 때")
     this.input.on('pointerdown', () => voice.queue.skip());
     voice.attach(new SubtitleView(this, 5000, this.layers.ui));
@@ -79,7 +75,7 @@ export class SceneScreen extends Phaser.Scene {
           if (ref) await voice.say(ref, 3);
         },
         play: (stepId) => this.play.play(stepId),
-        mission: (id) => this.tempNext(`미션: ${id}`),
+        mission: (id) => this.play.mission(id),
         // 정답을 낸 대상 자리에서 번진다 (없으면 무대 가운데)
         revive: () => this.still.reviveAll(this.play.lastOrigin ?? this.stageCenter()),
         replayGreeting: async () => {
@@ -119,27 +115,5 @@ export class SceneScreen extends Phaser.Scene {
     tick();
     const timer = setInterval(tick, 500);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => clearInterval(timer));
-  }
-
-  /** 임시: 아직 없는 조작·미션을 넘기는 회색 버튼 (7~10단계에서 없어진다) */
-  private tempNext(what: string): Promise<void> {
-    return new Promise((resolve) => {
-      const ui = config.ui;
-      const btn = textButton(
-        this,
-        ui.margin_px + ui.temp_button_font_px * 8,
-        config.screen.design_height - ui.margin_px - ui.temp_button_font_px,
-        ui.temp_button_font_px * 16,
-        ui.temp_button_font_px * 1.8,
-        `임시: ${what} 다음 ▶`,
-        ui.temp_button_font_px,
-        () => {
-          btn.destroy();
-          resolve();
-        },
-        theme.temp,
-      ).setDepth(3000);
-      this.layers.ui.add(btn);
-    });
   }
 }

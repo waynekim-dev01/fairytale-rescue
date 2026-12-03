@@ -9,8 +9,8 @@ import { theme } from '../ui/theme';
 import { ripple } from '../ui/widgets';
 import type { InteractionPlugin, PlayContext, PluginFactory } from './types';
 
-/** 카드 깊이: 장면·그린 선 위, 가방·자막 아래 */
-const CARD_DEPTH = 850;
+/** 카드 깊이: 장면·그린 선·임시 라벨 위, 가방·자막 아래 */
+const CARD_DEPTH = 950;
 
 interface CardView {
   box: Phaser.GameObjects.Container;

@@ -8,7 +8,7 @@ import { burst } from '../motion/particles';
 import { theme } from '../ui/theme';
 import type { InteractionPlugin, PlayContext, PluginFactory } from './types';
 
-const GAUGE_DEPTH = 850;
+const GAUGE_DEPTH = 950;
 
 /**
  * 연타 (기획안 4장 tap_mash, 6장 1-4 "연속 탭으로 버티기").
@@ -70,6 +70,28 @@ class TapMash implements InteractionPlugin {
   /** 무대 위 손짓은 이 조작이 받는다 (빈 곳 동그라미·장면 물체 반응 없음 — 반짝이가 반응) */
   onPointerUp(p: Phaser.Input.Pointer): boolean {
     return !this.stopped && this.inStage(p);
+  }
+
+  /** 힌트: 무대 가운데에서 손가락 끝(동그라미)이 톡톡톡 두드리는 시범 (기획안 4장). 밝기 번쩍임 아님 */
+  hint(): boolean {
+    if (this.stopped || this.done) return false;
+    const { scene, layers } = this.ctx;
+    const stageH = config.screen.design_height * (1 - config.screen.subtitle_band);
+    const tip = scene.add
+      .circle(this.span.cx, stageH * 0.55, config.ui.tap_ripple_px, 0xffffff, 0.9)
+      .setStrokeStyle(8, theme.panelLine)
+      .setDepth(GAUGE_DEPTH);
+    layers.ui.add(tip);
+    scene.tweens.add({
+      targets: tip,
+      scale: 0.75,
+      duration: 160,
+      yoyo: true,
+      repeat: 5,
+      ease: 'Quad.easeIn',
+      onComplete: () => tip.destroy(),
+    });
+    return true;
   }
 
   stop(): void {

@@ -179,6 +179,7 @@ export type Answer = z.infer<typeof Answer>;
 export type Tool = z.infer<typeof Tool>;
 export type Step = z.infer<typeof Step>;
 export type Mission = z.infer<typeof Mission>;
+export type Hints = z.infer<typeof Hints>;
 
 export const ChapterSchema = z.strictObject({
   id: z.string().regex(/^ch\d{2}$/),

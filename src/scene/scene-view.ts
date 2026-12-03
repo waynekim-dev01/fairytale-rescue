@@ -36,6 +36,8 @@ export class SceneView {
   private readonly bagIcons = new Map<string, Phaser.GameObjects.Image>();
   private bagLabels: Phaser.GameObjects.Text[] = [];
   private bagExtras: Phaser.GameObjects.GameObject[] = [];
+  /** 힌트 3단계에서 반짝이는 도구 (가방을 다시 그려도 유지) */
+  private glowId: string | null = null;
   private readonly actorLabels: Phaser.GameObjects.Text[] = [];
   /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만 — 진짜 그림에서는 배경이 받침을 보여 준다) */
   private readonly anchorMarks: Phaser.GameObjects.GameObject[] = [];
@@ -224,6 +226,26 @@ export class SceneView {
       this.bagLabels.push(label);
       this.layers.ui.add([icon, label]);
     });
+    // 힌트 3단계: 도구 칸 테두리가 1초에 한 번 은은하게 (밝기 번쩍임 아님, 3번 넘게 금지 안쪽)
+    const glowAt = this.glowId ? slots.indexOf(this.glowId) : -1;
+    const glowY = this.bagSlots[glowAt];
+    if (glowAt >= 0 && glowY !== undefined) {
+      const ring = this.scene.add
+        .rectangle(this.bagX, glowY, bag.icon_px + 24, bag.icon_px + 24)
+        .setStrokeStyle(12, theme.glow)
+        .setDepth(DEPTH.bag + 1)
+        .setAlpha(0.2);
+      this.bagExtras.push(ring);
+      this.layers.ui.add(ring);
+      this.scene.tweens.add({
+        targets: ring,
+        alpha: 1,
+        duration: 500 / config.hint.glow_per_sec,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
     // 냄비에 든 도구: 냄비 위에 작게
     pot.forEach((id, i) => {
       const tool = tools.get(id);
@@ -239,6 +261,16 @@ export class SceneView {
     });
     this.applyLabels();
   }
+
+  /** 힌트 3단계 반짝임 켜기/끄기 (null = 끄기) */
+  setToolGlow(id: string | null): void {
+    if (this.glowId === id) return;
+    this.glowId = id;
+    this.redrawBag?.();
+  }
+
+  /** 가방을 지금 상태로 다시 그리는 함수 (장면 진행자가 넣어 줌) */
+  redrawBag?: () => void;
 
   /** 그림 바꾸기 (전 → 후). 상자 크기에 다시 맞추고 터치 영역도 다시 잡는다 */
   swapImage(id: string, key: string): void {

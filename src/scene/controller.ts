@@ -12,12 +12,15 @@ import { PLUGINS } from '../interactions/index';
 import type { InteractionPlugin, PlayContext } from '../interactions/types';
 import { Bag } from '../logic/bag';
 import { isTap } from '../logic/gestures';
+import { PrankCounter } from '../logic/hints';
 import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
 import { ripple } from '../ui/widgets';
+import { HintDirector } from './hint-director';
 import type { Layers } from './layers';
+import { MissionBoard } from './mission-board';
 import type { SceneView } from './scene-view';
 import type { StillAlive } from './still-alive';
 
@@ -54,10 +57,12 @@ export class PlayController {
   lastOrigin?: { x: number; y: number };
   /** 장면을 푼 답 (기록용) */
   solvedBy?: string;
-  /** 의미 있는 입력이 있을 때 (10단계 힌트 시계가 받음) */
-  onMeaningful: () => void = () => {};
-  /** 아직 없는 조작만 있는 단계를 넘기는 임시 버튼 (화면이 넣어 줌) */
-  tempNext: (label: string) => Promise<void> = async () => {};
+  /** 놀이 단계 밖에서 장면을 덮는 판 (학습 미션) */
+  private overlay: InteractionPlugin | null = null;
+  private readonly hints: HintDirector;
+  private readonly pranks = new PrankCounter(config.prank.same_limit);
+  /** 부기의 제자리 (힌트·도움 뒤 돌아올 곳) */
+  private readonly boogiHome: { x: number; y: number };
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -67,6 +72,20 @@ export class PlayController {
     private readonly still: StillAlive,
   ) {
     this.bag = new Bag(story, config.pot.capacity);
+    this.boogiHome = { x: view.boogi.x, y: view.boogi.y };
+    view.redrawBag = () => this.renderBag();
+    this.hints = new HintDirector({
+      scene,
+      view,
+      story,
+      bag: this.bag,
+      isBusy: () => this.isBusy,
+      plugins: () => this.plugins(),
+      say: (ref, priority) => voice.say(ref, priority),
+      boogiLookAt: (x, y) => this.boogiLookAt(x, y),
+      boogiPoint: (x, y) => this.boogiPoint(x, y),
+      renderBag: () => this.renderBag(),
+    });
     view.onObjectTap = (id, p) => this.onObjectTap(id, p);
     view.onToolTap = (id, p) => this.onToolTap(id, p);
     view.onPotTap = (p) => this.onPotTap(p);
@@ -79,21 +98,21 @@ export class PlayController {
         maxMove: 0,
         inBag: p.x >= strip.x0 && p.x <= strip.x1,
       });
-      for (const pl of this.active?.plugins ?? []) pl.onPointerDown?.(p);
+      for (const pl of this.plugins()) pl.onPointerDown?.(p);
     });
     scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       const press = this.presses.get(p.id);
       if (!press || !p.isDown) return;
       press.maxMove = Math.max(press.maxMove, Math.hypot(p.x - press.x, p.y - press.y));
       const stroke = !this.wasTap(p);
-      for (const pl of this.active?.plugins ?? []) pl.onPointerMove?.(p, stroke);
+      for (const pl of this.plugins()) pl.onPointerMove?.(p, stroke);
     });
     scene.input.on(
       'pointerup',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
         const tap = this.wasTap(p);
         let handled = false;
-        for (const pl of this.active?.plugins ?? []) handled = pl.onPointerUp?.(p, tap) || handled;
+        for (const pl of this.plugins()) handled = pl.onPointerUp?.(p, tap) || handled;
         if (!handled && over.length === 0 && tap) {
           ripple(scene, p.x, p.y, layers.ui);
           events.emit({
@@ -114,6 +133,18 @@ export class PlayController {
 
   get currentStep(): string | null {
     return this.active?.id ?? null;
+  }
+
+  /** 지금 손짓을 받는 조작들 (놀이 단계의 플러그인 + 미션 판) */
+  private plugins(): InteractionPlugin[] {
+    const list = [...(this.active?.plugins ?? [])];
+    if (this.overlay) list.push(this.overlay);
+    return list;
+  }
+
+  /** 의미 있는 입력 (도구 고르기·쓰기·냄비·그리기·대상 누르기·줍기·카드·연타) → 힌트 시계 처음부터 */
+  private meaningful(): void {
+    this.hints.meaningful();
   }
 
   /** 놀이 단계 하나 (flow의 play:<단계>). 끝나면 resolve */
@@ -143,9 +174,11 @@ export class PlayController {
           canFinish = true;
         }
       }
-      // 이 단계를 끝낼 조작이 아직 엔진에 없으면 (9단계 전 1-4 카드·연타) 임시 버튼으로 넘긴다
+      this.hints.start(data, step.toolUse);
+      // 이 단계를 끝낼 조작이 엔진에 없으면 (check-content가 막지만 혹시라도) 멈추지 않고 넘어간다
       if (!canFinish) {
-        void this.tempNext(`놀이: ${stepId}`).then(() => this.finishStep(stepId));
+        console.warn(`단계 ${stepId}: 끝낼 조작이 없어서 넘어가요`);
+        this.finishStep(stepId);
       }
     });
   }
@@ -155,6 +188,7 @@ export class PlayController {
     const step = this.active;
     if (!step || step.id !== stepId) return;
     this.active = null;
+    this.hints.stop();
     for (const pl of step.plugins) pl.stop();
     this.bag.deselect();
     this.renderBag();
@@ -174,7 +208,7 @@ export class PlayController {
       stepId: step.id,
       use,
       isBusy: () => this.isBusy,
-      meaningful: () => this.onMeaningful(),
+      meaningful: () => this.meaningful(),
       drawAnswer: (target) => this.drawAnswer(step, target),
       finishStep: (helped) => this.finishStep(step.id, helped),
       runAnim: (anim, target) => this.perform(anim, target, 2),
@@ -192,7 +226,7 @@ export class PlayController {
   private wasTap(p: Phaser.Input.Pointer): boolean {
     const press = this.presses.get(p.id);
     if (!press || press.inBag) return true;
-    if (!this.active?.plugins.some((pl) => pl.strokes)) return true;
+    if (!this.plugins().some((pl) => pl.strokes)) return true;
     const moved = Math.max(press.maxMove, Math.hypot(p.x - press.x, p.y - press.y));
     const { tap_max_sec, tap_max_move_px, tap_quick_move_px } = config.touch;
     return isTap(p.getDuration() / 1000, moved, tap_max_sec, tap_max_move_px, tap_quick_move_px);
@@ -201,13 +235,14 @@ export class PlayController {
   private onToolTap(id: string, p: Phaser.Input.Pointer): void {
     if (!this.wasTap(p)) return;
     const icon = this.view.toolIcon(id);
-    if (this.isBusy || !this.active?.toolUse) {
+    // 3분 뒤 좁히기에서 흐려진 도구는 고르지 않고 말랑만
+    if (this.isBusy || !this.active?.toolUse || !this.bag.usable(id)) {
       if (icon) void playOnce(this.scene, icon, 'squash');
       return;
     }
     this.bag.select(id);
     this.renderBag();
-    this.onMeaningful();
+    this.meaningful();
     events.emit({ ev: 'tool_select', tool: this.bag.selected });
   }
 
@@ -218,7 +253,7 @@ export class PlayController {
     const r = this.bag.tapPot();
     this.renderBag();
     if (r.kind === 'empty') return;
-    this.onMeaningful();
+    this.meaningful();
     if (r.kind === 'added') {
       events.emit({ ev: 'pot', result: 'added', tools: [r.tool] });
       burst(this.scene, this.layers.stage, 'sparkle', this.view.pot.x, this.view.pot.y, 'few');
@@ -258,7 +293,7 @@ export class PlayController {
       tool: this.bag.selected,
     });
     // 숫자 카드·연타처럼 장면을 덮는 조작 중에는 그 조작이 손짓을 받는다
-    if (this.active?.plugins.some((pl) => pl.capturesTaps)) return;
+    if (this.plugins().some((pl) => pl.capturesTaps)) return;
     if (this.isBusy) {
       void playOnce(this.scene, v.sprite, 'squash');
       return;
@@ -275,7 +310,7 @@ export class PlayController {
           return;
         }
         this.bag.pickup(tool);
-        this.onMeaningful();
+        this.meaningful();
         events.emit({ ev: 'pickup', tool, spot: id });
         void this.perform(content.fallbacks?.pickup ?? '', id, 2).then(() => this.renderBag());
         return;
@@ -289,10 +324,49 @@ export class PlayController {
     }
   }
 
-  /** 장난 포인트 (10단계에서 3번 제한이 더해진다) */
-  protected async prank(id: string): Promise<void> {
-    const o = this.view.objects.get(id)?.data;
-    if (o?.role === 'prank') await this.perform(o.anim, id, 5, false);
+  /**
+   * 장난 포인트 (기획안 5장): 같은 장난은 3번까지 크게, 넘으면 짧게(말랑만).
+   * 처음 넘었을 때 한 번, 부기가 웃으며 문제 쪽을 가리킨다. 힌트 시계는 되돌리지 않는다.
+   */
+  private async prank(id: string): Promise<void> {
+    const v = this.view.objects.get(id);
+    const o = v?.data;
+    if (o?.role !== 'prank' || !v?.sprite) return;
+    const { full, nudge } = this.pranks.tap(id);
+    events.emit({ ev: 'prank', id, full });
+    if (full) {
+      await this.perform(o.anim, id, 5, false);
+      return;
+    }
+    void playOnce(this.scene, v.sprite, 'squash');
+    if (nudge) {
+      const spot = this.hints.problemSpot();
+      void voice.say(COMMON_LINES.prankEnough, 2);
+      if (spot) await this.boogiPoint(spot.x, spot.y);
+    }
+  }
+
+  /** 학습 미션 (flow의 mission:<미션>). 숫자 돌을 고르거나 같이 세고 나면 resolve */
+  mission(id: string): Promise<void> {
+    const m = this.story.missions.find((x) => x.id === id);
+    if (!m) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const board = new MissionBoard(
+        {
+          scene: this.scene,
+          layers: this.layers,
+          view: this.view,
+          say: (r, pr) => voice.say(r, pr),
+        },
+        m,
+        () => {
+          board.stop();
+          this.overlay = null;
+          resolve();
+        },
+      );
+      this.overlay = board;
+    });
   }
 
   /** 손에 든 도구(없으면 맨손)를 대상에 쓴다 */
@@ -303,7 +377,7 @@ export class PlayController {
     const fb = content.fallbacks;
     if (!fb) return;
     const r = judgeUse(this.story, fb, tool, target, n, config.bag.bare_hand_bag_point_from);
-    this.onMeaningful();
+    this.meaningful();
     if (config.bag.deselect_after_use) this.bag.deselect();
     this.renderBag();
     if (r.kind === 'answer') {
@@ -346,7 +420,7 @@ export class PlayController {
     const a = judgeDraw(this.story, drawTarget);
     if (!a) return false;
     events.emit({ ev: 'attempt', tool: 'draw', target: drawTarget, result: a.kind, answer: a.id });
-    this.onMeaningful();
+    this.meaningful();
     if (this.active !== step) return false;
     await this.answer(a, drawTarget);
     return solves(a);
@@ -371,7 +445,7 @@ export class PlayController {
       target,
       linePriority: priority,
       styleDrawing: (style) => {
-        for (const pl of this.active?.plugins ?? []) pl.style?.(style);
+        for (const pl of this.plugins()) pl.style?.(style);
       },
       giveTool: (id) => {
         this.bag.pickup(id);
@@ -394,25 +468,56 @@ export class PlayController {
     }
   }
 
-  /** 부기가 한쪽을 쳐다보듯 기울며 살짝 다가갔다 돌아온다 */
+  /** 부기가 한쪽을 쳐다보듯 기울며 살짝 다가갔다 제자리로 (힌트 1단계·가방 가리키기) */
   boogiLookAt(x: number, y: number): Promise<void> {
+    const home = this.boogiHome;
+    const dx = Math.sign(x - home.x) * 60;
+    const dy = Math.sign(y - home.y) * 30;
+    return this.boogiTrip(home.x + dx, home.y + dy, Math.sign(dx) * 12, 350, 500);
+  }
+
+  /** 부기가 단서 쪽으로 다가가 가리켰다가 제자리로 (힌트 2단계·장난 안내) */
+  boogiPoint(x: number, y: number): Promise<void> {
+    const home = this.boogiHome;
+    const k = config.hint.point_share;
+    const tx = home.x + (x - home.x) * k;
+    const ty = home.y + (y - home.y) * k;
+    const tilt = Math.sign(x - home.x) * 20;
+    return this.boogiTrip(tx, ty, tilt, 600, config.hint.point_hold_sec * 1000);
+  }
+
+  private boogiTrip(
+    x: number,
+    y: number,
+    angle: number,
+    ms: number,
+    holdMs: number,
+  ): Promise<void> {
     const b = this.view.boogi;
-    const dx = Math.sign(x - b.x) * 60;
-    const dy = Math.sign(y - b.y) * 30;
+    const home = this.boogiHome;
+    this.scene.tweens.killTweensOf(b);
     return new Promise((resolve) => {
       this.scene.tweens.add({
         targets: b,
-        x: b.x + dx,
-        y: b.y + dy,
-        angle: Math.sign(dx) * 12,
-        duration: 350,
-        yoyo: true,
-        hold: 500,
+        x,
+        y,
+        angle,
+        duration: ms,
         ease: 'Sine.easeInOut',
         onComplete: () => {
-          b.setAngle(0);
-          resolve();
+          this.scene.tweens.add({
+            targets: b,
+            x: home.x,
+            y: home.y,
+            angle: 0,
+            delay: holdMs,
+            duration: ms,
+            ease: 'Sine.easeInOut',
+            onComplete: () => resolve(),
+            onStop: () => resolve(),
+          });
         },
+        onStop: () => resolve(),
       });
     });
   }

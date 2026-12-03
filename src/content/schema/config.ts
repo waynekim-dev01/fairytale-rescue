@@ -28,7 +28,6 @@ export const GameConfigSchema = z.strictObject({
     card_gap_px: nonneg,
     card_font_px: pos,
     end_button_px: pos,
-    temp_button_font_px: pos,
   }),
   actors: z.strictObject({
     hero_w: pos,
@@ -95,6 +94,8 @@ export const GameConfigSchema = z.strictObject({
     board_puzzle_max_sec: pos,
     board_puzzle_speedup: z.number().gt(0).max(1),
     glow_per_sec: z.number().gt(0).max(3),
+    point_share: ratio,
+    point_hold_sec: pos,
   }),
   prank: z.strictObject({
     same_limit: count.min(1),
@@ -104,6 +105,15 @@ export const GameConfigSchema = z.strictObject({
     stone_max: count,
     wrong_before_count_together: count.min(1),
     count_step_sec: pos,
+    item_px: pos,
+    item_gap_px: nonneg,
+    group_gap_px: nonneg,
+    items_y_px: pos,
+    faded_alpha: ratio,
+    stone_px: pos,
+    stone_gap_px: nonneg,
+    stones_y_px: pos,
+    stone_font_px: pos,
   }),
   anim: z.strictObject({
     correct_min_sec: pos,
