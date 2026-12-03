@@ -130,7 +130,7 @@ export function standPoint(pl: Pick<MapPlace, 'x' | 'y' | 'w' | 'h'>): Pt {
 
 /**
  * 징검돌: 이웃한 장소 사이(i → i+1)마다 gap 간격으로, 길 양옆으로 살짝 엇갈리게.
- * 장소 그림 위에는 놓지 않는다(양 끝에서 장소 반지름만큼 비움).
+ * 장소 그림 위에는 놓지 않는다(양 끝에서 장소 그림 대각선의 반쯤 비움).
  */
 export function stonePath(
   places: readonly Pick<MapPlace, 'scene_no' | 'x' | 'y' | 'w' | 'h'>[],
@@ -148,8 +148,8 @@ export function stonePath(
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
-    const startGap = Math.min(a.w, a.h) / 2;
-    const endGap = Math.min(b.w, b.h) / 2;
+    const startGap = (Math.hypot(a.w, a.h) / 2) * 0.85;
+    const endGap = (Math.hypot(b.w, b.h) / 2) * 0.85;
     const free = len - startGap - endGap;
     const n = Math.max(1, Math.floor(free / gap));
     const pts: Pt[] = [];
@@ -164,7 +164,7 @@ export function stonePath(
 }
 
 /**
- * 깡충깡충 길: 지금 장소의 서는 자리 → 지나는 징검돌 → (지나는 장소의 서는 자리) → 도착 장소의 서는 자리.
+ * 깡충깡충 길: 지나는 징검돌을 차례로 밟고(중간 장소는 위로 건너뜀) → 도착 장소의 서는 자리.
  * maxHops보다 길면 고르게 건너뛰어 줄인다 (도착점은 늘 남김). 같은 장소면 제자리 한 번.
  */
 export function hopRoute(
@@ -185,9 +185,8 @@ export function hopRoute(
   for (let i = ia; i !== ib; i += step) {
     const seg = step > 0 ? (stones[i] ?? []) : [...(stones[i - 1] ?? [])].reverse();
     pts.push(...seg);
-    const nextPlace = sorted[i + step];
-    if (nextPlace) pts.push(standPoint(nextPlace));
   }
+  pts.push(standPoint(target));
   if (pts.length <= maxHops) return pts;
   const out: Pt[] = [];
   for (let k = 1; k <= maxHops; k++) {

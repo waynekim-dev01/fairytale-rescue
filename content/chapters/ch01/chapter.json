@@ -30,10 +30,10 @@
         "scene_no": 1,
         "title": "성문",
         "img": "ch01_map_obj_gate",
-        "x": 330,
-        "y": 980,
-        "w": 340,
-        "h": 290,
+        "x": 300,
+        "y": 1000,
+        "w": 300,
+        "h": 250,
         "alive": {
           "preset": "breathe"
         }
@@ -42,10 +42,10 @@
         "scene_no": 2,
         "title": "가시덤불",
         "img": "ch01_map_obj_thorns",
-        "x": 800,
-        "y": 560,
-        "w": 340,
-        "h": 290,
+        "x": 780,
+        "y": 520,
+        "w": 300,
+        "h": 250,
         "alive": {
           "preset": "sway",
           "deg": 2
@@ -56,9 +56,9 @@
         "title": "물레 방",
         "img": "ch01_map_obj_wheel",
         "x": 1280,
-        "y": 960,
-        "w": 340,
-        "h": 290,
+        "y": 1000,
+        "w": 300,
+        "h": 250,
         "alive": {
           "preset": "sway",
           "deg": 3,
@@ -69,10 +69,10 @@
         "scene_no": 4,
         "title": "마녀와 용",
         "img": "ch01_map_obj_dragon",
-        "x": 1760,
+        "x": 1780,
         "y": 520,
-        "w": 340,
-        "h": 290,
+        "w": 300,
+        "h": 250,
         "alive": {
           "preset": "breathe",
           "scale": 0.03
@@ -82,10 +82,10 @@
         "scene_no": 5,
         "title": "축하 무대",
         "img": "ch01_map_obj_stage",
-        "x": 2230,
-        "y": 920,
-        "w": 340,
-        "h": 290,
+        "x": 2260,
+        "y": 1000,
+        "w": 300,
+        "h": 250,
         "alive": {
           "preset": "bob",
           "amp_px": 8

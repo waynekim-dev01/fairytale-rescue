@@ -280,6 +280,45 @@ export class SceneView {
     this.redrawBag?.();
   }
 
+  // ───── 멈춤 → 살아남이 묻는 것 (still-alive.ts StillHost) ─────
+
+  breathers(): { id: string; holder: Phaser.GameObjects.Container }[] {
+    const out: { id: string; holder: Phaser.GameObjects.Container }[] = [];
+    for (const [id, v] of this.objects) {
+      const role = v.data.role;
+      if (v.holder && (role === 'target' || role === 'prank' || role === 'hide_spot')) {
+        out.push({ id, holder: v.holder });
+      }
+    }
+    return out;
+  }
+
+  boxOf(id: string): { x: number; y: number; w: number; h: number } | undefined {
+    const o = this.objects.get(id)?.data;
+    if (!o || o.role === 'draw_target') return undefined;
+    return { x: o.x, y: o.y, w: o.w, h: o.h };
+  }
+
+  alives(): {
+    id: string;
+    holder: Phaser.GameObjects.Container;
+    preset: string;
+    spec: Record<string, unknown>;
+  }[] {
+    const out: ReturnType<SceneView['alives']> = [];
+    for (const [id, v] of this.objects) {
+      const o = v.data;
+      if (v.holder && 'alive' in o && o.alive) {
+        out.push({ id, holder: v.holder, preset: o.alive.preset, spec: o.alive });
+      }
+    }
+    return out;
+  }
+
+  actors(): { hero?: Phaser.GameObjects.Container; boogi?: Phaser.GameObjects.Container } {
+    return { hero: this.hero, boogi: this.boogi };
+  }
+
   /** 힌트 3단계 반짝임 켜기/끄기 (null = 끄기) */
   setToolGlow(id: string | null): void {
     if (this.glowId === id) return;

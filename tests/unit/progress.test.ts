@@ -99,12 +99,12 @@ describe('징검돌과 깡충깡충 길', () => {
     expect(Math.hypot(first.x - a.x, first.y - a.y)).toBeGreaterThan(Math.min(a.w, a.h) / 2);
   });
 
-  it('1-2 → 1-4: 지나는 돌을 밟고 1-4 앞에서 끝, 최대 횟수로 줄임', () => {
+  it('1-2 → 1-4: 지나는 돌만 밟고(1-3은 건너뜀) 1-4 앞에서 끝, 최대 횟수로 줄임', () => {
     const full = hopRoute(places, stones, 2, 4, 1000);
     const to = places.find((p) => p.scene_no === 4);
     if (!to) throw new Error('없음');
     expect(full.at(-1)).toEqual(standPoint(to));
-    expect(full.length).toBe((stones[1]?.length ?? 0) + 1 + (stones[2]?.length ?? 0) + 1);
+    expect(full.length).toBe((stones[1]?.length ?? 0) + (stones[2]?.length ?? 0) + 1);
     expect(full.length).toBeGreaterThan(4);
     const short = hopRoute(places, stones, 2, 4, 4);
     expect(short).toHaveLength(4);
