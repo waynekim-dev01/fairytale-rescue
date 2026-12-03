@@ -21,7 +21,7 @@
 | 도구 아이콘 | WebP (투명) | 256×256 | 공용 20개 안팎 + 챕터 전용 3\~5개 | 도구 가방에 같은 크기로 |
 | 캐릭터 | WebP (투명) | 부위별 레이어, 표정 3종 | 공용 (부기, 꼬마 구조대원, 먹물이) | 캐릭터 만들기 파츠 포함 |
 | 결말 그림 레이어 | WebP (투명) | 2560×1600 | 챕터당 4\~6장 | 본문 7장 결말 합성용 |
-| 지도·서재 | WebP | 2560×1600 | 챕터당 지도 1장 | 징검돌 5개는 따로 |
+| 지도·서재 | WebP | 지도 그림 2560×1600(장소·징검돌 없는 빈 땅). 장소 그림은 투명 낱장(긴 변 1200px 이하), 징검돌 1장(투명) | 챕터당 지도 1장 + 장소 5장 + 징검돌 1장 | 장소는 깬 뒤 색과 움직임이 돌아오므로 따로 그린다. 아래 1/5은 자막 자리 (기획안 v0.12) |
 | 스티커·보상 | WebP (투명) | 512×512 | 챕터당 1\~3개 | 엉뚱 도감 포함 |
 | 대사 음성 | OGG(Opus) | 대사 하나에 파일 하나, 원본 WAV는 따로 보관 | 80\~120줄 (공용 반응을 돌려 쓰면 60줄대) | 앞뒤 무음 자르고 음량 맞춤 |
 | 효과음 | OGG | 1초 안팎 | 대부분 공용 + 챕터 전용 5\~10개 | 큰 소리·버저음 금지 |
@@ -48,7 +48,9 @@
 ```
 assets/
   img/common/      ui_btn_home.webp, tool_watering_can.webp, char_boogi_happy.webp
+                   ui_lock.webp, ui_stamp.webp, ui_stamp_hidden.webp, ui_stamp_slot.webp (지도 자물쇠·도장)
   img/ch01/        ch01_s2_bg.webp, ch01_s2_obj_thorns_before.webp, ch01_s2_obj_thorns_after.webp
+                   ch01_map_bg.webp, ch01_map_obj_thorns.webp, ch01_map_obj_stone.webp (지도)
   audio/vo/common/ vo_common_silly_01.ogg, vo_common_try_03.ogg
   audio/vo/ch01/   vo_ch01_s2_intro_01.ogg, vo_ch01_s2_hint_2.ogg, vo_ch01_s2_answer_saw.ogg
   audio/sfx/       sfx_ui_tap.ogg, sfx_magic_sparkle_01.ogg, sfx_silly_boing_02.ogg
