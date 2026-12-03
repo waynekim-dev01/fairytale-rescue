@@ -1,0 +1,27 @@
+# PR마다 도는 자동 검사 (배포는 안 함). 설계안 13절.
+name: 검사
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: 타입·코드·시험·콘텐츠·빌드 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc # 작업 환경과 같은 Node 버전
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
