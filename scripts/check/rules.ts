@@ -16,7 +16,7 @@ import {
   visibleLength,
 } from '../../src/content/schema/tables';
 import type { Cue } from '../../src/cues/catalog';
-import { INTERACTIONS } from '../../src/interactions/catalog';
+import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
 import type { Issue, Located, Project } from './types';
@@ -46,6 +46,27 @@ function answerToolIds(s: Scene, kinds: Answer['kind'][] = ['correct', 'hidden']
     if (kinds.includes(a.kind) && a.tool && a.tool !== 'hand') addTool(a.tool);
   }
   return out;
+}
+
+/** 장비가 필요한 조작의 대체 사슬 문제 (없으면 undefined) — 11절 A7 */
+export function chainProblem(type: string): string | undefined {
+  const info = INTERACTIONS[type];
+  if (!info || info.needs === 'none') return undefined;
+  const chain = info.fallback ?? [];
+  const device = DEVICE_NAMES[info.needs];
+  if (chain.length === 0) return `${device}가 필요한데 대체 사슬이 없어요.`;
+  const seen = new Set([type]);
+  for (const next of chain) {
+    if (!INTERACTIONS[next]) return `대체 사슬의 "${next}"가 설명표에 없어요.`;
+    if (seen.has(next)) return `대체 사슬에 "${next}"가 두 번 나와요.`;
+    seen.add(next);
+  }
+  const last = chain[chain.length - 1] ?? '';
+  const lastInfo = INTERACTIONS[last];
+  if (lastInfo && lastInfo.needs !== 'none') {
+    return `대체 사슬 맨 끝 "${last}"도 ${DEVICE_NAMES[lastInfo.needs]}가 필요해요. 맨 끝은 장비가 필요 없는 조작이어야 해요.`;
+  }
+  return undefined;
 }
 
 function interactionUses(s: Scene) {
@@ -141,30 +162,45 @@ function ruleA(p: Project, add: Add): void {
         message: `시간 예산이 ${s.time_budget_sec}초예요. ${check.max_scene_sec}초 이하여야 해요.`,
       });
     }
-    // A7: 장비가 필요한 조작은 대체 조작이 있어야
+    // A7: 장비가 필요한 조작은 대체 사슬이 있고, 맨 끝은 장비가 필요 없어야
     for (const use of interactionUses(s)) {
-      const info = INTERACTIONS[use.type];
-      if (info && info.needs !== 'none' && !info.fallback) {
+      const problem = chainProblem(use.type);
+      if (problem) {
         add({
           code: 'A7',
           level: 'error',
           where: s.id,
           file,
-          message: `"${use.type}" 조작은 ${info.needs === 'mic' ? '마이크' : '기울기 센서'}가 필요한데 대체 조작이 등록돼 있지 않아요.`,
-          fix: 'src/interactions/catalog.ts에 fallback을 적어 주세요.',
+          message: `"${use.type}" 조작: ${problem}`,
+          fix: 'src/interactions/catalog.ts에 대체 사슬(fallback)을 적고, 맨 끝은 장비가 필요 없는 조작으로 해 주세요.',
         });
       }
     }
+    // F8: 몸으로 하는 동작은 장면당 1개까지 (기획안 4장, 표정 포함 — 형 결정)
+    const bodies = [...new Set(interactionUses(s).map((u) => u.type))].filter(
+      (type) => INTERACTIONS[type]?.body,
+    );
+    if (bodies.length > 1) {
+      add({
+        code: 'F8',
+        level: 'error',
+        where: s.id,
+        file,
+        message: `몸으로 하는 동작이 ${bodies.length}개예요 (${bodies.join(', ')}). 장면당 1개까지예요.`,
+        fix: '하나만 남기고 나머지는 다른 장면으로 옮겨 주세요.',
+      });
+    }
   }
   // A7: 설명표 자체도 검사
-  for (const [type, info] of Object.entries(INTERACTIONS)) {
-    if (info.needs !== 'none' && !info.fallback) {
+  for (const type of Object.keys(INTERACTIONS)) {
+    const problem = chainProblem(type);
+    if (problem) {
       add({
         code: 'A7',
         level: 'error',
         where: type,
         file: 'src/interactions/catalog.ts',
-        message: `"${type}"는 장비가 필요한 조작인데 대체 조작이 없어요.`,
+        message: `"${type}": ${problem}`,
       });
     }
   }
