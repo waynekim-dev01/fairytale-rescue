@@ -54,12 +54,17 @@ export const GameConfigSchema = z.strictObject({
     min_hit_px: pos,
     tap_max_sec: pos,
     tap_max_move_px: pos,
+    tap_quick_move_px: pos,
   }),
   draw_connect: z.strictObject({
     anchor_radius_px: pos,
     join_gap_sec: nonneg,
     fade_unconnected_sec: pos,
     line_width_px: pos,
+    point_gap_px: pos,
+    rainbow_width_px: pos,
+    drop_px: nonneg,
+    drop_sec: pos,
   }),
   tap_mash: z.strictObject({
     min_rate_per_sec: pos,

@@ -1,6 +1,6 @@
 /**
  * 손짓 판단 (Phaser 없음 — 시험할 수 있게).
- * - 탭과 그리기 구분: 0.3초 안에 떼고 거의 안 움직였으면 탭 (기획안 4장 보강 규칙)
+ * - 탭과 그리기 구분 (기획안 4장 보강 규칙, 아래 isTap)
  * - 선 잇기: 선의 시작과 끝이 양쪽 받침 영역(반지름 config) 안이면 이어진 것
  * - 이어 그리기: 손을 뗐다가 1.5초 안에, 앞 선의 끝 근처에서 다시 그리면 한 선으로 친다
  */
@@ -9,13 +9,21 @@ export interface Pt {
   y: number;
 }
 
+/**
+ * 탭인가 (아니면 그리기). 기획안 4장 "0.3초 안에 떼면 탭, 끌면 그리기"에 빈칸 두 개를 채운 규칙:
+ * - 거의 안 움직였으면(≤ stillPx) 오래 눌러도 탭 — 천천히 꾹 누르는 아이 (끌지 않았으니까)
+ * - 0.3초 안에 뗐으면 조금 흔들려도(≤ quickPx) 탭 — 손가락이 구르는 정도
+ * - 나머지(끌었음)는 그리기
+ * movedPx는 누른 자리에서 가장 멀리 간 거리. 시간이 흐르고 더 움직일수록 탭 → 그리기로만 바뀐다.
+ */
 export function isTap(
   durationSec: number,
   movedPx: number,
   tapMaxSec: number,
-  tapMaxMovePx: number,
+  stillPx: number,
+  quickPx: number,
 ): boolean {
-  return durationSec <= tapMaxSec && movedPx <= tapMaxMovePx;
+  return movedPx <= stillPx || (durationSec <= tapMaxSec && movedPx <= quickPx);
 }
 
 const near = (p: Pt, q: Pt, r: number) => Math.hypot(p.x - q.x, p.y - q.y) <= r;

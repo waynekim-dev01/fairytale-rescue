@@ -29,13 +29,19 @@ export interface PlayContext {
 }
 
 export interface InteractionPlugin {
-  /** 화면 전체에 깔리는 손짓을 받는다 (그리기·연타). 처리했으면 true */
-  onPointerDown?(p: Phaser.Input.Pointer): boolean;
-  onPointerMove?(p: Phaser.Input.Pointer): void;
-  onPointerUp?(p: Phaser.Input.Pointer): boolean;
+  /** 화면에 선을 긋는 조작이면 true → 이 단계에서는 탭·그리기 구분 규칙을 쓴다 (gestures.isTap) */
+  readonly strokes?: boolean;
+  /** 화면 전체 손짓 (그리기·연타) */
+  onPointerDown?(p: Phaser.Input.Pointer): void;
+  /** stroke: 지금까지 보면 그리기인가 (탭 → 그리기로만 바뀜) */
+  onPointerMove?(p: Phaser.Input.Pointer, stroke: boolean): void;
+  /** tap: 탭이었나. 이 조작이 처리했으면 true (빈 곳 동그라미를 띄우지 않음) */
+  onPointerUp?(p: Phaser.Input.Pointer, tap: boolean): boolean;
   /** 힌트 2·3단계를 조작마다 다르게 보여 줄 때 */
   hint?(stage: 1 | 2 | 3): boolean;
-  /** 이 그림을 이 조작이 쓰는가 (같은 그림을 탭으로 처리하지 않게) */
+  /** 연출의 style_drawing (그린 선을 무지개로 등) */
+  style?(style: string): void;
+  /** 단계가 끝날 때: 듣기를 멈추고, 답이 된 것만 화면에 남긴다 */
   stop(): void;
 }
 

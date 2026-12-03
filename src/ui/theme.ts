@@ -13,4 +13,10 @@ export const theme = {
   temp: 0xdddddd,
   labelText: '#3a3630',
   labelStroke: '#ffffff',
+  /** 마법 붓 선 (색 빠진 세상에서도 보이게) */
+  brush: 0x6a4bc4,
+  /** 무지개 다리 띠 (바깥 → 안) */
+  rainbow: [0xff5a5a, 0xffa23a, 0xffe14a, 0x6fdc6f, 0x5ab4ff, 0xa77bff],
+  /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만) */
+  anchor: 0x6a4bc4,
 } as const;

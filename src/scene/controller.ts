@@ -13,12 +13,21 @@ import type { InteractionPlugin, PlayContext } from '../interactions/types';
 import { Bag } from '../logic/bag';
 import { isTap } from '../logic/gestures';
 import { judgeDraw, judgeUse, solves } from '../logic/judge';
+import { bagStrip } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
 import { ripple } from '../ui/widgets';
 import type { Layers } from './layers';
 import type { SceneView } from './scene-view';
 import type { StillAlive } from './still-alive';
+
+/** 누르고 있는 손가락 하나 (탭·그리기 구분용) */
+interface Press {
+  x: number;
+  y: number;
+  maxMove: number;
+  inBag: boolean;
+}
 
 interface ActiveStep {
   id: string;
@@ -40,6 +49,7 @@ export class PlayController {
   private busy = 0;
   private readonly bareCount = new Map<string, number>();
   private active: ActiveStep | null = null;
+  private readonly presses = new Map<number, Press>();
   /** 색이 번지기 시작할 자리 (마지막으로 장면을 푼 대상) */
   lastOrigin?: { x: number; y: number };
   /** 장면을 푼 답 (기록용) */
@@ -62,16 +72,29 @@ export class PlayController {
     view.onPotTap = (p) => this.onPotTap(p);
     view.onBoogiTap = (p) => this.onBoogiTap(p);
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      for (const pl of this.active?.plugins ?? []) if (pl.onPointerDown?.(p)) return;
+      const strip = bagStrip(config.bag.side, config.bag.width_px, config.screen.design_width);
+      this.presses.set(p.id, {
+        x: p.x,
+        y: p.y,
+        maxMove: 0,
+        inBag: p.x >= strip.x0 && p.x <= strip.x1,
+      });
+      for (const pl of this.active?.plugins ?? []) pl.onPointerDown?.(p);
     });
     scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      for (const pl of this.active?.plugins ?? []) pl.onPointerMove?.(p);
+      const press = this.presses.get(p.id);
+      if (!press || !p.isDown) return;
+      press.maxMove = Math.max(press.maxMove, Math.hypot(p.x - press.x, p.y - press.y));
+      const stroke = !this.wasTap(p);
+      for (const pl of this.active?.plugins ?? []) pl.onPointerMove?.(p, stroke);
     });
     scene.input.on(
       'pointerup',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-        for (const pl of this.active?.plugins ?? []) if (pl.onPointerUp?.(p)) return;
-        if (over.length === 0 && this.wasTap(p)) {
+        const tap = this.wasTap(p);
+        let handled = false;
+        for (const pl of this.active?.plugins ?? []) handled = pl.onPointerUp?.(p, tap) || handled;
+        if (!handled && over.length === 0 && tap) {
           ripple(scene, p.x, p.y, layers.ui);
           events.emit({
             ev: 'tap',
@@ -161,10 +184,18 @@ export class PlayController {
 
   // ───────────── 터치 ─────────────
 
-  /** 탭인가 (끌기·그리기였으면 false) */
+  /**
+   * 탭인가 (그리기였으면 false).
+   * 선을 긋는 조작이 없는 단계에서는 늘 탭이다 — 천천히 누르거나 손가락이 미끄러져도 반응한다.
+   * 그리는 단계에서는 gestures.isTap 규칙 (가방 띠에서 누른 것은 늘 탭).
+   */
   private wasTap(p: Phaser.Input.Pointer): boolean {
-    const { tap_max_sec, tap_max_move_px } = config.touch;
-    return isTap(p.getDuration() / 1000, p.getDistance(), tap_max_sec, tap_max_move_px);
+    const press = this.presses.get(p.id);
+    if (!press || press.inBag) return true;
+    if (!this.active?.plugins.some((pl) => pl.strokes)) return true;
+    const moved = Math.max(press.maxMove, Math.hypot(p.x - press.x, p.y - press.y));
+    const { tap_max_sec, tap_max_move_px, tap_quick_move_px } = config.touch;
+    return isTap(p.getDuration() / 1000, moved, tap_max_sec, tap_max_move_px, tap_quick_move_px);
   }
 
   private onToolTap(id: string, p: Phaser.Input.Pointer): void {
@@ -337,7 +368,9 @@ export class PlayController {
       still: this.still,
       target,
       linePriority: priority,
-      styleDrawing: (style) => this.onStyleDrawing(style),
+      styleDrawing: (style) => {
+        for (const pl of this.active?.plugins ?? []) pl.style?.(style);
+      },
       giveTool: (id) => {
         this.bag.pickup(id);
         this.renderBag();
@@ -349,9 +382,6 @@ export class PlayController {
     });
     return busy ? this.busyWhile(run) : run;
   }
-
-  /** 그리기 조작이 이 함수를 바꿔 끼운다 (8단계) */
-  onStyleDrawing: (style: string) => void = () => {};
 
   private async busyWhile<T>(p: Promise<T>): Promise<T> {
     this.busy++;

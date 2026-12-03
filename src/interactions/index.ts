@@ -1,3 +1,4 @@
+import { drawConnect } from './draw-connect';
 import type { PluginFactory } from './types';
 
 /**
@@ -8,4 +9,5 @@ import type { PluginFactory } from './types';
 export const PLUGINS: Record<string, PluginFactory | 'core'> = {
   tool_use: 'core',
   combine: 'core',
+  draw_connect: drawConnect,
 };

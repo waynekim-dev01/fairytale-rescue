@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { connects, isTap, shouldJoin } from '../../src/logic/gestures';
 
 describe('손짓', () => {
-  it('0.3초 안에 떼고 거의 안 움직였으면 탭', () => {
-    expect(isTap(0.2, 10, 0.3, 40)).toBe(true);
-    expect(isTap(0.5, 10, 0.3, 40)).toBe(false);
-    expect(isTap(0.2, 100, 0.3, 40)).toBe(false);
+  it('탭과 그리기 구분: 0.3초 안에 떼면 탭, 끌면 그리기', () => {
+    expect(isTap(0.2, 10, 0.3, 40, 120)).toBe(true);
+    expect(isTap(0.2, 100, 0.3, 40, 120)).toBe(true); // 빨리 떼면 손가락이 조금 굴러도 탭
+    expect(isTap(0.2, 300, 0.3, 40, 120)).toBe(false); // 빨리 긋기
+    expect(isTap(0.6, 100, 0.3, 40, 120)).toBe(false); // 천천히 끌기
+  });
+
+  it('천천히 꾹 누르고 안 움직였으면 오래 눌러도 탭', () => {
+    expect(isTap(1.5, 20, 0.3, 40, 120)).toBe(true);
   });
 
   it('선의 양 끝이 받침 안이면 이어졌다 (어느 쪽에서 시작해도)', () => {

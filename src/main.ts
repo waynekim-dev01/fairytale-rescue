@@ -22,6 +22,8 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { activePointers: 3 },
+  // 시험 빌드만: 화면이 느려도 게임 시계가 실제 시계대로 가게 (설계안 9절 "시험할 때 주의" ⓒ)
+  fps: { smoothStep: import.meta.env.MODE !== 'test' },
   banner: false,
   scene: [BootScreen, StartScreen, SceneScreen, EndScreen],
 });

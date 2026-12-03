@@ -37,6 +37,8 @@ export class SceneView {
   private bagLabels: Phaser.GameObjects.Text[] = [];
   private bagExtras: Phaser.GameObjects.GameObject[] = [];
   private readonly actorLabels: Phaser.GameObjects.Text[] = [];
+  /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만 — 진짜 그림에서는 배경이 받침을 보여 준다) */
+  private readonly anchorMarks: Phaser.GameObjects.GameObject[] = [];
   private readonly bagSlots: number[];
   private readonly bagX: number;
 
@@ -86,6 +88,14 @@ export class SceneView {
         view.label = labelText(scene, o.x, o.y - o.h / 2, o.name).setDepth(DEPTH.labels);
         ui.add(view.label);
         if ('hidden' in o && o.hidden) this.setObjectVisible(o.id, false, view);
+      } else if (o.role === 'draw_target') {
+        const g = scene.add.graphics().setDepth(DEPTH.labels - 1);
+        for (const c of [o.a, o.b]) dashedCircle(g, c.x, c.y, config.draw_connect.anchor_radius_px);
+        const label = labelText(scene, (o.a.x + o.b.x) / 2, (o.a.y + o.b.y) / 2, o.name).setDepth(
+          DEPTH.labels,
+        );
+        this.anchorMarks.push(g, label);
+        ui.add([g, label]);
       }
       this.objects.set(o.id, view);
     });
@@ -259,5 +269,19 @@ export class SceneView {
       if (v.label) v.label.setVisible(on && (v.holder?.visible ?? true));
     }
     for (const l of [...this.bagLabels, ...this.actorLabels]) l.setVisible(on);
+    for (const m of this.anchorMarks) (m as Phaser.GameObjects.Graphics).setVisible(on);
+  }
+}
+
+/** 점선 동그라미 */
+function dashedCircle(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number): void {
+  const dashes = 24;
+  g.lineStyle(6, theme.anchor, 0.55);
+  for (let i = 0; i < dashes; i += 2) {
+    const a0 = (i / dashes) * Math.PI * 2;
+    const a1 = ((i + 1) / dashes) * Math.PI * 2;
+    g.beginPath();
+    g.arc(x, y, r, a0, a1);
+    g.strokePath();
   }
 }
