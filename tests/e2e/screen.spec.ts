@@ -9,21 +9,22 @@ const SIZES: [number, number][] = [
   [1280, 1000], // 16:10이 아닌 화면: 위아래에 띠
 ];
 
-for (const [w, h] of SIZES) {
-  test(`${w}×${h} 화면에서 16:10`, async ({ browser }) => {
+test('화면 4가지 크기에서 16:10', async ({ browser }) => {
+  for (const [w, h] of SIZES) {
     const context = await browser.newContext({ viewport: { width: w, height: h } });
     const page = await context.newPage();
     const g = new Game(page);
     await g.open();
     const box = await page.locator('canvas').boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) return;
-    expect(box.width / box.height).toBeCloseTo(1.6, 2);
-    expect(box.width).toBeLessThanOrEqual(w + 1);
-    expect(box.height).toBeLessThanOrEqual(h + 1);
-    // 어느 한쪽은 화면에 꽉 찬다
-    expect(Math.max(box.width / w, box.height / h)).toBeGreaterThan(0.99);
+    expect(box, `${w}×${h}`).not.toBeNull();
+    if (box) {
+      expect(box.width / box.height, `${w}×${h} 비율`).toBeCloseTo(1.6, 2);
+      expect(box.width).toBeLessThanOrEqual(w + 1);
+      expect(box.height).toBeLessThanOrEqual(h + 1);
+      // 어느 한쪽은 화면에 꽉 찬다
+      expect(Math.max(box.width / w, box.height / h), `${w}×${h} 꽉 참`).toBeGreaterThan(0.99);
+    }
     g.expectClean();
     await context.close();
-  });
-}
+  }
+});

@@ -89,9 +89,12 @@ export class Game {
     });
   }
 
-  /** 게임 좌표 → 화면 좌표 */
+  private box?: { x: number; y: number; width: number; height: number };
+
+  /** 게임 좌표 → 화면 좌표 (캔버스 위치는 한 번만 물어봄 — 느린 시험 컴퓨터에서 왕복을 줄이려고) */
   async toScreen(x: number, y: number): Promise<[number, number]> {
-    const box = await this.page.locator('canvas').boundingBox();
+    this.box ??= (await this.page.locator('canvas').boundingBox()) ?? undefined;
+    const box = this.box;
     if (!box) throw new Error('캔버스가 없어요');
     return [box.x + (x / 2560) * box.width, box.y + (y / 1600) * box.height];
   }
@@ -152,11 +155,28 @@ export class Game {
     const spot = await this.emptySpot();
     const deadline = Date.now() + WAIT_MS;
     while (Date.now() < deadline) {
-      if ((await this.step()) === stepId) return;
+      if ((await this.step()) === stepId) {
+        await this.noNarrowing();
+        return;
+      }
       await this.tapAt(spot.x, spot.y);
       await this.page.waitForTimeout(300);
     }
     throw new Error(`단계 ${stepId}가 시작되지 않았어요`);
+  }
+
+  /**
+   * 이 놀이 단계에서 "3분 뒤 도구 좁히기"를 끈다. 느린 시험 컴퓨터에서는 동작 하나에 1분씩 걸려
+   * 시험 도중에 3분이 지나 버리고, 흐려진 도구가 안 골라져 답 경로 시험이 흔들린다.
+   * 좁히기 자체는 단위 시험(tests/unit/mission.test.ts·hints.test.ts)이 따로 확인한다.
+   */
+  async noNarrowing(): Promise<void> {
+    await this.page.evaluate(() => {
+      const play = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play as unknown as {
+        hints?: { clock?: { narrowed: boolean } };
+      };
+      if (play?.hints?.clock) play.hints.clock.narrowed = true;
+    });
   }
 
   /** 연출이 끝날 때까지 */
