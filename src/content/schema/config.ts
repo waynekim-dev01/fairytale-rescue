@@ -96,6 +96,7 @@ export const GameConfigSchema = z.strictObject({
     glow_per_sec: z.number().gt(0).max(3),
     point_share: ratio,
     point_hold_sec: pos,
+    narrow_pulse_sec: pos,
   }),
   prank: z.strictObject({
     same_limit: count.min(1),
@@ -196,6 +197,8 @@ export const GameConfigSchema = z.strictObject({
   }),
   log: z.strictObject({
     keep_sessions: count.min(1),
+    playtest_over_budget: pos,
+    playtest_hint3_share: ratio,
   }),
   preload: z.strictObject({
     next_scene: z.boolean(),

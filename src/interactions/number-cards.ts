@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { config } from '../app/config';
 import { events } from '../app/events';
-import { COMMON_LINES } from '../content/required';
+import { playSfx } from '../audio/sfx';
+import { COMMON_LINES, ENGINE_SFX } from '../content/required';
 import { type CardVariant, findValidPick, isValidPick } from '../logic/cards';
 import { cardXs, stageSpan } from '../logic/layout';
 import { burst } from '../motion/particles';
@@ -143,6 +144,7 @@ class NumberCards implements InteractionPlugin {
   }
 
   private toggle(i: number): void {
+    playSfx(ENGINE_SFX.tap);
     const at = this.chosen.indexOf(i);
     if (at >= 0) {
       this.chosen.splice(at, 1);
@@ -225,6 +227,7 @@ class NumberCards implements InteractionPlugin {
   private async complete(helped: boolean): Promise<void> {
     const { scene, layers } = this.ctx;
     const picked = this.chosen.map((i) => this.cards[i]).filter((c) => c !== undefined);
+    playSfx(ENGINE_SFX.win);
     for (const c of picked) burst(scene, layers.ui, 'sparkle', c.box.x, c.box.y, 'few');
     const cx = picked.reduce((s, c) => s + c.box.x, 0) / Math.max(1, picked.length);
     await Promise.all(

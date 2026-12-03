@@ -1,0 +1,350 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+/**
+ * 브라우저 시험 도우미: 게임을 손가락처럼 누른다 (설계안 12절).
+ * 물체는 이름으로 찾고(시험 빌드의 `window.__ftr` 손잡이), 누르는 건 진짜 마우스로 한다.
+ * 좌표는 2560×1600 게임 기준 → 화면(캔버스) 위치로 바꿔서 누른다.
+ */
+
+export interface LoggedEvent {
+  ev: string;
+  [key: string]: unknown;
+}
+
+/** 브라우저 쪽에서 쓰는 최소한의 모양 (evaluate 안에서만 씀) */
+interface Pos {
+  x: number;
+  y: number;
+}
+interface Ftr {
+  game: {
+    scene: {
+      getScene(key: string): GameScene | null;
+      isActive(key: string): boolean;
+    };
+  };
+  log: LoggedEvent[];
+}
+interface GameScene {
+  scene: { start(key: string, data?: unknown): void };
+  children: { list: unknown[] };
+  play?: {
+    currentStep: string | null;
+    isBusy: boolean;
+    overlay: { stones?: (Pos & { n: number })[] } | null;
+    active: { plugins: { cards?: { box: Pos }[] }[] } | null;
+  };
+  view?: {
+    toolIcon(id: string): { getWorldTransformMatrix(): { tx: number; ty: number } } | undefined;
+    centerOf(id: string): Pos | undefined;
+    objects: Map<
+      string,
+      { data: { role: string; x?: number; y?: number; w?: number; h?: number } }
+    >;
+  };
+}
+/** 브라우저 안의 시험 손잡이. evaluate 함수는 브라우저로 따로 넘어가므로 그 안에서 직접 꺼낸다 */
+type W = { __ftr: Ftr };
+
+/** 한 동작을 기다리는 최대 시간. GitHub 시험 컴퓨터는 그래픽을 소프트웨어로 그려서 여기보다 몇 배 느리다 */
+const WAIT_MS = 180_000;
+
+export class Game {
+  /** 바깥 주소로 나간 요청 (0건이어야 함) */
+  readonly external: string[] = [];
+  readonly errors: string[] = [];
+
+  constructor(readonly page: Page) {}
+
+  /** 시작 화면까지 연다. 바깥 주소 요청은 막고 적어 둔다 */
+  async open(): Promise<void> {
+    const { page } = this;
+    page.on('pageerror', (e) => this.errors.push(e.message));
+    // 기기 음성은 끈다 (자막만): 게임 흐름 시험이라 음성은 상관없고, 시험 컴퓨터의 음성은
+    // 끝 신호가 안 와서 대사마다 안전 시간을 다 채울 수 있다 [추정]. 태블릿 음성은 형이 손으로 확인.
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'speechSynthesis', {
+        get: () => undefined,
+        configurable: true,
+      });
+    });
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname === 'localhost' || url.protocol === 'data:' || url.protocol === 'blob:') {
+        return route.continue();
+      }
+      this.external.push(url.href);
+      return route.abort();
+    });
+    // E2E_CPU_SLOWDOWN=3 이면 크롬을 3배 느리게 (느린 GitHub 시험 컴퓨터 흉내 — 시험이 버티는지 확인용)
+    const slow = Number(process.env.E2E_CPU_SLOWDOWN ?? 0);
+    if (slow > 1) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    }
+    await page.goto('./');
+    await page.waitForFunction(() => {
+      const f = (window as unknown as { __ftr?: Ftr }).__ftr;
+      return !!f && f.game.scene.isActive('start');
+    });
+  }
+
+  private box?: { x: number; y: number; width: number; height: number };
+
+  /** 게임 좌표 → 화면 좌표 (캔버스 위치는 한 번만 물어봄 — 느린 시험 컴퓨터에서 왕복을 줄이려고) */
+  async toScreen(x: number, y: number): Promise<[number, number]> {
+    this.box ??= (await this.page.locator('canvas').boundingBox()) ?? undefined;
+    const box = this.box;
+    if (!box) throw new Error('캔버스가 없어요');
+    return [box.x + (x / 2560) * box.width, box.y + (y / 1600) * box.height];
+  }
+
+  async tapAt(x: number, y: number): Promise<void> {
+    const [sx, sy] = await this.toScreen(x, y);
+    await this.page.mouse.click(sx, sy);
+  }
+
+  /** 시작 화면에서 장면 카드를 누른다 (장면 순서: 0 = 1-2, 1 = 1-4) */
+  async startScene(index: number): Promise<void> {
+    const pos = await this.page.evaluate((i) => {
+      const start = (window as unknown as W).__ftr.game.scene.getScene('start');
+      const cards = (start?.children.list ?? [])
+        .filter((o) => {
+          const c = o as { type?: string; input?: unknown };
+          return c.type === 'Container' && !!c.input;
+        })
+        .map((o) => o as Pos)
+        .sort((a, b) => a.x - b.x);
+      const c = cards[i];
+      return c ? { x: c.x, y: c.y } : null;
+    }, index);
+    if (!pos) throw new Error(`장면 카드 ${index}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
+    await this.page.waitForFunction(
+      () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
+    );
+  }
+
+  /** 아무 물체도 없는 빈 곳 (나레이션 넘기기용) */
+  async emptySpot(): Promise<Pos> {
+    return this.page.evaluate(() => {
+      const view = (window as unknown as W).__ftr.game.scene.getScene('scene')?.view;
+      const rects = [...(view?.objects.values() ?? [])]
+        .map((o) => o.data)
+        .filter((d) => d.w !== undefined)
+        .map((d) => ({ x: d.x ?? 0, y: d.y ?? 0, w: (d.w ?? 0) * 1.4, h: (d.h ?? 0) * 1.4 }));
+      for (let y = 140; y < 1250; y += 90) {
+        for (let x = 500; x < 2200; x += 90) {
+          if (rects.every((r) => Math.abs(x - r.x) > r.w / 2 || Math.abs(y - r.y) > r.h / 2)) {
+            return { x, y };
+          }
+        }
+      }
+      return { x: 1100, y: 140 };
+    });
+  }
+
+  async step(): Promise<string | null> {
+    return this.page.evaluate(
+      () => (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.currentStep ?? null,
+    );
+  }
+
+  /** 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 (GitHub 시험 컴퓨터는 느려서 시간으로 잼) */
+  async untilStep(stepId: string): Promise<void> {
+    const spot = await this.emptySpot();
+    const deadline = Date.now() + WAIT_MS;
+    while (Date.now() < deadline) {
+      if ((await this.step()) === stepId) {
+        await this.noNarrowing();
+        return;
+      }
+      await this.tapAt(spot.x, spot.y);
+      await this.page.waitForTimeout(300);
+    }
+    throw new Error(`단계 ${stepId}가 시작되지 않았어요`);
+  }
+
+  /**
+   * 이 놀이 단계에서 "3분 뒤 도구 좁히기"를 끈다. 느린 시험 컴퓨터에서는 동작 하나에 1분씩 걸려
+   * 시험 도중에 3분이 지나 버리고, 흐려진 도구가 안 골라져 답 경로 시험이 흔들린다.
+   * 좁히기 자체는 단위 시험(tests/unit/mission.test.ts·hints.test.ts)이 따로 확인한다.
+   */
+  async noNarrowing(): Promise<void> {
+    await this.page.evaluate(() => {
+      const play = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play as unknown as {
+        hints?: { clock?: { narrowed: boolean } };
+      };
+      if (play?.hints?.clock) play.hints.clock.narrowed = true;
+    });
+  }
+
+  /** 연출이 끝날 때까지 */
+  async idle(): Promise<void> {
+    await this.page.waitForTimeout(200);
+    await this.page.waitForFunction(
+      () => !(window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.isBusy,
+      null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  async tapTool(id: string): Promise<void> {
+    const pos = await this.page.evaluate((tool) => {
+      const icon = (window as unknown as W).__ftr.game.scene
+        .getScene('scene')
+        ?.view?.toolIcon(tool);
+      const m = icon?.getWorldTransformMatrix();
+      return m ? { x: m.tx, y: m.ty } : null;
+    }, id);
+    if (!pos) throw new Error(`가방에 ${id}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
+    await this.page.waitForTimeout(150);
+  }
+
+  async tapObj(id: string): Promise<void> {
+    const pos = await this.page.evaluate(
+      (obj) =>
+        (window as unknown as W).__ftr.game.scene.getScene('scene')?.view?.centerOf(obj) ?? null,
+      id,
+    );
+    if (!pos) throw new Error(`물체 ${id}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
+  }
+
+  async tapPot(): Promise<void> {
+    const pos = await this.page.evaluate(() => {
+      const s = (window as unknown as W).__ftr.game.scene.getScene('scene') as unknown as {
+        view: { pot: Pos };
+      };
+      return { x: s.view.pot.x, y: s.view.pot.y };
+    });
+    await this.tapAt(pos.x, pos.y);
+    await this.page.waitForTimeout(200);
+  }
+
+  /** 도구를 대상에 쓰고 연출이 끝날 때까지 */
+  async use(tool: string | null, target: string): Promise<void> {
+    if (tool) await this.tapTool(tool);
+    await this.tapObj(target);
+    await this.idle();
+  }
+
+  /** 손가락으로 선 긋기 (게임 좌표 점들) */
+  async draw(points: [number, number][]): Promise<void> {
+    const { mouse } = this.page;
+    const [first, ...rest] = points;
+    if (!first) return;
+    await mouse.move(...(await this.toScreen(...first)));
+    await mouse.down();
+    for (const p of rest) await mouse.move(...(await this.toScreen(...p)), { steps: 6 });
+    await mouse.up();
+  }
+
+  async tapCard(index: number): Promise<void> {
+    const pos = await this.page.evaluate((i) => {
+      const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+        ?.plugins[0];
+      const c = pl?.cards?.[i];
+      return c ? { x: c.box.x, y: c.box.y } : null;
+    }, index);
+    if (!pos) throw new Error(`카드 ${index}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
+    await this.page.waitForTimeout(200);
+  }
+
+  /** 빠르게 톡톡톡 (연타) — 연타 단계가 끝나면 멈춘다 (다음 화면을 잘못 누르지 않게) */
+  async mash(maxTimes: number, gapMs: number): Promise<void> {
+    const stepId = await this.step();
+    const spot = await this.emptySpot();
+    for (let i = 0; i < maxTimes; i++) {
+      if ((await this.step()) !== stepId) return;
+      await this.tapAt(spot.x, spot.y);
+      await this.page.waitForTimeout(gapMs);
+    }
+  }
+
+  async tapStone(n: number): Promise<void> {
+    const pos = await this.page.evaluate((v) => {
+      const st = (window as unknown as W).__ftr.game.scene
+        .getScene('scene')
+        ?.play?.overlay?.stones?.find((s) => s.n === v);
+      return st ? { x: st.x, y: st.y } : null;
+    }, n);
+    if (!pos) throw new Error(`숫자 돌 ${n}이 없어요`);
+    await this.tapAt(pos.x, pos.y);
+  }
+
+  async waitMission(): Promise<void> {
+    await this.page.waitForFunction(
+      () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.overlay,
+      null,
+      { timeout: WAIT_MS },
+    );
+    await this.page.waitForTimeout(400);
+  }
+
+  /** 대사를 넘기며 장면 끝 화면까지 */
+  async untilEnd(): Promise<void> {
+    const spot = await this.emptySpot();
+    const deadline = Date.now() + WAIT_MS;
+    while (Date.now() < deadline) {
+      const where = await this.page.evaluate(() => {
+        const s = (window as unknown as W).__ftr.game.scene;
+        return s.isActive('end') ? 'end' : s.isActive('scene') ? 'scene' : 'other';
+      });
+      if (where === 'end') return;
+      if (where === 'scene') await this.tapAt(spot.x, spot.y);
+      await this.page.waitForTimeout(300);
+    }
+    throw new Error('장면 끝 화면이 나오지 않았어요');
+  }
+
+  async events(): Promise<LoggedEvent[]> {
+    return this.page.evaluate(() => (window as unknown as W).__ftr.log);
+  }
+
+  /** 시도 결과 (정답·숨은·엉뚱·공통·맨손) 순서대로 */
+  async attempts(): Promise<{ result: string; answer?: string }[]> {
+    return (await this.events())
+      .filter((e) => e.ev === 'attempt')
+      .map((e) => ({ result: String(e.result), answer: e.answer as string | undefined }));
+  }
+
+  /** 실패했을 때 원인 찾기용: 지금 상태와 최근 사건 */
+  async debugState(): Promise<string> {
+    try {
+      const state = await this.page.evaluate(() => {
+        const f = (window as unknown as W).__ftr;
+        const play = f.game.scene.getScene('scene')?.play;
+        return {
+          screens: ['start', 'scene', 'end'].filter((k) => f.game.scene.isActive(k)),
+          step: play?.currentStep ?? null,
+          busy: play?.isBusy ?? null,
+          overlay: !!play?.overlay,
+          last: f.log.slice(-20).map((e) => Object.values(e).join(' ')),
+        };
+      });
+      return JSON.stringify({ ...state, errors: this.errors, external: this.external }, null, 1);
+    } catch (e) {
+      return `상태를 읽지 못했어요: ${String(e)}`;
+    }
+  }
+
+  /** 시험 끝에 늘 확인: 바깥 요청 0건, 페이지 오류 0건 */
+  expectClean(): void {
+    expect(this.external, '바깥 주소 요청').toEqual([]);
+    expect(this.errors, '페이지 오류').toEqual([]);
+  }
+}
+
+/** 시험마다 Game 하나. 실패하면 마지막 상태를 로그에 남긴다 (GitHub 시험 로그에서 원인 찾기) */
+export const test = base.extend<{ g: Game }>({
+  g: async ({ page }, use, testInfo) => {
+    const g = new Game(page);
+    await use(g);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      console.log(`[실패 시 상태] ${testInfo.title}\n${await g.debugState()}`);
+    }
+  },
+});

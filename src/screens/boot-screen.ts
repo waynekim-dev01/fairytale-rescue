@@ -3,6 +3,7 @@ import { config } from '../app/config';
 import { content } from '../app/content';
 import { REQUIRED_ASSETS } from '../content/required';
 import { PARTICLE_KINDS, particleAssetId } from '../motion/catalog';
+import { loadSettings } from '../storage/settings';
 import { theme } from '../ui/theme';
 
 /**
@@ -31,7 +32,8 @@ export class BootScreen extends Phaser.Scene {
       this.showErrors(content.errors.length > 0 ? content.errors : ['장면 파일이 하나도 없어요.']);
       return;
     }
-    this.scene.start('start');
+    // 저장된 형 메뉴 설정(라벨 등)을 불러온 뒤 시작 화면으로
+    void loadSettings().finally(() => this.scene.start('start'));
   }
 
   /** 개발용 오류 안내 (아이가 볼 일은 없다 — 배포 전에 검사가 막는다) */

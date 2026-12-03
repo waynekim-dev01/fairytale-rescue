@@ -1,0 +1,138 @@
+import { readFileSync } from 'node:fs';
+import { expect } from '@playwright/test';
+import { test } from './game';
+
+/** 1-2 가시덤불: 정답 3개(두더지·큰 가위·무지개 다리) + 숨은 정답(반창고) + 엉뚱한 답 4개 */
+test.describe('1-2 가시덤불', () => {
+  test('맨손 → 엉뚱한 답 4개 → 두더지 땅굴(정답) → 미션 → 끝 → 기록 내려받기', async ({
+    g,
+    page,
+  }) => {
+    await g.open();
+    await g.startScene(0);
+    await g.untilStep('solve');
+
+    await g.use(null, 'thorn_wall');
+    await g.use(null, 'thorn_wall');
+    await g.use('carrot', 'thorn_wall');
+    await g.use('watering_can', 'thorn_wall');
+    await g.use('scissors', 'thorn_wall');
+    await g.tapObj('grass_tuft'); // 숨은 반창고 줍기
+    await g.idle();
+    await g.use('bandage', 'mole_hole');
+    await g.use('carrot', 'mole_hole');
+    expect(await g.attempts()).toEqual([
+      { result: 'bare_hand', answer: undefined },
+      { result: 'bare_hand', answer: undefined },
+      { result: 'silly', answer: 'sil_carrot_thorns' },
+      { result: 'silly', answer: 'sil_water_thorns' },
+      { result: 'silly', answer: 'sil_scissors_thorns' },
+      { result: 'silly', answer: 'sil_bandage_mole' },
+      { result: 'correct', answer: 'ans_mole' },
+    ]);
+
+    await g.waitMission();
+    await g.tapStone(3);
+    await g.untilEnd();
+    const events = await g.events();
+    expect(events.find((e) => e.ev === 'pickup')).toMatchObject({ tool: 'bandage' });
+    expect(events.find((e) => e.ev === 'mission')).toMatchObject({ picked: 3, right: true });
+    expect(events.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_mole' });
+
+    // 끝 화면 "처음으로" → 형 메뉴(왼쪽 위 3초) → 기록 내려받기
+    await g.tapAt(1640, 960);
+    await page.waitForFunction(() =>
+      (
+        window as unknown as { __ftr: { game: { scene: { isActive(k: string): boolean } } } }
+      ).__ftr.game.scene.isActive('start'),
+    );
+    const [cx, cy] = await g.toScreen(30, 30);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.waitForTimeout(3400);
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      g.tapAt(2560 * 0.33, 1600 * 0.48),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^ftr-log-\d{4}-\d{2}-\d{2}\.json$/);
+    const file = await download.path();
+    const bundle = JSON.parse(readFileSync(file, 'utf8')) as {
+      logs: { events: { ev: string; answer?: string; dur_sec?: number }[] }[];
+    };
+    const end = bundle.logs.flatMap((l) => l.events).find((e) => e.ev === 'scene_end');
+    expect(end?.answer).toBe('ans_mole');
+    expect(end?.dur_sec).toBeGreaterThan(0);
+    g.expectClean();
+  });
+
+  test('장갑 + 가위를 냄비에 → 큰 가위(정답), 미션은 틀려도 같이 세고 진행', async ({ g }) => {
+    await g.open();
+    await g.startScene(0);
+    await g.untilStep('solve');
+    await g.tapTool('glove');
+    await g.tapPot();
+    await g.tapTool('scissors');
+    await g.tapPot();
+    await g.idle();
+    await g.use('big_scissors', 'thorn_wall');
+    const events = await g.events();
+    expect(events.find((e) => e.ev === 'pot' && e.result === 'made:big_scissors')).toBeTruthy();
+    expect((await g.attempts()).at(-1)).toEqual({ result: 'correct', answer: 'ans_cut' });
+
+    await g.waitMission();
+    await g.tapStone(5);
+    await g.untilEnd();
+    const after = await g.events();
+    expect(after.find((e) => e.ev === 'mission')).toMatchObject({ picked: 5, right: false });
+    expect(after.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_cut' });
+    g.expectClean();
+  });
+
+  test('덤불 위로 선을 이어 무지개 다리(정답)', async ({ g }) => {
+    await g.open();
+    await g.startScene(0);
+    await g.untilStep('solve');
+    await g.draw([
+      [720, 540],
+      [1000, 380],
+      [1350, 300],
+      [1700, 360],
+      [1980, 520],
+    ]);
+    await g.idle();
+    const events = await g.events();
+    expect(events.find((e) => e.ev === 'draw')).toMatchObject({ connected: 'sky_anchor' });
+    expect((await g.attempts()).at(-1)).toEqual({ result: 'correct', answer: 'ans_bridge' });
+    await g.waitMission();
+    await g.tapStone(3);
+    await g.untilEnd();
+    expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
+      answer: 'ans_bridge',
+    });
+    g.expectClean();
+  });
+
+  test('연출 중에 덤불을 마구 눌러도 멈추지 않음 → 반창고(숨은 정답)', async ({ g }) => {
+    await g.open();
+    await g.startScene(0);
+    await g.untilStep('solve');
+    // 13단계에서 찾은 버그: 연출 중 같은 대상을 누르면 앞 움직임이 지워져 게임이 "연출 중"에 갇혔다
+    await g.tapTool('carrot');
+    await g.tapObj('thorn_wall');
+    for (let i = 0; i < 4; i++) await g.tapObj('thorn_wall');
+    await g.idle();
+    await g.tapObj('grass_tuft');
+    await g.idle();
+    await g.use('bandage', 'thorn_wall');
+    expect((await g.attempts()).at(-1)).toEqual({ result: 'hidden', answer: 'ans_bandage' });
+    await g.waitMission();
+    await g.tapStone(3);
+    await g.untilEnd();
+    expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
+      answer: 'ans_bandage',
+    });
+    g.expectClean();
+  });
+});

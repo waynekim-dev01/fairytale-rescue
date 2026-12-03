@@ -5,6 +5,7 @@
 ## 문서
 - 현재 작업 지시서: `design/brief.md` — 작업을 시작하기 전에 반드시 읽는다.
 - 프로그램 설계안: `design/architecture.md` — 아직 없으면 지시서 0단계대로 먼저 쓰고 멈춘다. 사용자가 승인한 뒤에는 코드가 이 설계를 따른다.
+- 플레이테스트 준비: `design/playtest-1.md` — 형이 아이와 시험하기 전에 따라 하는 순서.
 - 자산 계획: `design/assets-plan.md` — 자산 규격, 파일 이름·폴더 규칙, 라이선스 장부(`assets/LICENSES.csv`).
 - 기획안 전체: `design/plan.md` — 길다. 지시서가 가리키는 장만 찾아 읽는다.
 - 기획 원본은 저장소의 `design/*.md`다. 기획을 바꾸면 `design/plan.md` 맨 위 개정 이력 표에 한 줄씩 남긴다.
@@ -30,7 +31,15 @@
 - 장면 데이터를 바꾸면 `check-content` 검사를 돌리고 통과시킨다.
 
 ## 명령어
-(저장소 뼈대를 만든 뒤 여기에 채운다: 개발 서버, 빌드, check-content, 테스트)
+- 설치: `npm ci` (Node 버전은 `.nvmrc` — GitHub 배포도 같은 버전)
+- 개발 서버: `npm run dev` → http://localhost:5173/fairytale-rescue/
+- 배포 빌드: `npm run build` (`dist/`, main에 머지되면 GitHub가 Pages로 올림)
+- 장면 데이터 검사: `npm run check-content` — 장면 JSON·대사표·config·자산·장부를 바꾸면 꼭 돌리고 통과시킨다
+- 단위·콘텐츠 시험: `npm test` (Vitest)
+- 전체 검사: `npm run verify` = 타입 + Biome + 시험 + check-content + 빌드 + 바깥 주소 검사 (PR마다 GitHub가 돌림)
+- 브라우저 시험: `npm run e2e` = 시험 빌드(`dist-test/`, `window.__ftr` 손잡이) 후 두 장면을 모든 답 경로로 끝까지 + 화면 비율 + 바깥 요청 0건. 약 5분 (PR마다 GitHub가 돌림)
+- 임시 자산: `npm run make-placeholders`(그림) / `npm run make-sfx`(효과음, ffmpeg 필요) — 없는 파일만 만들고 장부에 한 줄씩 더함
+- 코드 모양 맞추기: `npm run format`
 
 ## 작업 방식
 - 작은 단계로 나누고 단계마다 커밋한다.

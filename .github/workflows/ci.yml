@@ -25,3 +25,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+
+  e2e:
+    # 브라우저 시험은 느려서(GitHub 컴퓨터는 그래픽을 소프트웨어로 그림) 시험 하나씩 10조각으로 나눠 동시에 돈다
+    name: 브라우저 시험 ${{ matrix.shard }}/10
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # package.json에 고정한 @playwright/test 버전에 맞는 크롬을 받는다
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/10

@@ -28,10 +28,10 @@
     { "id": "cloud_1", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_01", "x": 450, "y": 190, "w": 420, "h": 170, "alive": { "preset": "bob", "amp_px": 10 } },
     { "id": "cloud_2", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_02", "x": 1500, "y": 140, "w": 380, "h": 150, "alive": { "preset": "bob", "amp_px": 8, "period_sec": 3 } },
     { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1330, "y": 760, "w": 860, "h": 820, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
-    { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 720, "y": 1090, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
+    { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 560, "y": 1090, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
     { "id": "sky_anchor", "role": "draw_target", "name": "하늘 받침", "a": { "x": 700, "y": 520 }, "b": { "x": 2000, "y": 520 } },
     { "id": "grass_tuft", "role": "hide_spot", "name": "풀숲", "img": "ch01_s2_obj_grass_tuft", "x": 2020, "y": 1110, "w": 300, "h": 200 },
-    { "id": "sleepy_snail", "role": "prank", "name": "졸린 달팽이", "img": "ch01_s2_obj_snail", "x": 430, "y": 1205, "w": 180, "h": 130, "anim": "k_snail" },
+    { "id": "sleepy_snail", "role": "prank", "name": "졸린 달팽이", "img": "ch01_s2_obj_snail", "x": 120, "y": 1205, "w": 180, "h": 130, "anim": "k_snail" },
     { "id": "dancing_mushroom", "role": "prank", "name": "춤추는 버섯", "img": "ch01_s2_obj_mushroom", "x": 1960, "y": 830, "w": 170, "h": 220, "anim": "k_mushroom" },
     { "id": "humming_bee", "role": "prank", "name": "콧노래 꿀벌", "img": "ch01_s2_obj_bee", "x": 1700, "y": 250, "w": 160, "h": 120, "anim": "k_bee", "alive": { "preset": "bob", "amp_px": 6, "period_sec": 1.6 } }
   ],
@@ -74,12 +74,14 @@
       { "do": "style_drawing", "style": "rainbow" },
       { "do": "line", "id": "vo_ch01_s2_answer_bridge" },
       { "do": "move_hero", "to": "sky_anchor" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "sparkle", "at": "sky_anchor", "amount": "some" }
     ],
     "a_mole_tunnel": [
       { "do": "move_hero", "to": "mole_hole" },
       { "do": "line", "id": "vo_ch01_s2_answer_mole" },
       { "do": "motion", "obj": "mole_hole", "preset": "pop" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "petal", "at": "mole_hole", "amount": "some" },
       { "do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after" }
     ],
@@ -87,6 +89,7 @@
       { "do": "move_hero", "to": "thorn_wall" },
       { "do": "line", "id": "vo_ch01_s2_answer_cut" },
       { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.3 },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after" },
       { "do": "particles", "kind": "petal", "at": "thorn_wall", "amount": "many" }
     ],
@@ -94,31 +97,37 @@
       { "do": "line", "id": "vo_ch01_s2_hidden" },
       { "do": "move_hero", "to": "thorn_wall" },
       { "do": "motion", "obj": "thorn_wall", "preset": "pop", "overshoot": 1.15 },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after" },
       { "do": "particles", "kind": "sparkle", "at": "thorn_wall", "amount": "many" }
     ],
     "s_thorn_crunch": [
       { "do": "line", "id": "vo_ch01_s2_silly_crunch" },
       { "do": "move_hero", "to": "thorn_wall" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.25 }
     ],
     "s_thorn_beard": [
       { "do": "line", "id": "vo_ch01_s2_silly_beard" },
       { "do": "move_hero", "to": "thorn_wall" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "particles", "kind": "droplet", "at": "thorn_wall", "amount": "some" },
       { "do": "motion", "obj": "thorn_wall", "preset": "pop", "overshoot": 1.15 }
     ],
     "s_scissors_stuck": [
       { "do": "line", "id": "vo_ch01_s2_silly_stuck" },
       { "do": "move_hero", "to": "thorn_wall" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.1 }
     ],
     "s_mole_doctor": [
       { "do": "line", "id": "vo_ch01_s2_silly_doctor" },
       { "do": "move_hero", "to": "mole_hole" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "mole_hole", "preset": "pop", "overshoot": 1.2 }
     ],
     "c_big_scissors": [
+      { "do": "sfx", "id": "sfx_magic_combo_01" },
       { "do": "particles", "kind": "sparkle", "amount": "some" },
       { "do": "line", "id": "vo_ch01_s2_combo" }
     ],

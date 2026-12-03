@@ -1,6 +1,7 @@
 # 설치된 도구, 빌드 결과
 node_modules/
 dist/
+dist-test/
 coverage/
 test-results/
 playwright-report/
@@ -10,3 +11,5 @@ playwright-report/
 # 저장소에 넣으면 안 되는 개인 파일 (아이 이름·사진·목소리) — 혹시 몰라 막아 둠
 private/
 *.private.*
+# 내려받은 플레이 기록 (아이 플레이 데이터 — 공개 저장소에 올리지 않음)
+ftr-log-*.json

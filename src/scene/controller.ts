@@ -3,8 +3,9 @@ import { config } from '../app/config';
 import { content } from '../app/content';
 import { events } from '../app/events';
 import { voice } from '../app/voice';
+import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
-import { COMMON_LINES } from '../content/required';
+import { COMMON_LINES, ENGINE_SFX } from '../content/required';
 import type { Answer, Scene, Step } from '../content/schema/scene';
 import type { Cue } from '../cues/catalog';
 import { runCues } from '../cues/runner';
@@ -17,6 +18,7 @@ import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
+import { cutTweens, takeTurn, tweenAsync } from '../motion/tween';
 import { ripple } from '../ui/widgets';
 import { HintDirector } from './hint-director';
 import type { Layers } from './layers';
@@ -61,6 +63,8 @@ export class PlayController {
   private overlay: InteractionPlugin | null = null;
   private readonly hints: HintDirector;
   private readonly pranks = new PrankCounter(config.prank.same_limit);
+  /** 좁힌 뒤 흐린 도구 안내를 했나 (장면마다 한 번) */
+  private narrowTapSaid = false;
   /** 부기의 제자리 (힌트·도움 뒤 돌아올 곳) */
   private readonly boogiHome: { x: number; y: number };
 
@@ -235,12 +239,24 @@ export class PlayController {
   private onToolTap(id: string, p: Phaser.Input.Pointer): void {
     if (!this.wasTap(p)) return;
     const icon = this.view.toolIcon(id);
-    // 3분 뒤 좁히기에서 흐려진 도구는 고르지 않고 말랑만
-    if (this.isBusy || !this.active?.toolUse || !this.bag.usable(id)) {
+    if (this.isBusy || !this.active?.toolUse) {
       if (icon) void playOnce(this.scene, icon, 'squash');
       return;
     }
+    // 3분 뒤 좁히기에서 흐려진 도구: 고르지 않고 말랑만.
+    // 처음 한 번은 부기가 "지금은 반짝이는 두 개로 해보자!" + 남긴 두 도구가 반짝 (형 결정 2026-12-03)
+    if (!this.bag.usable(id)) {
+      if (icon) void playOnce(this.scene, icon, 'squash');
+      if (!this.narrowTapSaid && this.bag.narrowed) {
+        this.narrowTapSaid = true;
+        events.emit({ ev: 'hint', stage: 'narrow_tap' });
+        this.view.pulseTools([...this.bag.narrowed], config.hint.narrow_pulse_sec);
+        void voice.say(COMMON_LINES.narrowTap, 2);
+      }
+      return;
+    }
     this.bag.select(id);
+    playSfx(ENGINE_SFX.tap);
     this.renderBag();
     this.meaningful();
     events.emit({ ev: 'tool_select', tool: this.bag.selected });
@@ -255,12 +271,14 @@ export class PlayController {
     if (r.kind === 'empty') return;
     this.meaningful();
     if (r.kind === 'added') {
+      playSfx(ENGINE_SFX.tap);
       events.emit({ ev: 'pot', result: 'added', tools: [r.tool] });
       burst(this.scene, this.layers.stage, 'sparkle', this.view.pot.x, this.view.pot.y, 'few');
     } else if (r.kind === 'returned') {
       events.emit({ ev: 'pot', result: 'returned', tools: r.returned });
     } else if (r.kind === 'pong') {
       events.emit({ ev: 'pot', result: 'pong', tools: r.returned });
+      playSfx(ENGINE_SFX.pong);
       void this.busyWhile(voice.say(COMMON_LINES.potPong, 2));
     } else if (r.kind === 'made') {
       events.emit({ ev: 'pot', result: `made:${r.result}`, tools: r.used });
@@ -486,7 +504,7 @@ export class PlayController {
     return this.boogiTrip(tx, ty, tilt, 600, config.hint.point_hold_sec * 1000);
   }
 
-  private boogiTrip(
+  private async boogiTrip(
     x: number,
     y: number,
     angle: number,
@@ -495,30 +513,19 @@ export class PlayController {
   ): Promise<void> {
     const b = this.view.boogi;
     const home = this.boogiHome;
-    this.scene.tweens.killTweensOf(b);
-    return new Promise((resolve) => {
-      this.scene.tweens.add({
-        targets: b,
-        x,
-        y,
-        angle,
-        duration: ms,
-        ease: 'Sine.easeInOut',
-        onComplete: () => {
-          this.scene.tweens.add({
-            targets: b,
-            x: home.x,
-            y: home.y,
-            angle: 0,
-            delay: holdMs,
-            duration: ms,
-            ease: 'Sine.easeInOut',
-            onComplete: () => resolve(),
-            onStop: () => resolve(),
-          });
-        },
-        onStop: () => resolve(),
-      });
+    // 앞 나들이는 여기서 끝난 것으로 (그걸 기다리던 연출이 갇히지 않게 — motion/tween.ts)
+    cutTweens(this.scene, b);
+    const stillMine = takeTurn(b);
+    await tweenAsync(this.scene, { targets: b, x, y, angle, duration: ms, ease: 'Sine.easeInOut' });
+    if (!stillMine()) return;
+    await tweenAsync(this.scene, {
+      targets: b,
+      x: home.x,
+      y: home.y,
+      angle: 0,
+      delay: holdMs,
+      duration: ms,
+      ease: 'Sine.easeInOut',
     });
   }
 

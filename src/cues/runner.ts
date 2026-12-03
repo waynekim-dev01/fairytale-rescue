@@ -35,7 +35,10 @@ function delay(scene: Phaser.Scene, ms: number): Promise<void> {
   });
 }
 
-/** 구조대원이 대상 옆으로 걸어간다 (대상 왼쪽, 발은 대상 바닥 높이) */
+/**
+ * 구조대원이 대상 옆으로 걸어간다 (대상 왼쪽).
+ * 발은 대상 바닥 높이인데, 높이 있는 대상(용의 입·마녀 머리)이면 땅(처음 서 있던 높이)에 선다 — 공중에 뜨지 않게.
+ */
 function walkTo(ctx: CueContext, objId: string): Promise<void> {
   const { view, scene } = ctx;
   const c = view.centerOf(objId);
@@ -45,7 +48,7 @@ function walkTo(ctx: CueContext, objId: string): Promise<void> {
   const bottom = o.role === 'draw_target' ? c.y + 200 : c.y + o.h / 2;
   const stageBottom = config.screen.design_height * (1 - config.screen.subtitle_band);
   const x = Math.max(config.actors.hero_w / 2, c.x - halfW - config.actors.hero_w * 0.4);
-  const y = Math.min(stageBottom, Math.max(config.actors.hero_h, bottom));
+  const y = Math.min(stageBottom, Math.max(view.heroGround, bottom));
   const dist = Math.hypot(view.hero.x - x, view.hero.y - y);
   const ms = Math.max(200, (dist / config.anim.hero_walk_px_per_sec) * 1000);
   return new Promise((resolve) => {

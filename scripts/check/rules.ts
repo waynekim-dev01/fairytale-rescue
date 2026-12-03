@@ -3,7 +3,7 @@
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
 import { LineBook } from '../../src/content/lines';
-import { COMMON_LINES, REQUIRED_ASSETS } from '../../src/content/required';
+import { COMMON_LINES, ENGINE_SFX, REQUIRED_ASSETS } from '../../src/content/required';
 import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
 import {
   LICENSE_COLUMNS,
@@ -469,6 +469,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
 
   // 엔진 공용
   for (const id of REQUIRED_ASSETS) missingAsset(id, '엔진 공용 그림', id);
+  for (const id of Object.values(ENGINE_SFX)) missingAsset(id, '엔진 효과음', id);
   for (const id of Object.values(COMMON_LINES))
     missingLine(id, '엔진 공용 대사', id, 'content/lines/common.csv');
   if (!p.fallbacks) {
@@ -1271,6 +1272,7 @@ function ruleH(p: Project, add: Add, lines: LineBook): void {
 function COMMON_REQUIRED_IDS(): string[] {
   return [
     ...REQUIRED_ASSETS,
+    ...Object.values(ENGINE_SFX),
     ...Object.values(COMMON_LINES),
     ...PARTICLE_KINDS.map((k) => particleAssetId(k)),
   ];

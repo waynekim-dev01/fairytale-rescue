@@ -29,6 +29,8 @@ export class SceneView {
   readonly objects = new Map<string, ObjectView>();
   readonly background: Phaser.GameObjects.Image;
   readonly hero: Phaser.GameObjects.Container;
+  /** 이 장면의 땅 높이 = 구조대원이 처음 서 있는 발 높이 (걸어가도 이보다 위로 뜨지 않음) */
+  readonly heroGround: number;
   readonly boogi: Phaser.GameObjects.Container;
   readonly heroSprite: Phaser.GameObjects.Image;
   readonly boogiSprite: Phaser.GameObjects.Image;
@@ -38,6 +40,9 @@ export class SceneView {
   private bagExtras: Phaser.GameObjects.GameObject[] = [];
   /** 힌트 3단계에서 반짝이는 도구 (가방을 다시 그려도 유지) */
   private glowId: string | null = null;
+  /** 잠깐 반짝일 도구 (3분 좁히기 때 남긴 두 도구) */
+  private pulseIds: string[] = [];
+  private pulseTimer?: number;
   private readonly actorLabels: Phaser.GameObjects.Text[] = [];
   /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만 — 진짜 그림에서는 배경이 받침을 보여 준다) */
   private readonly anchorMarks: Phaser.GameObjects.GameObject[] = [];
@@ -110,6 +115,7 @@ export class SceneView {
     this.hero = scene.add
       .container(data.actors.hero.x, data.actors.hero.y + actors.hero_h / 2, [this.heroSprite])
       .setDepth(DEPTH.actors);
+    this.heroGround = this.hero.y;
     this.boogiSprite = scene.add
       .image(0, 0, ensureTexture(scene, 'char_boogi'))
       .setDisplaySize(actors.boogi_px, actors.boogi_px);
@@ -226,10 +232,11 @@ export class SceneView {
       this.bagLabels.push(label);
       this.layers.ui.add([icon, label]);
     });
-    // 힌트 3단계: 도구 칸 테두리가 1초에 한 번 은은하게 (밝기 번쩍임 아님, 3번 넘게 금지 안쪽)
-    const glowAt = this.glowId ? slots.indexOf(this.glowId) : -1;
-    const glowY = this.bagSlots[glowAt];
-    if (glowAt >= 0 && glowY !== undefined) {
+    // 힌트 3단계·좁히기: 도구 칸 테두리가 1초에 한 번 은은하게 (밝기 번쩍임 아님, 3번 넘게 금지 안쪽)
+    const glowing = new Set([...(this.glowId ? [this.glowId] : []), ...this.pulseIds]);
+    for (const id of glowing) {
+      const glowY = this.bagSlots[slots.indexOf(id)];
+      if (glowY === undefined) continue;
       const ring = this.scene.add
         .rectangle(this.bagX, glowY, bag.icon_px + 24, bag.icon_px + 24)
         .setStrokeStyle(12, theme.glow)
@@ -260,6 +267,17 @@ export class SceneView {
       this.layers.ui.add(img);
     });
     this.applyLabels();
+  }
+
+  /** 도구 몇 개를 sec초 동안 은은하게 반짝 (3분 좁히기 때 남긴 두 도구) */
+  pulseTools(ids: string[], sec: number): void {
+    this.pulseIds = ids;
+    window.clearTimeout(this.pulseTimer);
+    this.pulseTimer = window.setTimeout(() => {
+      this.pulseIds = [];
+      if (this.scene.scene.isActive()) this.redrawBag?.();
+    }, sec * 1000);
+    this.redrawBag?.();
   }
 
   /** 힌트 3단계 반짝임 켜기/끄기 (null = 끄기) */
