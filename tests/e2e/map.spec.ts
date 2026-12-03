@@ -1,0 +1,110 @@
+import { expect } from '@playwright/test';
+import { test } from './game';
+
+/** 챕터 지도 (기획안 v0.12): 잠긴 장소, 저장된 도장·깬 장소, 옛 저장 변환, 깡충깡충 건너뛰기 */
+
+/** 기기 저장소의 "save" 칸에 직접 넣기 (시험용) */
+async function seedSave(page: import('@playwright/test').Page, save: unknown): Promise<void> {
+  await page.evaluate(
+    (data) =>
+      new Promise<void>((resolve) => {
+        const req = indexedDB.open('fairytale-rescue', 1);
+        req.onsuccess = () => {
+          const tx = req.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(data, 'save');
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    save,
+  );
+}
+
+test('그리는 중인 장소: 자물쇠 + "여긴 아직 그리는 중이야!", 지도에 그대로', async ({ g }) => {
+  await g.open();
+  await g.openMap();
+  expect(await g.placeInfo(3)).toEqual({ state: 'drawing', stamps: 0 });
+  expect(await g.placeInfo(2)).toEqual({ state: 'open', stamps: 0 });
+  await g.tapPlace(3);
+  await g.page.waitForTimeout(800);
+  const events = await g.events();
+  expect(events.find((e) => e.ev === 'map_tap')).toMatchObject({ place: 3, state: 'drawing' });
+  expect(events.find((e) => e.ev === 'line' && e.id === 'vo_common_map_drawing')).toBeTruthy();
+  expect(await g.screen()).toBe('map');
+  g.expectClean();
+});
+
+test('저장된 진행: 깬 장소·도장이 다시 켜도 남고, 옛 저장(버전 1)은 2로 바뀌며 백업', async ({
+  g,
+}) => {
+  await g.open();
+  // 12단계(PR4) 모양의 옛 저장
+  await seedSave(g.page, {
+    save_version: 1,
+    settings: { dev_labels: false, dev_fps: false },
+    progress: {},
+  });
+  await g.page.reload();
+  await g.page.waitForFunction(() =>
+    (
+      window as unknown as { __ftr?: { game: { scene: { isActive(k: string): boolean } } } }
+    ).__ftr?.game.scene.isActive('start'),
+  );
+  const migrated = await g.page.evaluate(
+    () =>
+      new Promise<{ v: unknown; backup: unknown; labels: unknown }>((resolve) => {
+        const req = indexedDB.open('fairytale-rescue', 1);
+        req.onsuccess = () => {
+          const st = req.result.transaction('kv').objectStore('kv');
+          const a = st.get('save');
+          const b = st.get('save_backup_v1');
+          b.onsuccess = () =>
+            resolve({
+              v: a.result?.save_version,
+              backup: b.result?.save_version,
+              labels: a.result?.settings?.dev_labels,
+            });
+        };
+      }),
+  );
+  expect(migrated).toEqual({ v: 2, backup: 1, labels: false });
+
+  // 1-2를 깨고 도장 2개(정답 1 + 숨은 정답 1), 지금 장소 1-2
+  await seedSave(g.page, {
+    save_version: 2,
+    settings: { dev_labels: true, dev_fps: false },
+    progress: {
+      scenes: { ch01_s2_thorns: { cleared: true, found: ['ans_mole', 'ans_bandage'] } },
+      map_here: { ch01: 2 },
+    },
+  });
+  await g.page.reload();
+  await g.page.waitForFunction(() =>
+    (
+      window as unknown as { __ftr?: { game: { scene: { isActive(k: string): boolean } } } }
+    ).__ftr?.game.scene.isActive('start'),
+  );
+  await g.openMap();
+  expect(await g.placeInfo(2)).toEqual({ state: 'cleared', stamps: 2 });
+  expect(await g.placeInfo(4)).toEqual({ state: 'open', stamps: 0 });
+  g.expectClean();
+});
+
+test('1-4를 누르고 뛰는 중에 탭하면 바로 도착해서 장면 시작', async ({ g }) => {
+  await g.open();
+  await g.openMap();
+  await g.tapPlace(4);
+  await g.page.waitForTimeout(150);
+  await g.tapAt(1280, 300); // 뛰는 중 탭 → 건너뛰기
+  await g.page.waitForFunction(
+    () =>
+      (
+        window as unknown as { __ftr: { game: { scene: { isActive(k: string): boolean } } } }
+      ).__ftr.game.scene.isActive('scene'),
+    null,
+    { timeout: 60_000 },
+  );
+  expect((await g.events()).find((e) => e.ev === 'scene_start')).toMatchObject({
+    scene: 'ch01_s4_dragon',
+  });
+  g.expectClean();
+});

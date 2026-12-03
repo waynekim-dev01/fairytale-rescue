@@ -104,24 +104,59 @@ export class Game {
     await this.page.mouse.click(sx, sy);
   }
 
-  /** 시작 화면에서 장면 카드를 누른다 (장면 순서: 0 = 1-2, 1 = 1-4) */
-  async startScene(index: number): Promise<void> {
-    const pos = await this.page.evaluate((i) => {
-      const start = (window as unknown as W).__ftr.game.scene.getScene('start');
-      const cards = (start?.children.list ?? [])
-        .filter((o) => {
-          const c = o as { type?: string; input?: unknown };
-          return c.type === 'Container' && !!c.input;
-        })
-        .map((o) => o as Pos)
-        .sort((a, b) => a.x - b.x);
-      const c = cards[i];
-      return c ? { x: c.x, y: c.y } : null;
-    }, index);
-    if (!pos) throw new Error(`장면 카드 ${index}가 없어요`);
+  /** 지금 켜진 화면 */
+  async screen(): Promise<string> {
+    return this.page.evaluate(() => {
+      const s = (window as unknown as W).__ftr.game.scene;
+      return ['start', 'map', 'scene', 'end'].find((k) => s.isActive(k)) ?? 'other';
+    });
+  }
+
+  /** 시작 화면 "시작!" → 챕터 지도 (기획안 v0.12) */
+  async openMap(): Promise<void> {
+    await this.tapAt(1280, 960);
+    await this.page.waitForFunction(
+      () => (window as unknown as W).__ftr.game.scene.isActive('map'),
+      null,
+      { timeout: WAIT_MS },
+    );
+    await this.page.waitForTimeout(300);
+  }
+
+  /** 지도에서 장소(장면 번호)를 누른다 */
+  async tapPlace(sceneNo: number): Promise<void> {
+    const pos = await this.page.evaluate((no) => {
+      const m = (window as unknown as W).__ftr.game.scene.getScene('map') as unknown as {
+        places: Map<number, { data: Pos }>;
+      };
+      const pl = m.places.get(no);
+      return pl ? { x: pl.data.x, y: pl.data.y } : null;
+    }, sceneNo);
+    if (!pos) throw new Error(`지도에 장소 ${sceneNo}가 없어요`);
     await this.tapAt(pos.x, pos.y);
+  }
+
+  /** 지도의 장소 상태 (그리는 중·잠김·열림·깸)와 찍힌 도장 수 */
+  async placeInfo(sceneNo: number): Promise<{ state: string; stamps: number }> {
+    return this.page.evaluate((no) => {
+      const m = (window as unknown as W).__ftr.game.scene.getScene('map') as unknown as {
+        states: Map<number, string>;
+        places: Map<number, { stampImgs: unknown[] }>;
+      };
+      return { state: m.states.get(no) ?? '?', stamps: m.places.get(no)?.stampImgs.length ?? 0 };
+    }, sceneNo);
+  }
+
+  /** 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용) */
+  async startScene(index: number): Promise<void> {
+    const no = [2, 4][index];
+    if (no === undefined) throw new Error(`장면 ${index}가 없어요`);
+    await this.openMap();
+    await this.tapPlace(no);
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
+      null,
+      { timeout: WAIT_MS },
     );
   }
 
