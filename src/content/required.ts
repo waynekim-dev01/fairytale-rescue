@@ -5,7 +5,17 @@
  */
 
 /** 공용 그림: 주인공, 부기, 뚝딱 냄비 (임시는 도형) */
-export const REQUIRED_ASSETS = ['char_hero', 'char_boogi', 'ui_pot'] as const;
+export const REQUIRED_ASSETS = [
+  'char_hero',
+  'char_boogi',
+  'ui_pot',
+  // 지도 (PR5): 자물쇠, 찾은 방법 도장(빈 칸·정답·숨은 정답), 처음으로 버튼
+  'ui_lock',
+  'ui_stamp_slot',
+  'ui_stamp',
+  'ui_stamp_hidden',
+  'ui_btn_home',
+] as const;
 
 /**
  * 엔진 효과음 (설계안 8절). 프로토타입은 임시 합성 소리(npm run make-sfx, 11단계).
@@ -38,6 +48,10 @@ export const COMMON_LINES = {
   potPong: 'vo_common_pot_pong',
   /** 숨은 도구를 찾았을 때 */
   pickup: 'vo_common_pickup',
+  /** 지도: 아직 만들지 않은 장소를 누름 (형 결정 PR5) */
+  mapDrawing: 'vo_common_map_drawing',
+  /** 지도: 순서대로 열기에서 잠긴 장소를 누름 (기획안 4장) */
+  mapLocked: 'vo_common_map_locked',
   /** 같은 장면을 다시 할 때 (기획안 4장) */
   replay: 'vo_common_replay',
   /** 숫자 카드가 안 맞을 때: 부기가 같이 셈 (기획안 4장 "틀려도 진행") */

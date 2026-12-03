@@ -4,9 +4,93 @@
   "title": "잠든 가시성",
   "source": "잠자는 숲속의 공주 (페로, 그림 형제)",
   "order": 1,
-  "palette": ["장미 분홍", "이끼 초록", "보라 저녁 하늘"],
-  "spell": { "scene_no": 5, "ko": "깨어나라, 잠든 성아!", "en": "Wake up, castle!" },
+  "palette": [
+    "장미 분홍",
+    "이끼 초록",
+    "보라 저녁 하늘"
+  ],
+  "spell": {
+    "scene_no": 5,
+    "ko": "깨어나라, 잠든 성아!",
+    "en": "Wake up, castle!"
+  },
   "reward_item": "crown",
   "story_clue": "ink_footprint",
-  "gives_items": [{ "id": "mirror_shield", "name": "거울 방패" }]
+  "gives_items": [
+    {
+      "id": "mirror_shield",
+      "name": "거울 방패"
+    }
+  ],
+  "map": {
+    "background": "ch01_map_bg",
+    "stone": "ch01_map_obj_stone",
+    "places": [
+      {
+        "scene_no": 1,
+        "title": "성문",
+        "img": "ch01_map_obj_gate",
+        "x": 330,
+        "y": 980,
+        "w": 340,
+        "h": 290,
+        "alive": {
+          "preset": "breathe"
+        }
+      },
+      {
+        "scene_no": 2,
+        "title": "가시덤불",
+        "img": "ch01_map_obj_thorns",
+        "x": 800,
+        "y": 560,
+        "w": 340,
+        "h": 290,
+        "alive": {
+          "preset": "sway",
+          "deg": 2
+        }
+      },
+      {
+        "scene_no": 3,
+        "title": "물레 방",
+        "img": "ch01_map_obj_wheel",
+        "x": 1280,
+        "y": 960,
+        "w": 340,
+        "h": 290,
+        "alive": {
+          "preset": "sway",
+          "deg": 3,
+          "period_sec": 2
+        }
+      },
+      {
+        "scene_no": 4,
+        "title": "마녀와 용",
+        "img": "ch01_map_obj_dragon",
+        "x": 1760,
+        "y": 520,
+        "w": 340,
+        "h": 290,
+        "alive": {
+          "preset": "breathe",
+          "scale": 0.03
+        }
+      },
+      {
+        "scene_no": 5,
+        "title": "축하 무대",
+        "img": "ch01_map_obj_stage",
+        "x": 2230,
+        "y": 920,
+        "w": 340,
+        "h": 290,
+        "alive": {
+          "preset": "bob",
+          "amp_px": 8
+        }
+      }
+    ]
+  }
 }

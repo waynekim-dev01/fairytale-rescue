@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { csvRecords, parseCsv, stringifyCsv } from '../src/content/csv';
 import { REQUIRED_ASSETS } from '../src/content/required';
-import type { Scene } from '../src/content/schema/scene';
+import type { Chapter, Scene } from '../src/content/schema/scene';
 import { LICENSE_COLUMNS } from '../src/content/schema/tables';
 import { PARTICLE_KINDS, particleAssetId } from '../src/motion/catalog';
 import { loadProject } from './check/load';
@@ -23,7 +23,7 @@ interface Want {
   id: string;
   w: number;
   h: number;
-  kind: '배경' | '물체' | '도구' | '캐릭터' | '파티클' | 'UI';
+  kind: '배경' | '지도' | '물체' | '도구' | '캐릭터' | '파티클' | 'UI';
 }
 
 const ASSETS = 'assets';
@@ -62,6 +62,72 @@ function shape(want: Want): string {
        <path d="M0 ${skyH} Q ${w * 0.25} ${skyH - 80} ${w * 0.5} ${skyH} T ${w} ${skyH} V ${h} H 0 Z" fill="hsl(${(hue(id) + 120) % 360}, 35%, 70%)"/>
        <rect y="${band}" width="${w}" height="${h - band}" fill="hsl(${(hue(id) + 120) % 360}, 25%, 80%)"/>
        <rect x="${w - 280}" width="280" height="${h}" fill="hsl(${hue(id)}, 15%, 88%)" opacity="0.6"/>`,
+    );
+  }
+  if (want.kind === '지도') {
+    // 지도: 낡은 종이 위 언덕 몇 개 (장소·징검돌은 따로 그림). 아래 1/5은 자막 자리라 단순하게
+    const band = h * 0.8;
+    return svg(
+      w,
+      h,
+      `<rect width="${w}" height="${h}" fill="hsl(40, 45%, 88%)"/>
+       <ellipse cx="${w * 0.18}" cy="${h * 0.42}" rx="${w * 0.2}" ry="${h * 0.18}" fill="hsl(110, 30%, 80%)"/>
+       <ellipse cx="${w * 0.55}" cy="${h * 0.3}" rx="${w * 0.22}" ry="${h * 0.14}" fill="hsl(120, 28%, 82%)"/>
+       <ellipse cx="${w * 0.82}" cy="${h * 0.55}" rx="${w * 0.2}" ry="${h * 0.2}" fill="hsl(100, 30%, 80%)"/>
+       <path d="M0 ${h * 0.7} Q ${w * 0.3} ${h * 0.6} ${w * 0.6} ${h * 0.72} T ${w} ${h * 0.68} V ${band} H 0 Z" fill="hsl(90, 25%, 78%)"/>
+       <rect y="${band}" width="${w}" height="${h - band}" fill="hsl(40, 35%, 84%)"/>`,
+    );
+  }
+  if (id === 'ui_lock') {
+    return svg(
+      w,
+      h,
+      `<path d="M${w * 0.28} ${h * 0.45} V${h * 0.3} A${w * 0.22} ${w * 0.22} 0 0 1 ${w * 0.72} ${h * 0.3} V${h * 0.45}" fill="none" stroke="#6b5a3a" stroke-width="${sw * 2}"/>
+       <rect x="${w * 0.14}" y="${h * 0.44}" width="${w * 0.72}" height="${h * 0.5}" rx="${w * 0.1}" fill="#e0b84a" stroke="#6b5a3a" stroke-width="${sw}"/>
+       <circle cx="${w / 2}" cy="${h * 0.66}" r="${w * 0.07}" fill="#6b5a3a"/>`,
+    );
+  }
+  if (id === 'ui_stamp_slot') {
+    return svg(
+      w,
+      h,
+      `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 - sw * 2}" fill="#ffffff" fill-opacity="0.75" stroke="#9a8f7e" stroke-width="${sw}" stroke-dasharray="${sw * 2} ${sw * 1.5}"/>`,
+    );
+  }
+  if (id === 'ui_stamp' || id === 'ui_stamp_hidden') {
+    const c = w / 2;
+    if (id === 'ui_stamp_hidden') {
+      const star = Array.from({ length: 10 }, (_, i) => {
+        const r = (i % 2 === 0 ? 0.42 : 0.19) * w;
+        const a = (Math.PI / 5) * i - Math.PI / 2;
+        return `${c + Math.cos(a) * r},${c + Math.sin(a) * r}`;
+      }).join(' ');
+      return svg(
+        w,
+        h,
+        `<polygon points="${star}" fill="#f2c230" stroke="#9a6a10" stroke-width="${sw}"/>`,
+      );
+    }
+    return svg(
+      w,
+      h,
+      `<circle cx="${c}" cy="${c}" r="${w / 2 - sw * 2}" fill="#e05050" stroke="#902828" stroke-width="${sw}"/>
+       <circle cx="${c}" cy="${c}" r="${w * 0.22}" fill="none" stroke="#ffffff" stroke-width="${sw}"/>`,
+    );
+  }
+  if (id === 'ui_btn_home') {
+    return svg(
+      w,
+      h,
+      `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 - sw}" fill="#ffd97a" stroke="#b08a2a" stroke-width="${sw}"/>
+       <path d="M${w * 0.27} ${h * 0.52} L${w / 2} ${h * 0.28} L${w * 0.73} ${h * 0.52} V${h * 0.74} H${w * 0.27} Z" fill="#ffffff" stroke="#6b5a3a" stroke-width="${sw}"/>`,
+    );
+  }
+  if (/_map_obj_stone$/.test(id)) {
+    return svg(
+      w,
+      h,
+      `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - sw}" ry="${h / 2 - sw}" fill="hsl(30, 15%, 72%)" stroke="hsl(30, 15%, 45%)" stroke-width="${sw}"/>`,
     );
   }
   if (want.kind === '도구') {
@@ -129,7 +195,7 @@ function shape(want: Want): string {
   );
 }
 
-function wantsFrom(scenes: Scene[]): Map<string, Want> {
+function wantsFrom(scenes: Scene[], chapters: Chapter[]): Map<string, Want> {
   const wants = new Map<string, Want>();
   const put = (w: Want) => {
     if (!wants.has(w.id)) wants.set(w.id, w);
@@ -154,12 +220,24 @@ function wantsFrom(scenes: Scene[]): Map<string, Want> {
       }
     }
   }
+  // 챕터 지도 (PR5): 지도 그림, 장소, 징검돌
+  for (const c of chapters) {
+    put({ id: c.map.background, w: 2560, h: 1600, kind: '지도' });
+    for (const pl of c.map.places)
+      put({ id: pl.img, w: Math.round(pl.w), h: Math.round(pl.h), kind: '물체' });
+    put({ id: c.map.stone, w: 96, h: 60, kind: '물체' });
+  }
   for (const kind of PARTICLE_KINDS)
     put({ id: particleAssetId(kind), w: 96, h: 96, kind: '파티클' });
   const charSize: Record<string, [number, number]> = {
     char_hero: [220, 360],
     char_boogi: [180, 180],
     ui_pot: [230, 210],
+    ui_lock: [120, 140],
+    ui_stamp_slot: [128, 128],
+    ui_stamp: [128, 128],
+    ui_stamp_hidden: [128, 128],
+    ui_btn_home: [150, 150],
   };
   for (const id of REQUIRED_ASSETS) {
     const [w, h] = charSize[id] ?? [200, 200];
@@ -177,14 +255,20 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const have = new Set(project.assets.map((a) => a.id));
-  const wants = wantsFrom(project.scenes.map((s) => s.data));
+  const wants = wantsFrom(
+    project.scenes.map((s) => s.data),
+    project.chapters.map((c) => c.data),
+  );
   const made: Want[] = [];
   for (const want of wants.values()) {
     if (have.has(want.id)) continue;
     const path = join(ASSETS, folderFor(want.id), `${want.id}.webp`);
     mkdirSync(dirname(path), { recursive: true });
     const image = sharp(Buffer.from(shape(want)));
-    await (want.kind === '배경' ? image.flatten({ background: '#ffffff' }) : image.ensureAlpha())
+    await (want.kind === '배경' || want.kind === '지도'
+      ? image.flatten({ background: '#ffffff' })
+      : image.ensureAlpha()
+    )
       .webp({ lossless: true })
       .toFile(path);
     made.push(want);
