@@ -1,0 +1,62 @@
+/**
+ * 움직임 프리셋 설명표 (Phaser 없음 — 게임과 check-content가 같이 읽는다). 설계안 9절.
+ *
+ * - ready: 엔진에 구현돼서 장면 JSON에서 쓸 수 있는지. false는 이름만 예약.
+ * - params: 조절값 이름과 허용 범위 [최소, 최대]. 기본값은 config/game.json5 의 presets.
+ * - strength: "얼마나 크게 움직이나"를 비교할 때 쓰는 조절값 (정답만 튀는지 검사, 11절 G3).
+ * - flashes: 밝기가 바뀌는 프리셋이면 true → 초당 3번 넘게 번쩍이면 안 됨 (11절 G2).
+ */
+export interface PresetInfo {
+  title: string;
+  ready: boolean;
+  params: Record<string, readonly [number, number]>;
+  strength?: string;
+  flashes?: boolean;
+}
+
+export const PRESETS: Record<string, PresetInfo> = {
+  squash: {
+    title: '말랑',
+    ready: true,
+    params: { amount: [0, 0.5], dur_sec: [0.05, 2] },
+    strength: 'amount',
+  },
+  bob: {
+    title: '둥실',
+    ready: true,
+    params: { amp_px: [0, 80], period_sec: [0.5, 12] },
+    strength: 'amp_px',
+  },
+  breathe: {
+    title: '숨쉬기',
+    ready: true,
+    params: { scale: [0, 0.1], period_sec: [0.5, 12] },
+    strength: 'scale',
+  },
+  sway: {
+    title: '흔들',
+    ready: true,
+    params: { deg: [0, 20], period_sec: [0.5, 12] },
+    strength: 'deg',
+  },
+  pop: {
+    title: '팝',
+    ready: true,
+    params: { overshoot: [1, 1.6], dur_sec: [0.05, 2] },
+    strength: 'overshoot',
+  },
+  // 이름만 예약 (기획안 9장 기본 프리셋 나머지)
+  wiggle: { title: '부르르', ready: false, params: {} },
+  hop: { title: '깡충', ready: false, params: {} },
+  blink: { title: '깜빡', ready: false, params: { period_sec: [0.34, 10] }, flashes: true },
+  talk: { title: '말하기', ready: false, params: {} },
+  flutter: { title: '날갯짓', ready: false, params: {} },
+};
+
+/** 파티클 종류 (기획안 9장). 그림은 assets/img/common/fx_<종류>_01.webp */
+export const PARTICLE_KINDS = ['sparkle', 'petal', 'droplet', 'smoke', 'feather', 'note'] as const;
+export type ParticleKind = (typeof PARTICLE_KINDS)[number];
+
+export function particleAssetId(kind: ParticleKind): string {
+  return `fx_${kind}_01`;
+}

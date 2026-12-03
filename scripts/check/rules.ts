@@ -1,0 +1,1255 @@
+/**
+ * check-content 규칙 (설계안 11절). 규칙 번호가 표와 같다.
+ * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
+ */
+import { COMMON_LINES, REQUIRED_ASSETS } from '../../src/content/required';
+import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
+import {
+  LICENSE_COLUMNS,
+  LICENSE_REQUIRED,
+  LINE_COLUMNS,
+  LINE_SITUATIONS,
+  type LineRow,
+  NAME_SLOT,
+  NO_TOOL_NAME_SITUATIONS,
+  QUESTION_SITUATIONS,
+  visibleLength,
+} from '../../src/content/schema/tables';
+import type { Cue } from '../../src/cues/catalog';
+import { INTERACTIONS } from '../../src/interactions/catalog';
+import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
+import { nameProblems, specProblems } from './asset-rules';
+import type { Issue, Located, Project } from './types';
+
+type Add = (issue: Issue) => void;
+type SceneL = Located<Scene>;
+
+// ───────────────────────── 도우미 ─────────────────────────
+
+const good = (s: Scene) => s.answers.filter((a) => a.kind !== 'silly');
+const bagTools = (s: Scene) => s.tools.filter((t) => !t.made);
+
+/** 정답·숨은 정답에 쓰이는 도구 (냄비로 만든 도구면 재료까지) */
+function answerToolIds(s: Scene, kinds: Answer['kind'][] = ['correct', 'hidden']): Set<string> {
+  const out = new Set<string>();
+  const addTool = (id: string) => {
+    if (out.has(id)) return;
+    out.add(id);
+    for (const c of s.combos) {
+      if (c.result === id) {
+        addTool(c.a);
+        addTool(c.b);
+      }
+    }
+  };
+  for (const a of s.answers) {
+    if (kinds.includes(a.kind) && a.tool && a.tool !== 'hand') addTool(a.tool);
+  }
+  return out;
+}
+
+function interactionUses(s: Scene) {
+  return Object.values(s.steps).flatMap((st) => st.interactions);
+}
+
+function allCues(s: Scene): { animId: string; cue: Cue }[] {
+  return Object.entries(s.anims).flatMap(([animId, cues]) => cues.map((cue) => ({ animId, cue })));
+}
+
+class LineIndex {
+  readonly rows: LineRow[];
+  private readonly byId = new Map<string, LineRow>();
+  constructor(rows: LineRow[]) {
+    this.rows = rows;
+    for (const r of rows) if (!this.byId.has(r.id)) this.byId.set(r.id, r);
+  }
+  /** 번호 없이 부른 ID면 변형(_01, _02…)을 모두 돌려준다 */
+  resolve(ref: string): LineRow[] {
+    const exact = this.byId.get(ref);
+    if (exact) return [exact];
+    const re = new RegExp(`^${ref}_\\d{2}$`);
+    return this.rows.filter((r) => re.test(r.id));
+  }
+}
+
+// ───────────────────────── A. 기획안 10장 자동 검사 ─────────────────────────
+
+function ruleA(p: Project, add: Add): void {
+  const { check } = p.config;
+  for (const { file, data: s } of p.scenes) {
+    const correct = s.answers.filter((a) => a.kind === 'correct').length;
+    const hidden = s.answers.filter((a) => a.kind === 'hidden').length;
+    if (correct < check.min_correct) {
+      add({
+        code: 'A1',
+        level: 'error',
+        where: s.id,
+        file,
+        message: `정답이 ${correct}개예요. 장면마다 정답이 ${check.min_correct}개 이상 있어야 해요.`,
+        fix: 'answers에 "kind": "correct"인 답을 더 넣어 주세요.',
+      });
+    }
+    if (hidden < check.min_hidden) {
+      add({
+        code: 'A1',
+        level: 'error',
+        where: s.id,
+        file,
+        message: `숨은 정답이 ${hidden}개예요. ${check.min_hidden}개 이상 있어야 해요.`,
+        fix: 'answers에 "kind": "hidden"인 답을 넣어 주세요.',
+      });
+    }
+    // A2: 한 장면 안 유형은 모두 달라야
+    const seen = new Map<string, string>();
+    for (const a of good(s)) {
+      const before = seen.get(a.type);
+      if (before) {
+        add({
+          code: 'A2',
+          level: 'error',
+          where: s.id,
+          file,
+          message: `정답 "${before}"와 "${a.id}"의 유형이 둘 다 "${a.type}"예요. 한 장면 안 정답은 유형이 모두 달라야 해요.`,
+          fix: '둘 중 하나를 다른 방법(다른 유형)으로 바꿔 주세요.',
+        });
+      } else {
+        seen.set(a.type, a.id);
+      }
+    }
+    // A4: 추가 요소
+    const chapter = p.chapters.find((c) => c.data.id === s.chapter)?.data;
+    const boards = Object.values(s.steps).filter((st) => st.board_puzzle).length;
+    const spell = chapter?.spell?.scene_no === s.scene_no ? 1 : 0;
+    const extras = boards + s.missions.length + spell;
+    if (extras > check.max_extras) {
+      add({
+        code: 'A4',
+        level: 'error',
+        where: s.id,
+        file,
+        message: `추가 요소가 ${extras}개예요 (보드게임 퍼즐 ${boards}, 학습 미션 ${s.missions.length}, 주문 ${spell}). 장면당 ${check.max_extras}개까지예요.`,
+        fix: '하나를 빼거나 다른 장면으로 옮겨 주세요.',
+      });
+    }
+    // A6: 시간 예산
+    if (s.time_budget_sec > check.max_scene_sec) {
+      add({
+        code: 'A6',
+        level: 'error',
+        where: s.id,
+        file,
+        message: `시간 예산이 ${s.time_budget_sec}초예요. ${check.max_scene_sec}초 이하여야 해요.`,
+      });
+    }
+    // A7: 장비가 필요한 조작은 대체 조작이 있어야
+    for (const use of interactionUses(s)) {
+      const info = INTERACTIONS[use.type];
+      if (info && info.needs !== 'none' && !info.fallback) {
+        add({
+          code: 'A7',
+          level: 'error',
+          where: s.id,
+          file,
+          message: `"${use.type}" 조작은 ${info.needs === 'mic' ? '마이크' : '기울기 센서'}가 필요한데 대체 조작이 등록돼 있지 않아요.`,
+          fix: 'src/interactions/catalog.ts에 fallback을 적어 주세요.',
+        });
+      }
+    }
+  }
+  // A7: 설명표 자체도 검사
+  for (const [type, info] of Object.entries(INTERACTIONS)) {
+    if (info.needs !== 'none' && !info.fallback) {
+      add({
+        code: 'A7',
+        level: 'error',
+        where: type,
+        file: 'src/interactions/catalog.ts',
+        message: `"${type}"는 장비가 필요한 조작인데 대체 조작이 없어요.`,
+      });
+    }
+  }
+
+  // A2 이웃 장면, A5 조작 겹침 — 챕터별로
+  const byChapter = new Map<string, SceneL[]>();
+  for (const s of p.scenes)
+    byChapter.set(s.data.chapter, [...(byChapter.get(s.data.chapter) ?? []), s]);
+  for (const [chapter, list] of byChapter) {
+    const byNo = new Map(list.map((s) => [s.data.scene_no, s]));
+    for (const s of list) {
+      const next = byNo.get(s.data.scene_no + 1);
+      if (!next) continue;
+      const mine = new Set(good(s.data).map((a) => a.type));
+      for (const a of good(next.data)) {
+        if (mine.has(a.type)) {
+          add({
+            code: 'A2',
+            level: 'error',
+            where: `${s.data.id} ↔ ${next.data.id}`,
+            file: next.file,
+            message: `이웃한 두 장면에 같은 유형 "${a.type}" 정답이 있어요.`,
+            fix: '한쪽 정답을 다른 유형으로 바꿔 주세요.',
+          });
+        }
+      }
+    }
+    // A5: 같은 조작은 연달아 X, 챕터당 최대 N번, 두 번째는 변형 (tool_use 같은 기본 조작은 예외)
+    const usage = new Map<string, { no: number; variant: string; file: string }[]>();
+    for (const s of list) {
+      const types = new Map<string, string>();
+      for (const use of interactionUses(s.data)) {
+        if (INTERACTIONS[use.type]?.basic) continue;
+        if (!types.has(use.type)) types.set(use.type, use.variant ?? 'basic');
+      }
+      for (const [type, variant] of types) {
+        usage.set(type, [
+          ...(usage.get(type) ?? []),
+          { no: s.data.scene_no, variant, file: s.file },
+        ]);
+      }
+    }
+    const limit = p.config.check.same_interaction_per_chapter;
+    for (const [type, uses] of usage) {
+      uses.sort((a, b) => a.no - b.no);
+      for (let i = 1; i < uses.length; i++) {
+        const prev = uses[i - 1];
+        const cur = uses[i];
+        if (prev && cur && cur.no === prev.no + 1) {
+          add({
+            code: 'A5',
+            level: 'error',
+            where: `${chapter} 장면 ${prev.no}·${cur.no}`,
+            file: cur.file,
+            message: `"${type}" 조작이 이어지는 두 장면에 연달아 나와요.`,
+            fix: '둘 중 한 장면의 조작을 바꿔 주세요 (형 결정 6).',
+          });
+        }
+      }
+      if (uses.length > limit) {
+        add({
+          code: 'A5',
+          level: 'error',
+          where: chapter,
+          message: `"${type}" 조작을 한 챕터에서 ${uses.length}번 써요. 최대 ${limit}번이에요.`,
+        });
+      }
+      const variants = uses.map((u) => u.variant);
+      if (new Set(variants).size < variants.length) {
+        add({
+          code: 'A5',
+          level: 'error',
+          where: chapter,
+          message: `"${type}" 조작을 두 번 쓰는데 변형(variant)이 같아요 (${variants.join(', ')}). 두 번째는 다른 변형이어야 해요.`,
+        });
+      }
+    }
+  }
+
+  // A3: method_key 전체 유일
+  const keys = new Map<string, string>();
+  for (const { file, data: s } of p.scenes) {
+    for (const a of s.answers) {
+      if (a.kind === 'silly' || a.shared_reason) continue;
+      const first = keys.get(a.method_key);
+      if (first) {
+        add({
+          code: 'A3',
+          level: 'error',
+          where: `${s.id}/${a.id}`,
+          file,
+          message: `method_key "${a.method_key}"가 ${first}에도 있어요. 구체적인 방법은 게임 전체에서 한 번만 써요.`,
+          fix: '다른 방법으로 바꾸거나, 원작 재현처럼 일부러 겹치는 거면 shared_reason에 이유를 적어 주세요.',
+        });
+      } else {
+        keys.set(a.method_key, `${s.id}/${a.id}`);
+      }
+    }
+  }
+}
+
+// ───────────────────────── C. 자산과 라이선스 장부 ─────────────────────────
+
+function ruleC(p: Project, add: Add): void {
+  const files = p.assets.filter((a) => a.path !== 'LICENSES.csv');
+  const lic = p.licenses;
+  if (!lic) {
+    if (files.length > 0) {
+      add({
+        code: 'C1',
+        level: 'error',
+        where: 'assets/LICENSES.csv',
+        message: '라이선스 장부가 없어요. assets/ 안 모든 파일은 장부에 한 줄씩 있어야 해요.',
+      });
+    }
+  } else {
+    const headerOk =
+      lic.header.length === LICENSE_COLUMNS.length &&
+      LICENSE_COLUMNS.every((c, i) => lic.header[i]?.trim() === c);
+    if (!headerOk) {
+      add({
+        code: 'C3',
+        level: 'error',
+        where: 'assets/LICENSES.csv',
+        file: 'assets/LICENSES.csv',
+        message: `장부 첫 줄(칸 이름)이 assets-plan 8절과 달라요. 이 순서여야 해요: ${LICENSE_COLUMNS.join(', ')}`,
+      });
+    }
+    const listed = new Map<string, number>();
+    for (const r of lic.rows) {
+      const name = r.values.파일 ?? '';
+      if (listed.has(name)) {
+        add({
+          code: 'C3',
+          level: 'error',
+          where: name,
+          file: `assets/LICENSES.csv ${r.line}번째 줄`,
+          message: '같은 파일이 장부에 두 번 있어요.',
+        });
+      }
+      listed.set(name, r.line);
+      if (headerOk) {
+        const empty = LICENSE_REQUIRED.filter((c) => !(r.values[c] ?? '').trim());
+        if (empty.length > 0) {
+          add({
+            code: 'C3',
+            level: 'error',
+            where: name || `${r.line}번째 줄`,
+            file: `assets/LICENSES.csv ${r.line}번째 줄`,
+            message: `장부의 ${empty.join(', ')} 칸이 비어 있어요.`,
+          });
+        }
+      }
+    }
+    const fileNames = new Set(files.map((a) => a.file));
+    for (const a of files) {
+      if (!listed.has(a.file)) {
+        add({
+          code: 'C1',
+          level: 'error',
+          where: `assets/${a.path}`,
+          file: 'assets/LICENSES.csv',
+          message: '라이선스 장부에 없어요.',
+          fix: '이 파일의 줄(출처·만든 이·라이선스·확인일)을 추가해 주세요.',
+        });
+      }
+    }
+    for (const [name, line] of listed) {
+      if (name && !fileNames.has(name)) {
+        add({
+          code: 'C2',
+          level: 'warn',
+          where: name,
+          file: `assets/LICENSES.csv ${line}번째 줄`,
+          message: '장부에 있는데 파일이 없어요.',
+        });
+      }
+    }
+  }
+  const byId = new Map<string, string[]>();
+  for (const a of files) {
+    for (const problem of nameProblems(a)) {
+      add({ code: 'C4', level: 'error', where: `assets/${a.path}`, message: problem });
+    }
+    for (const problem of specProblems(a)) {
+      add({ code: 'C5', level: 'error', where: `assets/${a.path}`, message: problem });
+    }
+    byId.set(a.id, [...(byId.get(a.id) ?? []), a.path]);
+  }
+  for (const [id, paths] of byId) {
+    if (paths.length > 1) {
+      add({
+        code: 'C6',
+        level: 'error',
+        where: id,
+        message: `자산 ID(파일 이름)가 겹쳐요: ${paths.map((x) => `assets/${x}`).join(', ')}`,
+      });
+    }
+  }
+  // 장면 하나 용량 경고 (7절)
+  const sizeOf = new Map(files.map((a) => [a.id, a.bytes]));
+  for (const { file, data: s } of p.scenes) {
+    const ids = new Set(sceneAssetRefs(s).map((r) => r.id));
+    let bytes = 0;
+    for (const id of ids) bytes += sizeOf.get(id) ?? 0;
+    const mb = bytes / 1024 / 1024;
+    if (mb > p.config.check.scene_budget_mb) {
+      add({
+        code: 'C5',
+        level: 'warn',
+        where: s.id,
+        file,
+        message: `장면 자산이 ${mb.toFixed(1)}MB예요 (예산 ${p.config.check.scene_budget_mb}MB).`,
+      });
+    }
+  }
+}
+
+// ───────────────────────── D. 연결·형식 ─────────────────────────
+
+function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
+  const refs: { id: string; what: string }[] = [{ id: s.background, what: '배경' }];
+  for (const o of s.objects) if ('img' in o) refs.push({ id: o.img, what: `물체 ${o.id}` });
+  for (const t of s.tools) refs.push({ id: t.icon, what: `도구 ${t.id} 아이콘` });
+  for (const m of s.missions) refs.push({ id: m.item, what: `미션 ${m.id} 물건` });
+  for (const { animId, cue } of allCues(s)) {
+    if (cue.do === 'swap') refs.push({ id: cue.img, what: `연출 ${animId}` });
+    if (cue.do === 'sfx') refs.push({ id: cue.id, what: `연출 ${animId} 효과음` });
+    if (cue.do === 'particles')
+      refs.push({ id: particleAssetId(cue.kind), what: `연출 ${animId} 파티클` });
+  }
+  return refs;
+}
+
+function sceneLineRefs(s: Scene): { id: string; what: string }[] {
+  const refs: { id: string; what: string }[] = [];
+  for (const [key, id] of Object.entries(s.lines)) refs.push({ id, what: `lines.${key}` });
+  const hintSets = [
+    s.hints,
+    ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
+  ];
+  for (const h of hintSets) {
+    refs.push({ id: h[1].line, what: '힌트 2단계' });
+    if (h[2].line) refs.push({ id: h[2].line, what: '힌트 3단계' });
+  }
+  for (const m of s.missions) {
+    refs.push({ id: m.line, what: `미션 ${m.id}` });
+    refs.push({ id: m.right, what: `미션 ${m.id} 정답` });
+    refs.push({ id: m.again, what: `미션 ${m.id} 다시` });
+  }
+  for (const { animId, cue } of allCues(s)) {
+    if (cue.do === 'line') refs.push({ id: cue.id, what: `연출 ${animId}` });
+  }
+  return refs;
+}
+
+function ruleD(p: Project, add: Add, lines: LineIndex): void {
+  const assetIds = new Set(p.assets.map((a) => a.id));
+  const missingAsset = (id: string, what: string, where: string, file?: string) => {
+    if (assetIds.has(id)) return;
+    add({
+      code: 'D1',
+      level: 'error',
+      where,
+      file,
+      message: `${what}의 자산 "${id}" 파일이 assets/에 없어요.`,
+      fix: '그림이면 npm run make-placeholders 로 임시 그림을 만들거나 파일을 넣어 주세요.',
+    });
+  };
+  const missingLine = (id: string, what: string, where: string, file?: string) => {
+    if (lines.resolve(id).length > 0) return;
+    add({
+      code: 'D2',
+      level: 'error',
+      where,
+      file,
+      message: `${what}의 대사 "${id}"가 대사표에 없어요.`,
+      fix: 'content/lines/ 의 CSV에 그 대사 ID 줄을 넣어 주세요.',
+    });
+  };
+
+  // 엔진 공용
+  for (const id of REQUIRED_ASSETS) missingAsset(id, '엔진 공용 그림', id);
+  for (const id of Object.values(COMMON_LINES))
+    missingLine(id, '엔진 공용 대사', id, 'content/lines/common.csv');
+  if (!p.fallbacks) {
+    add({
+      code: 'D3',
+      level: 'error',
+      where: 'content/common/fallbacks.json',
+      message: '공통 반응 파일이 없어요.',
+    });
+  } else {
+    const fb = p.fallbacks.data;
+    for (const [kind, anim] of Object.entries(fb.by_kind)) {
+      if (!fb.anims[anim])
+        add({
+          code: 'D3',
+          level: 'error',
+          where: `fallbacks.by_kind.${kind}`,
+          file: p.fallbacks.file,
+          message: `연출 "${anim}"이 없어요.`,
+        });
+    }
+    for (const key of ['bare_hand', 'pickup'] as const) {
+      if (!fb.anims[fb[key]])
+        add({
+          code: 'D3',
+          level: 'error',
+          where: `fallbacks.${key}`,
+          file: p.fallbacks.file,
+          message: `연출 "${fb[key]}"이 없어요.`,
+        });
+    }
+    for (const [animId, cues] of Object.entries(fb.anims)) {
+      for (const cue of cues) {
+        if (cue.do === 'line') missingLine(cue.id, `공통 반응 ${animId}`, animId, p.fallbacks.file);
+        if (cue.do === 'sfx') missingAsset(cue.id, `공통 반응 ${animId}`, animId, p.fallbacks.file);
+        if (cue.do === 'particles')
+          missingAsset(particleAssetId(cue.kind), `공통 반응 ${animId}`, animId, p.fallbacks.file);
+        const ref =
+          'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
+        if (ref !== undefined && ref !== '$target') {
+          add({
+            code: 'D3',
+            level: 'error',
+            where: animId,
+            file: p.fallbacks.file,
+            message: `공통 반응은 장면 물체 대신 "$target"만 가리킬 수 있어요 (지금 "${ref}").`,
+          });
+        }
+      }
+    }
+  }
+
+  for (const { file, data: s } of p.scenes) {
+    for (const r of sceneAssetRefs(s)) missingAsset(r.id, r.what, s.id, file);
+    for (const r of sceneLineRefs(s)) missingLine(r.id, r.what, s.id, file);
+
+    // D3 장면 안 연결
+    const tools = new Map(s.tools.map((t) => [t.id, t]));
+    const objects = new Map(s.objects.map((o) => [o.id, o]));
+    const anims = new Set(Object.keys(s.anims));
+    const err = (message: string) =>
+      add({ code: 'D3', level: 'error', where: s.id, file, message });
+    const dup = (kind: string, ids: string[]) => {
+      const seen = new Set<string>();
+      for (const id of ids) {
+        if (seen.has(id)) err(`${kind} ID "${id}"가 두 번 있어요.`);
+        seen.add(id);
+      }
+    };
+    dup(
+      '도구',
+      s.tools.map((t) => t.id),
+    );
+    dup(
+      '물체',
+      s.objects.map((o) => o.id),
+    );
+    dup(
+      '답',
+      s.answers.map((a) => a.id),
+    );
+    dup(
+      '미션',
+      s.missions.map((m) => m.id),
+    );
+    const needAnim = (id: string | undefined, what: string) => {
+      if (id && !anims.has(id)) err(`${what}의 연출 "${id}"가 anims에 없어요.`);
+    };
+    const needTool = (id: string, what: string) => {
+      if (!tools.has(id)) err(`${what}의 도구 "${id}"가 tools에 없어요.`);
+    };
+    const needObj = (id: string, what: string, roles?: SceneObject['role'][]) => {
+      const o = objects.get(id);
+      if (!o) err(`${what}의 물체 "${id}"가 objects에 없어요.`);
+      else if (roles && !roles.includes(o.role))
+        err(`${what}의 "${id}"는 ${roles.join('/')} 역할이어야 해요 (지금 ${o.role}).`);
+    };
+    for (const t of s.tools)
+      if (t.found_at) needObj(t.found_at, `도구 ${t.id}의 숨김 자리`, ['hide_spot']);
+    for (const c of s.combos) {
+      needTool(c.a, '조합');
+      needTool(c.b, '조합');
+      needTool(c.result, '조합 결과');
+      needAnim(c.anim, '조합');
+      if (!tools.get(c.result)?.made)
+        err(`조합 결과 "${c.result}"는 도구 목록에 "made": true 로 있어야 해요.`);
+    }
+    for (const t of s.tools) {
+      if (t.made && !s.combos.some((c) => c.result === t.id))
+        err(`"${t.id}"는 made인데 만드는 조합이 없어요.`);
+    }
+    for (const a of s.answers) {
+      if (a.tool && a.tool !== 'hand') needTool(a.tool, `답 ${a.id}`);
+      if (a.target) needObj(a.target, `답 ${a.id}`, ['target']);
+      if (a.via) needObj(a.via.slice(5), `답 ${a.id}`, ['draw_target']);
+      needAnim(a.anim, `답 ${a.id}`);
+    }
+    for (const o of s.objects) {
+      if (o.role === 'target') needAnim(o.bare_hand, `물체 ${o.id}의 맨손 반응`);
+      if (o.role === 'prank' || o.role === 'deco') needAnim(o.anim, `물체 ${o.id}`);
+    }
+    const hintSets = [
+      s.hints,
+      ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
+    ];
+    for (const h of hintSets) {
+      needObj(h[0].look, '힌트 1단계');
+      needObj(h[1].point, '힌트 2단계');
+      needTool(h[2].glow, '힌트 3단계');
+    }
+    for (const [stepId, st] of Object.entries(s.steps)) needAnim(st.done_anim, `단계 ${stepId}`);
+    if (s.fallback)
+      for (const [kind, anim] of Object.entries(s.fallback)) needAnim(anim, `공통 반응 ${kind}`);
+    for (const item of s.flow) {
+      const [kind, name] = item.split(':');
+      if (kind === 'line' && name && !s.lines[name])
+        err(`flow "${item}": lines에 "${name}"이 없어요.`);
+      if (kind === 'play' && name && !s.steps[name])
+        err(`flow "${item}": steps에 "${name}"이 없어요.`);
+      if (kind === 'mission' && name && !s.missions.some((m) => m.id === name))
+        err(`flow "${item}": missions에 "${name}"이 없어요.`);
+    }
+    for (const stepId of Object.keys(s.steps)) {
+      if (!s.flow.includes(`play:${stepId}`)) err(`단계 "${stepId}"가 flow에 없어요.`);
+    }
+    for (const m of s.missions) {
+      if (!s.flow.includes(`mission:${m.id}`)) err(`미션 "${m.id}"가 flow에 없어요.`);
+    }
+    if (!s.flow.includes('revive')) err('flow에 "revive"(색 복원)가 없어요.');
+    for (const { animId, cue } of allCues(s)) {
+      if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
+      const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
+      if (ref && ref !== '$target') needObj(ref, `연출 ${animId}`);
+    }
+    if (p.chapters.every((c) => c.data.id !== s.chapter)) {
+      err(`챕터 "${s.chapter}"의 chapter.json이 없어요.`);
+    }
+
+    // D5·D6 조작 방식 이름과 내용 칸
+    for (const use of interactionUses(s)) {
+      const info = INTERACTIONS[use.type];
+      if (!info) {
+        add({
+          code: 'D5',
+          level: 'error',
+          where: s.id,
+          file,
+          message: `"${use.type}"라는 조작 방식은 없어요.`,
+        });
+        continue;
+      }
+      if (!info.ready) {
+        add({
+          code: 'D5',
+          level: 'error',
+          where: s.id,
+          file,
+          message: `"${use.type}"(${info.title}) 조작은 아직 엔진에 없어요.`,
+          fix: '설계안을 먼저 고치고 플러그인을 추가해야 해요 (14절).',
+        });
+        continue;
+      }
+      const variant = use.variant ?? 'basic';
+      if (!info.variants.includes(variant)) {
+        add({
+          code: 'D5',
+          level: 'error',
+          where: s.id,
+          file,
+          message: `"${use.type}"의 변형 "${variant}"은 없어요. 쓸 수 있는 변형: ${info.variants.join(', ')}`,
+        });
+      }
+      const { type: _t, variant: _v, ...params } = use;
+      const r = info.params.safeParse(params);
+      if (!r.success) {
+        for (const issue of r.error.issues) {
+          const numeric =
+            issue.code === 'unrecognized_keys' &&
+            issue.keys.some((k) => typeof (params as Record<string, unknown>)[k] === 'number');
+          add({
+            code: numeric ? 'D6' : 'D5',
+            level: 'error',
+            where: s.id,
+            file,
+            message: numeric
+              ? `"${use.type}"에 판정 숫자 칸(${issue.code === 'unrecognized_keys' ? issue.keys.join(', ') : ''})이 있어요. 시간·허용 범위·크기 숫자는 config/game.json5에만 둬요.`
+              : `"${use.type}" 내용 칸이 맞지 않아요: ${issue.path.join('.')} ${issue.message}`,
+          });
+        }
+      }
+    }
+  }
+
+  // D4 대사표 형식
+  const seenIds = new Map<string, string>();
+  const speeds = Object.keys(p.config.voice.speed);
+  for (const t of p.lineTables) {
+    const headerOk =
+      t.header.length === LINE_COLUMNS.length &&
+      LINE_COLUMNS.every((c, i) => t.header[i]?.trim() === c);
+    if (!headerOk) {
+      add({
+        code: 'D4',
+        level: 'error',
+        where: t.file,
+        file: t.file,
+        message: `대사표 첫 줄(칸 이름)이 assets-plan 5-2절과 달라요. 이 8칸이어야 해요: ${LINE_COLUMNS.join(', ')}`,
+      });
+    }
+    for (const b of t.badRows) {
+      add({
+        code: 'D4',
+        level: 'error',
+        where: `${t.file} ${b.line}번째 줄`,
+        file: t.file,
+        message: `칸이 ${b.cellCount}개예요. 8칸이어야 해요 (쉼표가 든 대사는 큰따옴표로 감싸요).`,
+      });
+    }
+    const fileScope = t.file.match(/([^/]+)\.csv$/)?.[1] ?? '';
+    for (const r of t.rows) {
+      const at = `${t.file} ${r.line}번째 줄`;
+      const e = (message: string) =>
+        add({ code: 'D4', level: 'error', where: r.id || at, file: at, message });
+      if (!/^vo_(common|ch\d{2})_[a-z0-9_]+$/.test(r.id))
+        e('대사 ID는 vo_common_… 또는 vo_chNN_… 모양이에요.');
+      const scope = r.id.split('_')[1] ?? '';
+      if (fileScope && scope !== fileScope) e(`이 대사 ID는 ${scope}.csv에 있어야 해요.`);
+      const before = seenIds.get(r.id);
+      if (before) e(`대사 ID가 ${before}에도 있어요.`);
+      seenIds.set(r.id, at);
+      if (!(LINE_SITUATIONS as readonly string[]).includes(r.situation)) {
+        e(`상황 "${r.situation}"은 쓸 수 없어요. 쓸 수 있는 값: ${LINE_SITUATIONS.join(', ')}`);
+      }
+      if (!speeds.includes(r.speed))
+        e(`속도 "${r.speed}"은 쓸 수 없어요. 쓸 수 있는 값: ${speeds.join(', ')}`);
+      if (!r.text) e('대사 칸이 비어 있어요.');
+      if (!r.subtitle) e('자막 칸이 비어 있어요.');
+      const m = r.id.match(/^vo_ch(\d{2})_s(\d)_/);
+      const expectScene = m
+        ? `${Number(m[1])}-${m[2]}`
+        : r.id.startsWith('vo_common_')
+          ? '공용'
+          : null;
+      if (expectScene && r.scene !== expectScene)
+        e(`장면 칸은 "${expectScene}"이어야 해요 (지금 "${r.scene}").`);
+    }
+  }
+}
+
+// ───────────────────────── E. 대사·자막 원칙 ─────────────────────────
+
+function ruleE(p: Project, add: Add, lines: LineIndex): void {
+  const { subtitle, check } = p.config;
+  // E1: 문제·둘러보기·시범·힌트 대사에 정답 도구 이름 금지
+  const allToolNames = new Map<string, Set<string>>(); // 장면 접두 → 이름들
+  for (const { data: s } of p.scenes) {
+    const ids = answerToolIds(s);
+    const names = new Set(s.tools.filter((t) => ids.has(t.id)).map((t) => t.name));
+    allToolNames.set(`vo_${s.chapter}_s${s.scene_no}_`, names);
+  }
+  const everyName = new Set([...allToolNames.values()].flatMap((n) => [...n]));
+  const sceneLineIds = new Map<string, Set<string>>();
+  for (const { data: s } of p.scenes) {
+    const prefix = `vo_${s.chapter}_s${s.scene_no}_`;
+    const set = new Set<string>();
+    for (const key of ['intro', 'problem', 'look', 'demo']) {
+      const ref = s.lines[key];
+      if (ref) for (const r of lines.resolve(ref)) set.add(r.id);
+    }
+    for (const h of [
+      s.hints,
+      ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
+    ]) {
+      for (const r of lines.resolve(h[1].line)) set.add(r.id);
+      if (h[2].line) for (const r of lines.resolve(h[2].line)) set.add(r.id);
+    }
+    sceneLineIds.set(prefix, set);
+  }
+  for (const r of lines.rows) {
+    const at = `${r.file} ${r.line}번째 줄`;
+    let names: Set<string> | undefined;
+    if (r.id.startsWith('vo_common_')) {
+      if (NO_TOOL_NAME_SITUATIONS.has(r.situation)) names = everyName;
+    } else {
+      for (const [prefix, n] of allToolNames) {
+        if (!r.id.startsWith(prefix)) continue;
+        if (NO_TOOL_NAME_SITUATIONS.has(r.situation) || sceneLineIds.get(prefix)?.has(r.id))
+          names = n;
+      }
+    }
+    for (const name of names ?? []) {
+      if (r.text.includes(name) || r.subtitle.includes(name)) {
+        add({
+          code: 'E1',
+          level: 'error',
+          where: r.id,
+          file: at,
+          message: `${r.situation} 대사에 정답 도구 이름 "${name}"이 들어 있어요.`,
+          fix: '도구 이름을 빼고 생각할 거리만 남겨 주세요. (예: "저 땅속에 누가 살까?")',
+        });
+      }
+    }
+  }
+
+  const rowIds = new Set(lines.rows.map((r) => r.id));
+  for (const r of lines.rows) {
+    const at = `${r.file} ${r.line}번째 줄`;
+    // E2 자막 길이
+    const subLen = visibleLength(r.subtitle);
+    if (subLen > subtitle.max_chars) {
+      add({
+        code: 'E2',
+        level: 'error',
+        where: r.id,
+        file: at,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.max_chars}자를 넘으면 안 돼요.`,
+      });
+    } else if (subLen > subtitle.warn_chars) {
+      add({
+        code: 'E2',
+        level: 'warn',
+        where: r.id,
+        file: at,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.warn_chars}자 안팎이 좋아요.`,
+      });
+    }
+    // E3 대사 길이
+    const textLen = visibleLength(r.text);
+    if (textLen > p.config.lines.warn_chars) {
+      add({
+        code: 'E3',
+        level: 'warn',
+        where: r.id,
+        file: at,
+        message: `대사가 ${textLen}자예요. ${p.config.lines.warn_chars}자 안팎이 좋아요 (5초 안에 끝나게).`,
+      });
+    }
+    // E4 금지 낱말
+    for (const word of check.banned_words) {
+      if (r.text.includes(word) || r.subtitle.includes(word)) {
+        add({
+          code: 'E4',
+          level: 'error',
+          where: r.id,
+          file: at,
+          message: `금지 낱말 "${word}"이 들어 있어요. "틀렸어" 같은 말은 쓰지 않아요.`,
+        });
+      }
+    }
+    // E5 이름 자리
+    const hasSlot = r.text.includes(NAME_SLOT) || r.subtitle.includes(NAME_SLOT);
+    if (hasSlot && r.situation !== '이름') {
+      add({
+        code: 'E5',
+        level: 'error',
+        where: r.id,
+        file: at,
+        message: `${NAME_SLOT}가 든 대사는 상황이 "이름"이어야 해요.`,
+      });
+    }
+    if (r.situation === '이름') {
+      if (!hasSlot)
+        add({
+          code: 'E5',
+          level: 'error',
+          where: r.id,
+          file: at,
+          message: `상황이 "이름"이면 대사에 ${NAME_SLOT} 자리가 있어야 해요.`,
+        });
+      const base = r.id.replace(/_name(_\d{2})?$/, '');
+      if (base === r.id) {
+        add({
+          code: 'E5',
+          level: 'error',
+          where: r.id,
+          file: at,
+          message: '이름 대사 ID는 _name 으로 끝나요 (예: vo_ch01_s2_praise_name).',
+        });
+      } else if (lines.resolve(base).length === 0 && !rowIds.has(base)) {
+        add({
+          code: 'E5',
+          level: 'error',
+          where: r.id,
+          file: at,
+          message: `이름 없이 쓸 대체 대사 "${base}"가 없어요. 이름을 모를 때 쓸 대사가 꼭 있어야 해요.`,
+        });
+      }
+      for (const a of p.assets) {
+        if (
+          a.path.startsWith('audio/') &&
+          (a.id === r.id || a.id.startsWith(`${r.id.replace(/_\d{2}$/, '')}`))
+        ) {
+          add({
+            code: 'E5',
+            level: 'error',
+            where: `assets/${a.path}`,
+            message:
+              '이름이 든 대사의 음성 파일은 저장소에 넣으면 안 돼요 (공개 저장소). 태블릿에만 넣어요.',
+          });
+        }
+      }
+    }
+    // E6 물음표
+    if (QUESTION_SITUATIONS.has(r.situation) && !/[?？][\s"”…]*$/.test(r.text)) {
+      add({
+        code: 'E6',
+        level: 'warn',
+        where: r.id,
+        file: at,
+        message: `${r.situation} 대사는 질문(?)으로 끝나면 좋아요 (기획안 3장).`,
+      });
+    }
+  }
+}
+
+// ───────────────────────── F. 장면 구성 ─────────────────────────
+
+function ruleF(p: Project, add: Add): void {
+  const { check, mission } = p.config;
+  for (const { file, data: s } of p.scenes) {
+    const e = (code: string, message: string, level: 'error' | 'warn' = 'error') =>
+      add({ code, level, where: s.id, file, message });
+    const silly = s.answers.filter((a) => a.kind === 'silly').length;
+    if (silly < check.min_silly)
+      e('F1', `엉뚱한 답이 ${silly}개예요. ${check.min_silly}개 이상 있어야 해요.`);
+    const pranks = s.objects.filter((o) => o.role === 'prank').length;
+    if (pranks < check.prank_min || pranks > check.prank_max) {
+      e('F2', `장난 포인트가 ${pranks}개예요. ${check.prank_min}~${check.prank_max}개여야 해요.`);
+    }
+    const bag = bagTools(s);
+    if (bag.length < check.tools_min || bag.length > check.tools_max) {
+      e(
+        'F3',
+        `가방 도구가 ${bag.length}개예요. ${check.tools_min}~${check.tools_max}개가 좋아요.`,
+        'warn',
+      );
+    }
+    const used = answerToolIds(s);
+    const unused = bag.filter((t) => !used.has(t.id)).length;
+    if (unused < check.unused_tools_min || unused > check.unused_tools_max) {
+      e(
+        'F3',
+        `정답에 안 쓰는 도구가 ${unused}개예요. ${check.unused_tools_min}~${check.unused_tools_max}개가 좋아요 (엉뚱한 답 재료).`,
+        'warn',
+      );
+    }
+    // F4 숨은 정답 도구만 장면에서 찾음 (형 결정 4)
+    const hiddenTools = answerToolIds(s, ['hidden']);
+    const correctTools = answerToolIds(s, ['correct']);
+    const found = s.tools.filter((t) => t.found_at);
+    if (found.length !== 1) {
+      e(
+        'F4',
+        `장면에서 찾는 도구(found_at)가 ${found.length}개예요. 숨은 정답 도구 1개만 찾게 해요 (형 결정 4).`,
+      );
+    }
+    for (const t of found) {
+      if (!hiddenTools.has(t.id) || correctTools.has(t.id)) {
+        e('F4', `"${t.id}"는 장면에서 찾는 도구인데 숨은 정답에만 쓰이는 도구가 아니에요.`);
+      }
+    }
+    for (const id of hiddenTools) {
+      const t = s.tools.find((x) => x.id === id);
+      if (t && !t.found_at && !t.made && !correctTools.has(id)) {
+        e('F4', `숨은 정답 도구 "${id}"에 found_at(숨김 자리)이 없어요.`);
+      }
+    }
+    // F5 힌트 3단계 반짝 도구는 처음부터 가방에 있는 정답 도구
+    const startBag = new Set(bag.filter((t) => !t.found_at).map((t) => t.id));
+    const directCorrect = new Set(
+      s.answers
+        .filter((a) => a.kind === 'correct' && a.tool && a.tool !== 'hand')
+        .map((a) => a.tool as string),
+    );
+    const solveSteps = Object.entries(s.steps).filter(([, st]) => st.until === 'answer');
+    for (const h of [s.hints, ...solveSteps.flatMap(([, st]) => (st.hints ? [st.hints] : []))]) {
+      const glow = h[2].glow;
+      if (!directCorrect.has(glow) || !startBag.has(glow)) {
+        e('F5', `힌트 3단계에서 반짝일 "${glow}"는 처음부터 가방에 있는 정답 도구여야 해요.`);
+      }
+    }
+    // F6 미션 답은 숫자 돌 범위 안
+    for (const m of s.missions) {
+      const answer = m.kind === 'add' ? m.a + m.b : m.a - m.b;
+      if (answer < mission.stone_min || answer > mission.stone_max) {
+        e(
+          'F6',
+          `미션 "${m.id}"의 답 ${answer}이 숫자 돌 ${mission.stone_min}~${mission.stone_max} 밖이에요.`,
+        );
+      }
+    }
+    // F7 맨손 반응
+    const handTargets = new Set(s.answers.filter((a) => a.tool === 'hand').map((a) => a.target));
+    for (const o of s.objects) {
+      if (o.role === 'target' && !o.bare_hand && !handTargets.has(o.id)) {
+        e('F7', `대상 "${o.id}"에 맨손 반응(bare_hand)이 없어요. 엔진 기본 반응이 나와요.`, 'warn');
+      }
+    }
+  }
+}
+
+// ───────────────────────── G. 움직임·안전 ─────────────────────────
+
+function motionProblems(spec: Record<string, unknown>, preset: string): string[] {
+  const info = PRESETS[preset];
+  if (!info)
+    return [`"${preset}"라는 움직임 프리셋은 없어요. 쓸 수 있는 것: ${readyPresets().join(', ')}`];
+  if (!info.ready) return [`"${preset}"(${info.title}) 프리셋은 아직 엔진에 없어요.`];
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(spec)) {
+    if (k === 'preset' || k === 'do' || k === 'obj') continue;
+    const range = info.params[k];
+    if (!range) {
+      out.push(
+        `"${preset}" 프리셋에 "${k}" 조절값은 없어요. 쓸 수 있는 것: ${Object.keys(info.params).join(', ')}`,
+      );
+    } else if (typeof v !== 'number' || v < range[0] || v > range[1]) {
+      out.push(`"${preset}"의 ${k}=${String(v)}이 허용 범위 ${range[0]}~${range[1]} 밖이에요.`);
+    }
+  }
+  return out;
+}
+
+function readyPresets(): string[] {
+  return Object.entries(PRESETS)
+    .filter(([, i]) => i.ready)
+    .map(([n]) => n);
+}
+
+function ruleG(p: Project, add: Add, lines: LineIndex): void {
+  const { config } = p;
+  // 설정값 자체: 준비된 프리셋마다 기본값이 있고 범위 안
+  for (const name of readyPresets()) {
+    const defaults = config.presets[name];
+    const info = PRESETS[name];
+    if (!defaults || !info) {
+      add({
+        code: 'G1',
+        level: 'error',
+        where: `presets.${name}`,
+        file: 'config/game.json5',
+        message: `"${name}" 프리셋 기본값이 config에 없어요.`,
+      });
+      continue;
+    }
+    for (const k of Object.keys(info.params)) {
+      if (defaults[k] === undefined)
+        add({
+          code: 'G1',
+          level: 'error',
+          where: `presets.${name}.${k}`,
+          file: 'config/game.json5',
+          message: '기본값이 없어요.',
+        });
+    }
+    for (const problem of motionProblems(defaults, name))
+      add({
+        code: 'G1',
+        level: 'error',
+        where: `presets.${name}`,
+        file: 'config/game.json5',
+        message: problem,
+      });
+  }
+  // G2 번쩍임
+  if (config.hint.glow_per_sec > config.safety.max_flash_per_sec) {
+    add({
+      code: 'G2',
+      level: 'error',
+      where: 'hint.glow_per_sec',
+      file: 'config/game.json5',
+      message: `힌트 반짝임이 초당 ${config.hint.glow_per_sec}번이에요. ${config.safety.max_flash_per_sec}번을 넘으면 안 돼요.`,
+    });
+  }
+  const checkFlash = (
+    spec: Record<string, unknown>,
+    preset: string,
+    where: string,
+    file?: string,
+  ) => {
+    const info = PRESETS[preset];
+    const period =
+      typeof spec.period_sec === 'number' ? spec.period_sec : config.presets[preset]?.period_sec;
+    if (info?.flashes && period && 1 / period > config.safety.max_flash_per_sec) {
+      add({
+        code: 'G2',
+        level: 'error',
+        where,
+        file,
+        message: `"${preset}"가 초당 ${(1 / period).toFixed(1)}번 번쩍여요. ${config.safety.max_flash_per_sec}번을 넘으면 안 돼요.`,
+      });
+    }
+  };
+
+  for (const { file, data: s } of p.scenes) {
+    // G1 프리셋 이름·조절값
+    const specs: { spec: Record<string, unknown>; preset: string; where: string }[] = [];
+    for (const o of s.objects) {
+      if ('alive' in o && o.alive)
+        specs.push({ spec: o.alive, preset: o.alive.preset, where: `물체 ${o.id}` });
+    }
+    for (const { animId, cue } of allCues(s)) {
+      if (cue.do === 'motion')
+        specs.push({ spec: cue, preset: cue.preset, where: `연출 ${animId}` });
+      if (cue.do === 'show' && cue.preset)
+        specs.push({ spec: {}, preset: cue.preset, where: `연출 ${animId}` });
+      if (cue.do === 'particles' && !(PARTICLE_KINDS as readonly string[]).includes(cue.kind)) {
+        add({
+          code: 'G1',
+          level: 'error',
+          where: s.id,
+          file,
+          message: `파티클 "${cue.kind}"은 없어요.`,
+        });
+      }
+    }
+    for (const { spec, preset, where } of specs) {
+      for (const problem of motionProblems(spec, preset))
+        add({ code: 'G1', level: 'error', where: `${s.id} ${where}`, file, message: problem });
+      checkFlash(spec, preset, `${s.id} ${where}`, file);
+    }
+
+    // G3 정답 대상만 유난히 움직이지 않게
+    const answerTargets = new Set(s.answers.filter((a) => a.kind !== 'silly').map((a) => a.target));
+    const strength = (spec: { preset: string } & Record<string, unknown>): number => {
+      const info = PRESETS[spec.preset];
+      const key = info?.strength;
+      if (!key) return 0;
+      const def = config.presets[spec.preset]?.[key] ?? 1;
+      const v = typeof spec[key] === 'number' ? (spec[key] as number) : def;
+      return key === 'overshoot' ? (v - 1) / Math.max(def - 1, 0.01) : v / (def || 1);
+    };
+    let maxOther = 0;
+    for (const o of s.objects) {
+      if (!answerTargets.has(o.id) && 'alive' in o && o.alive)
+        maxOther = Math.max(maxOther, strength(o.alive));
+    }
+    for (const o of s.objects) {
+      if (answerTargets.has(o.id) && 'alive' in o && o.alive && strength(o.alive) > maxOther) {
+        add({
+          code: 'G3',
+          level: 'warn',
+          where: `${s.id} 물체 ${o.id}`,
+          file,
+          message: '정답 대상이 다른 물체보다 크게 움직여요. 정답만 튀면 힌트가 돼 버려요.',
+        });
+      }
+    }
+
+    // G4 연출 길이 어림
+    const objects = new Map(s.objects.map((o) => [o.id, o]));
+    const center = (id: string) => {
+      const o = objects.get(id);
+      if (!o) return null;
+      if (o.role === 'draw_target') return { x: (o.a.x + o.b.x) / 2, y: (o.a.y + o.b.y) / 2 };
+      return { x: o.x, y: o.y };
+    };
+    // 큐는 차례로 실행된다. 단 "line"(대사)은 말을 시작하고 바로 다음 큐로 넘어간다(말하면서 움직임).
+    // 연출은 마지막 큐와 마지막 대사가 모두 끝나야 끝난다 (설계안 6-2절).
+    const estimate = (cues: Cue[]): number => {
+      let t = 0;
+      let speechEnd = 0;
+      let hero = s.actors.hero;
+      for (const cue of cues) {
+        if (cue.do === 'motion' || (cue.do === 'show' && cue.preset)) {
+          const preset = cue.preset ?? '';
+          const spec = cue.do === 'motion' ? (cue as Record<string, unknown>) : {};
+          const d = config.presets[preset] ?? {};
+          t +=
+            (spec.dur_sec as number) ??
+            (spec.period_sec as number) ??
+            d.dur_sec ??
+            d.period_sec ??
+            0;
+        } else if (cue.do === 'wait') {
+          t += config.anim.wait_sec[cue.len];
+        } else if (cue.do === 'line') {
+          const row = lines.resolve(cue.id)[0];
+          const chars = row ? visibleLength(row.text) : 0;
+          const dur = Math.max(config.subtitle.min_show_sec, chars * config.subtitle.sec_per_char);
+          const start = speechEnd > 0 ? Math.max(t, speechEnd + config.audio.line_gap_sec) : t;
+          speechEnd = start + dur;
+        } else if (cue.do === 'move_hero' && cue.to !== '$target') {
+          const c = center(cue.to);
+          if (c) {
+            t += Math.hypot(c.x - hero.x, c.y - hero.y) / config.anim.hero_walk_px_per_sec;
+            hero = c;
+          }
+        }
+      }
+      return Math.max(t, speechEnd);
+    };
+    for (const a of s.answers) {
+      const cues = s.anims[a.anim];
+      if (!cues) continue;
+      const sec = estimate(cues);
+      const [min, max] =
+        a.kind === 'silly'
+          ? [config.anim.silly_min_sec, config.anim.silly_max_sec]
+          : [config.anim.correct_min_sec, config.anim.correct_max_sec];
+      if (sec < min || sec > max) {
+        add({
+          code: 'G4',
+          level: 'warn',
+          where: `${s.id} 연출 ${a.anim}`,
+          file,
+          message: `${a.kind === 'silly' ? '엉뚱한 답' : '정답'} 연출이 약 ${sec.toFixed(1)}초예요 (권장 ${min}~${max}초, 어림).`,
+        });
+      }
+    }
+  }
+}
+
+// ───────────────────────── H. 바깥 연결 없음·엔진 분리 ─────────────────────────
+
+function ruleH(p: Project, add: Add, lines: LineIndex): void {
+  const URL = /https?:\/\/[^\s"'`)]+/g;
+  for (const t of p.rawTexts) {
+    for (const m of t.text.matchAll(URL)) {
+      add({
+        code: 'H1',
+        level: 'error',
+        where: t.file,
+        file: t.file,
+        message: `바깥 주소 "${m[0]}"가 들어 있어요. 게임 데이터에는 인터넷 주소를 넣지 않아요.`,
+      });
+    }
+  }
+  // H2: 엔진 코드에 장면 내용 ID가 박혀 있으면 안 됨
+  const exempt = new Set<string>([...COMMON_REQUIRED_IDS()]);
+  const ids = new Set<string>();
+  for (const { data: s } of p.scenes) {
+    ids.add(s.id);
+    for (const t of s.tools) ids.add(t.id);
+    for (const o of s.objects) ids.add(o.id);
+    for (const a of s.answers) ids.add(a.id);
+    for (const m of s.missions) ids.add(m.id);
+    for (const k of Object.keys(s.anims)) ids.add(k);
+    for (const k of Object.keys(s.steps)) ids.add(k);
+  }
+  for (const r of lines.rows) ids.add(r.id);
+  for (const a of p.assets) ids.add(a.id);
+  for (const id of ids) {
+    if (id.length < 4 || exempt.has(id)) continue;
+    const re = new RegExp(`(['"\`])${id}\\1`);
+    for (const src of p.sources) {
+      if (re.test(src.text)) {
+        add({
+          code: 'H2',
+          level: 'error',
+          where: src.file,
+          file: src.file,
+          message: `엔진 코드에 장면 내용 ID "${id}"가 박혀 있어요. 엔진은 장면 내용을 몰라야 해요.`,
+          fix: '그 값은 장면 JSON이나 대사표에서 읽어 오게 바꿔 주세요.',
+        });
+      }
+    }
+  }
+}
+
+function COMMON_REQUIRED_IDS(): string[] {
+  return [
+    ...REQUIRED_ASSETS,
+    ...Object.values(COMMON_LINES),
+    ...PARTICLE_KINDS.map((k) => particleAssetId(k)),
+  ];
+}
+
+// ───────────────────────── 실행 ─────────────────────────
+
+export function runChecks(p: Project): Issue[] {
+  const issues: Issue[] = [...p.loadIssues];
+  const add: Add = (i) => issues.push(i);
+  const lines = new LineIndex(p.lineTables.flatMap((t) => t.rows));
+  ruleA(p, add);
+  ruleC(p, add);
+  ruleD(p, add, lines);
+  ruleE(p, add, lines);
+  ruleF(p, add);
+  ruleG(p, add, lines);
+  ruleH(p, add, lines);
+  return issues;
+}
+
+export const _test = { answerToolIds, LineIndex };

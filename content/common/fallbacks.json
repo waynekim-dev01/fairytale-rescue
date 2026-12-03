@@ -1,0 +1,60 @@
+{
+  "by_kind": {
+    "food": "g_munch",
+    "water": "g_splash",
+    "wind": "g_whoosh",
+    "care": "g_pat",
+    "sound": "g_startle",
+    "light": "g_dazzle",
+    "tool": "g_boing"
+  },
+  "bare_hand": "g_knock",
+  "pickup": "g_pickup",
+  "anims": {
+    "g_munch": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "motion", "obj": "$target", "preset": "squash", "amount": 0.2 },
+      { "do": "line", "id": "vo_common_react_food" }
+    ],
+    "g_splash": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "particles", "kind": "droplet", "at": "$target", "amount": "some" },
+      { "do": "motion", "obj": "$target", "preset": "squash" },
+      { "do": "line", "id": "vo_common_react_water" }
+    ],
+    "g_whoosh": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "motion", "obj": "$target", "preset": "sway", "deg": 8, "period_sec": 0.8 },
+      { "do": "line", "id": "vo_common_react_wind" }
+    ],
+    "g_pat": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "motion", "obj": "$target", "preset": "pop", "overshoot": 1.1 },
+      { "do": "line", "id": "vo_common_react_care" }
+    ],
+    "g_startle": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "motion", "obj": "$target", "preset": "pop", "overshoot": 1.25 },
+      { "do": "line", "id": "vo_common_react_sound" }
+    ],
+    "g_dazzle": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "particles", "kind": "sparkle", "at": "$target", "amount": "few" },
+      { "do": "line", "id": "vo_common_react_light" }
+    ],
+    "g_boing": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "motion", "obj": "$target", "preset": "squash", "amount": 0.3 },
+      { "do": "line", "id": "vo_common_react_tool" }
+    ],
+    "g_knock": [
+      { "do": "motion", "obj": "$target", "preset": "squash", "amount": 0.12 },
+      { "do": "line", "id": "vo_common_bare" }
+    ],
+    "g_pickup": [
+      { "do": "motion", "obj": "$target", "preset": "pop" },
+      { "do": "particles", "kind": "sparkle", "at": "$target", "amount": "few" },
+      { "do": "line", "id": "vo_common_pickup" }
+    ]
+  }
+}
