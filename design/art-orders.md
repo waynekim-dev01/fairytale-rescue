@@ -1,0 +1,412 @@
+# 그림 주문표 · 챕터 1 (스타일 바이블 포함)
+
+제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 38개, 파일 56개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
+
+## 규칙
+
+- **모델은 하나로 고정**: 하이드로젠 · 사고 높음. 중간에 바꾸면 그림체가 흔들려.
+- **첨부는 채팅마다 한 번**: 새 채팅 첫 메시지에 기준 그림 2장(부기 시트, 1-2 배경)을 첨부하면 그 채팅에선 다시 안 붙여도 돼. 이어서 하다가 색이 진해지거나 선이 달라지면 그때 새 채팅을 열어.
+- **배경색 3가지**: 기본은 초록(#00FF00). 초록이 들어간 물건은 자주(#FF00FF). 초록과 분홍이 같이 있으면 파랑(#0000FF). 카드마다 이미 정해 뒀어.
+- **장면 배경은 16:9**: 게임 화면은 16:10이라 오른쪽을 잘라 맞춰. 그래서 오른쪽 1/4과 아래 1/5은 비워 두라고 썼어. 반짝이 마크도 그때 같이 잘려.
+- **얼굴은 크게, 닮은꼴 금지**: 작은 얼굴은 뭉개져. 디즈니·픽사·작가 이름은 프롬프트에 절대 안 넣어.
+
+## 캐릭터 고정 특징
+
+- **부기**: 접은 종이 부엉이. 크림색 몸에 연하늘 물감, 큰 동그란 눈, 작은 주황 부리, 어깨에 종이 탭으로 붙은 날개
+- **꼬마 구조대원**: 성별 없는 아이. 빨간 망토, 마법 붓, 어깨 가방. 오른쪽을 봄
+- **용**: 통통한 복숭아색, 크림색 배, 작은 동그란 날개, 둥근 뿔, 순한 눈. 왼쪽을 봄
+- **마녀**: 작고 동그란 체형, 보라 고깔모자, 자두색 옷, 서운한 표정. 악당 아님
+
+## 공통 문장
+
+```
+Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 1 · 가시덤불 장면 (1-2)
+
+새 채팅이면 기준 그림 2장과 통과한 덤불 그림을 같이 첨부해. 쓰던 채팅에 이어서 하면 1-1에만 통과한 덤불 그림을 첨부해 (덤불이 여러 개라 엉뚱한 걸 고칠 수 있어).
+
+### 1-1 길이 열린 덤불 (가운데가 갈라짐)
+
+- 파일: `ch01_s2_obj_thorns_after.webp`
+- 바탕: 자주 배경
+- 메모: 통과한 덤불 그림을 첨부해서 고치는 방식이야. 얼굴은 안 넣기로 했어 (형 결정).
+
+```
+Edit the attached thorn bush picture (the one on the magenta background): its branches have moved apart in the middle to make an open archway you could walk through, as if the bush is politely stepping aside. Keep the same style, colors, thorns and leaves, and the plain magenta background (#FF00FF). No face. No text.
+```
+
+### 1-2 두더지 굴 (코만 빼꼼)
+
+- 파일: `ch01_s2_obj_mole_hole.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small mound of soft brown dirt with a round dark hole in front, and a tiny pink mole nose peeking out of the hole. A few small pebbles. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-3 풀숲 (반창고 숨는 곳)
+
+- 파일: `ch01_s2_obj_grass_tuft.webp`
+- 바탕: 자주 배경
+- 메모: 초록 물건이라 자주색 배경.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A round clump of tall soft grass, a little messy, big enough to hide something small inside. No flowers. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid magenta background (#FF00FF) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-4 졸린 달팽이 (장난)
+
+- 파일: `ch01_s2_obj_snail.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A sleepy snail with a big swirly peach-and-cream shell, dozing with its eyes closed and a calm smile, wearing a tiny striped nightcap. Side view, facing right. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-5 춤추는 버섯 (장난)
+
+- 파일: `ch01_s2_obj_mushroom.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A cheerful little mushroom with a round rose-pink cap with cream dots and a short chubby stem, a tiny smiling face on the stem, one little arm raised as if about to dance. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-6 콧노래 꿀벌 (장난)
+
+- 파일: `ch01_s2_obj_bee.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small round bumblebee with soft yellow and brown stripes and tiny clear wings, eyes happily closed as if humming a tune. Side view, facing left. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-7 피어나는 장미 (미션에서 세는 꽃)
+
+- 파일: `ch01_s2_obj_flower.webp`
+- 바탕: 초록 배경
+- 메모: 줄기·잎을 빼야 초록 배경으로 뽑을 수 있어. 분홍은 자주 배경이랑 섞여서 안 돼.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. One open rose blossom seen from slightly above, soft rose-pink petals. Only the flower head: no stem, no leaves. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-8 구름 2개 (한 장에)
+
+- 파일: `ch01_s2_obj_cloud_01.webp`, `ch01_s2_obj_cloud_02.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Two soft fluffy clouds, cream white with a hint of pale blue shadow: the first long and wide, the second a little smaller and rounder. Draw the 2 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-9 큰 가위 (장갑 + 가위 합친 것)
+
+- 파일: `tool_ch01_big_scissors.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Giant garden shears with big puffy padded mitten covers on both handles, as if a glove and a pair of scissors were joined into one tool. Light metal blades with rounded tips. Chunky and simple, readable at a small size. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 1-10 (선택) 큰 가위 장갑을 하늘색으로
+
+- 파일: `tool_ch01_big_scissors.webp`
+- 바탕: 초록 배경
+- 메모: 장갑(하늘색)+가위(주황)를 합친 결과인데 장갑이 주황 줄무늬라 '장갑이 끼워졌다'는 게 덜 보여. 큰 가위를 뽑은 채팅에서 바로 이어서.
+
+```
+Edit the giant garden shears from the earlier picture: make both mittens plain light blue with a cream cuff, like the light blue mitten icon. Keep everything else the same, including the plain green background (#00FF00). No text.
+```
+
+## 묶음 2 · 캐릭터
+
+새 채팅 → 기준 그림 2장 첨부 → 순서대로. 2-2는 2-1을 고치는 거라 바로 이어서.
+
+### 2-1 부기 부품 (몸통+머리 / 왼날개 / 오른날개)
+
+- 파일: `char_boogi_body.webp`, `char_boogi_wing_l.webp`, `char_boogi_wing_r.webp`
+- 바탕: 초록 배경
+- 메모: 날개를 따로 움직이려고 나눠 그려. 왼쪽·오른쪽은 그림에서 보이는 방향 기준.
+
+```
+New separate picture. The paper owl in the attached character sheet is Boogi; keep its exact colors, shapes and folds. Draw Boogi as separate paper puppet pieces in one row from left to right, with wide empty space between them: 1) the body together with the head, front view, eyes open, with no wings at all; 2) the wing that was on the left side of the picture, alone; 3) the wing that was on the right side of the picture, alone. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 2-2 부기 눈 감은 몸통 (깜빡임·웃음용)
+
+- 파일: `char_boogi_body_closed.webp`
+- 바탕: 초록 배경
+
+```
+Edit the previous picture: in the first piece only, close the owl's eyes into happy curved lines. Keep everything else exactly the same, including the plain green background (#00FF00). No text.
+```
+
+### 2-3 꼬마 구조대원 (기본 모습)
+
+- 파일: `char_hero.webp`
+- 바탕: 초록 배경
+- 메모: 얼굴이 작으면 뭉개지니까 크게 그려 달라고 했어. 나중에 꾸미기 부품은 따로 뽑아.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small child rescue hero for a storybook, gender-neutral with short simple hair and no gendered details, big round head and small body. Wearing a soft red cape and a little explorer outfit, holding a magic paintbrush with a sparkly tip in one hand, a small satchel bag across the body. Standing, three-quarter view facing right, happy and brave. Make the figure large so the face is clear. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 3 · 도구 아이콘
+
+새 채팅 → 기준 그림 2장 첨부. 한 장에 3개씩 그리고, 나중에 하나씩 오려낸다. 그림은 꼭 다운로드 버튼으로 저장 (원본 크기).
+
+### 3-1 가위 · 장갑 · 반창고
+
+- 파일: `tool_scissors.webp`, `tool_glove.webp`, `tool_bandage.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three game item icons, each chunky and simple with a thick soft outline, slightly tilted, readable at a small size: 1) children's safety scissors with round orange handles and rounded blade tips; 2) one thick padded gardening glove, light blue with a cream cuff; 3) one adhesive bandage strip with little pink hearts on it. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 3-2 얼음사탕 · 눈가리개 · 케이크
+
+- 파일: `tool_ice_candy.webp`, `tool_blindfold.webp`, `tool_cake.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three game item icons, each chunky and simple with a thick soft outline, slightly tilted, readable at a small size: 1) a pale blue ice candy on a wooden stick, frosty, with tiny snowflake sparkles; 2) a soft lavender sleep mask with a pattern of cute closed eyes and a ribbon strap; 3) a small birthday cake with pink frosting, cream layers and one lit candle. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 3-3 당근 · 물뿌리개 · 부채
+
+- 파일: `tool_carrot.webp`, `tool_watering_can.webp`, `tool_fan.webp`
+- 바탕: 자주 배경
+- 메모: 당근 잎이 초록이라 자주색 배경.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three game item icons, each chunky and simple with a thick soft outline, slightly tilted, readable at a small size: 1) a fresh orange carrot with a leafy green top; 2) a small light blue watering can with a round sprinkler head; 3) an open folding paper fan with yellow and sky blue stripes. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid magenta background (#FF00FF) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 4 · 효과·냄비·지도 버튼
+
+묶음 3 채팅에 이어서 해도 돼.
+
+### 4-1 효과 7개 (반짝·물방울·음표·꽃잎·연기·깃털·눈송이)
+
+- 파일: `fx_sparkle_01.webp`, `fx_droplet_01.webp`, `fx_note_01.webp`, `fx_petal_01.webp`, `fx_smoke_01.webp`, `fx_feather_01.webp`, `fx_snowflake_01.webp`
+- 바탕: 초록 배경
+- 메모: 눈송이는 새로 추가했어. 얼음사탕 정답에서 물방울 대신 눈송이가 날리게 하려는 거야 (Claude Code가 한 줄 추가해야 함).
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Seven tiny effect icons, each very simple: a four-point sparkle star in soft yellow; a water droplet in light blue; a music note in warm brown; a rose petal in pink; a small round puff of light grey smoke; a small white feather; a pale blue snowflake. Draw the 7 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 4-2 뚝딱 냄비
+
+- 파일: `ui_pot.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A round friendly cooking pot, cream enamel with a copper rim and two little handles, the lid slightly open with a soft sparkle coming out. Cute and magical, not a witch's cauldron. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 4-3 지도 버튼·도장 5개 (자물쇠·빈 도장 칸·도장·숨은 정답 도장·집 버튼)
+
+- 파일: `ui_lock.webp`, `ui_stamp_slot.webp`, `ui_stamp.webp`, `ui_stamp_hidden.webp`, `ui_btn_home.webp`
+- 바탕: 초록 배경
+- 메모: 지도 화면(PR5)에서 쓰는 것들이야.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Five simple game interface pieces, each chunky with a thick soft outline: 1) a small cute golden padlock with a rounded body and a keyhole; 2) an empty round cream paper circle with a thin solid outline; 3) a round rubber-stamp print in rose-red ink with a simple flower in the middle, slightly uneven like a real stamp; 4) the same kind of round stamp print in golden ink with a star in the middle; 5) a round cream button with a small cute house on it (rose-pink roof). Draw the 5 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 5 · 마녀와 용 장면 (1-4)
+
+새 채팅 → 기준 그림 2장 첨부 → 순서대로. 5-3은 5-2의 용을 보고 그리니까 바로 이어서.
+
+### 5-1 배경: 해 질 녘 성 안뜰
+
+- 파일: `ch01_s4_bg.webp`
+- 바탕: 배경 그림
+- 메모: 마녀가 서 있을 계단 위 자리, 초상화 걸 빈 벽, 레버 옆 분수를 넣었어. 가운데·오른쪽 바닥은 용 자리라 비워 둬.
+
+```
+New separate picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A castle courtyard at sunset. At the back, a pale stone castle wall with an arched doorway; on the upper left part of the wall, an empty smooth space where a picture frame could hang. On the left, a few wide stone steps lead up to a small stone landing. Next to the steps, a round stone fountain that is not running. Above the wall, a soft purple-pink evening sky. The stone floor in the middle and on the right is open and empty. Leave out: dragons, witches, banners, picture frames, baskets, people. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. Keep the right quarter and the bottom fifth of the picture calm and simple. No characters, no animals, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-2 용 (꼬리는 숨김)
+
+- 파일: `ch01_s4_obj_dragon.webp`
+- 바탕: 초록 배경
+- 메모: 꼬리는 톡 치면 하트가 되는 장난 포인트라 따로 그려. 그래서 몸 그림에선 숨겨.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A big chubby friendly dragon, soft peach-orange with a cream belly, small round wings, little rounded horns, big round kind eyes. Sitting on the ground, facing left, mouth closed, a small puff of smoke from the nostrils. Its tail is tucked behind its body so the tail cannot be seen. Cute, not scary, no sharp teeth, no claws. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-3 용 꼬리
+
+- 파일: `ch01_s4_obj_dragon_tail.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit. Only the tail of the dragon from the previous picture, alone: a chubby peach-orange tail curling upward, ending in a soft rounded spade-shaped tip. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-4 용 입의 뜨거운 김 (누르는 곳)
+
+- 파일: `ch01_s4_obj_dragon_mouth.webp`
+- 바탕: 초록 배경
+- 메모: 내 제안 [추정]: 입을 따로 그려 얹으면 머리랑 안 맞기 쉬워. 입 앞에 '뜨거운 김'을 올려서 누를 곳으로 쓰자.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small round swirl of warm orange-red heat haze with a few tiny sparks, like hot breath. Soft and glowing, not a flame. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-5 불꽃 (연타로 막는 것)
+
+- 파일: `ch01_s4_obj_flame.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. One small cute flame, round at the bottom with a soft curly tip, orange and yellow. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-6 마녀 (서운한 얼굴)
+
+- 파일: `ch01_s4_obj_witch.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small round gentle witch who looks a little lonely and sulky, not evil: a big purple pointed hat with a crooked tip, a plum-purple dress, round rosy cheeks, big round eyes, arms crossed. Full body, standing, facing forward and turned slightly to the right. Make the figure large so the face is clear. Not scary, no warts, no long nose, no green anywhere. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-7 성 초상화 (왕 고양이)
+
+- 파일: `ch01_s4_obj_portrait.webp`
+- 바탕: 초록 배경
+- 메모: 내 제안: 작은 사람 얼굴은 뭉개지기 쉬워서 왕 고양이로 했어. 애도 더 웃을 거고 [추정].
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A golden picture frame, taller than wide, with a funny portrait inside: a proud royal cat wearing a tiny crown and a red cape, sitting very straight. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-8 깃발
+
+- 파일: `ch01_s4_obj_banner.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small castle banner hanging from a short horizontal pole, rose-pink and cream with a simple flower pattern, gently waving. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-9 분수 레버
+
+- 파일: `ch01_s4_obj_fountain_lever.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A cute old stone water pump with a big wooden lever handle on top and a round spout, small and sturdy. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-10 바구니 (케이크 숨는 곳)
+
+- 파일: `ch01_s4_obj_basket.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A woven picnic basket with a closed lid and a red-and-white checkered cloth peeking out. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-11 거울 방패 (용 비늘)
+
+- 파일: `ch01_s4_obj_shield.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A round shield made of shiny peach-orange dragon scales, with a smooth mirror circle in the middle that reflects light. Friendly and bright. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 5-12 마녀 빗자루
+
+- 파일: `ch01_s4_obj_broom.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A witch's broom lying sideways: a wooden handle and a fluffy straw brush tied with a purple ribbon. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 6 · 챕터 지도
+
+지도 화면(PR5)을 만들 때 쓸 그림이야. 파일 이름은 그때 Claude Code가 확정해. 새 채팅 → 기준 그림 2장 첨부.
+
+### 6-1 지도 바탕 (길·징검돌 없는 빈 땅)
+
+- 파일: `ch01_map_bg.webp`
+- 바탕: 배경 그림
+- 메모: 징검돌과 장소는 게임이 따로 올려. 장소 자리는 아래-위로 번갈아 다섯 군데(왼쪽 아래, 왼쪽 위, 가운데 아래, 오른쪽 위, 오른쪽 아래)야.
+
+```
+New separate picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A storybook world map seen from above at a gentle angle, like an illustrated board game map: soft rolling meadows, a small river with a little wooden bridge, a few round trees, the edge of a forest, a tiny sleeping castle far away at the top center, soft clouds in the corners. No paths, no stepping stones, no buildings in the open areas. Leave five open grassy clearings for landmarks that will be added later: lower left, upper left of center, lower center, upper right of center, lower right. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. Keep the bottom fifth calm and simple. No characters, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 6-2 1-1 성문
+
+- 파일: `ch01_map_obj_gate.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small landmark for a game map, seen from a gentle top-down angle: a castle gate with a stone archway, a closed wooden door and two little towers with pink flags. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 6-3 1-2 가시덤불
+
+- 파일: `ch01_map_obj_thorns.webp`
+- 바탕: 자주 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small landmark for a game map, seen from a gentle top-down angle: a thorny bramble bush with brown branches, light brown thorns and a few sage-green leaves. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid magenta background (#FF00FF) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 6-4 1-3 물레 방
+
+- 파일: `ch01_map_obj_wheel.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small landmark for a game map, seen from a gentle top-down angle: a round stone tower with a spinning wheel visible through a big round window and tangled threads spilling out of the window. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 6-5 1-4 마녀와 용
+
+- 파일: `ch01_map_obj_dragon.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small landmark for a game map, seen from a gentle top-down angle: a small castle courtyard with a chubby peach-orange dragon curled up on top and a purple witch hat beside it. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 6-6 1-5 축하 무대
+
+- 파일: `ch01_map_obj_stage.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small landmark for a game map, seen from a gentle top-down angle: a rounded wooden celebration stage with bunting flags, balloons and a little cake on a table. No green anywhere. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 6-7 징검돌 (게임이 여러 개 늘어놓음)
+
+- 파일: `ch01_map_obj_stone.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. One flat round stepping stone, light warm grey with a soft lighter top, seen from above at a gentle angle, a little wider than tall. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 저장 전 검수
+
+1. 기준 그림(부기·1-2 배경)과 같은 책에서 나온 그림 같나
+2. 배경색이 한 가지 색으로 끝까지 꽉 찼나 (다른 그림 위에 그려졌으면 다시)
+3. 물건 개수가 맞나, 잘린 곳은 없나
+4. 5살이 무서워할 데는 없나 (날카로운 이빨, 어두운 화면)
+5. 유명 캐릭터랑 닮지 않았나
