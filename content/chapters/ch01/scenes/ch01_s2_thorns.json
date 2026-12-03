@@ -27,7 +27,7 @@
   "objects": [
     { "id": "cloud_1", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_01", "x": 450, "y": 190, "w": 420, "h": 170, "alive": { "preset": "bob", "amp_px": 10 } },
     { "id": "cloud_2", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_02", "x": 1500, "y": 140, "w": 380, "h": 150, "alive": { "preset": "bob", "amp_px": 8, "period_sec": 3 } },
-    { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1330, "y": 760, "w": 860, "h": 820, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
+    { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1330, "y": 760, "w": 1200, "h": 600, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
     { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 560, "y": 1090, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
     { "id": "sky_anchor", "role": "draw_target", "name": "하늘 받침", "a": { "x": 700, "y": 520 }, "b": { "x": 2000, "y": 520 } },
     { "id": "grass_tuft", "role": "hide_spot", "name": "풀숲", "img": "ch01_s2_obj_grass_tuft", "x": 2020, "y": 1110, "w": 300, "h": 200 },
