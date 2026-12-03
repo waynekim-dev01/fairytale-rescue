@@ -7,6 +7,7 @@ import { downloadJson } from '../platform/download';
 import { getLogs, persisted } from '../storage/db';
 import { exportBundle, logFileName, playtestStats, summarize } from '../storage/log-format';
 import { playLogger } from '../storage/play-log';
+import { resetProgress } from '../storage/save';
 import { theme } from '../ui/theme';
 import { textButton } from '../ui/widgets';
 import { devState } from './dev-state';
@@ -68,7 +69,11 @@ export function openDevMenu(scene: Phaser.Scene): void {
   const info = scene.add.text(W / 2, H * 0.6, '', textStyle).setOrigin(0.5, 0);
   /** 기록 상태 + 장면별 요약 */
   const summary = scene.add
-    .text(W / 2, H * 0.7, '기록 읽는 중…', { ...textStyle, fontFamily: 'monospace', align: 'left' })
+    .text(W / 2, H * 0.67, '기록 읽는 중…', {
+      ...textStyle,
+      fontFamily: 'monospace',
+      align: 'left',
+    })
     .setOrigin(0.5, 0);
   const subs = new SubtitleView(scene, 9600);
   items.push(dim, panel, title, info, summary);
@@ -83,10 +88,11 @@ export function openDevMenu(scene: Phaser.Scene): void {
   };
 
   const bw = W * 0.3;
-  const bh = ui.button_font_px * 1.7;
+  const bh = ui.button_font_px * 1.45;
   const col = [W * 0.33, W * 0.67];
-  const row = [H * 0.22, H * 0.35, H * 0.48];
+  const row = [H * 0.2, H * 0.31, H * 0.42, H * 0.53];
   let clearArmed = false;
+  let resetArmed = false;
 
   items.push(
     textButton(scene, col[0] ?? 0, row[0] ?? 0, bw, bh, '음성 확인', font, () => {
@@ -158,6 +164,22 @@ export function openDevMenu(scene: Phaser.Scene): void {
     })();
   });
   items.push(clearBtn);
+  // 진행 지우기: 깬 장면·도장·지도의 지금 장소를 처음으로 (플레이테스트 전에 형이 해 본 것 지우기)
+  items.push(
+    textButton(scene, col[0] ?? 0, row[3] ?? 0, bw, bh, '진행·도장 지우기', font, () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        info.setText(
+          '정말 지울까요? 깬 장소와 도장이 모두 처음으로 돌아가요. 한 번 더 누르면 지워져요.',
+        );
+        return;
+      }
+      void (async () => {
+        await resetProgress();
+        reopen();
+      })();
+    }),
+  );
   for (const o of items) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth?.(9500);
 
   // 기록 상태 + 장면별 요약 (관찰 양식을 채울 때 참고, 설계안 10절)
