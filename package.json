@@ -1,0 +1,32 @@
+{
+  "name": "fairytale-rescue",
+  "private": true,
+  "version": "0.1.0",
+  "description": "동화책 구조대 — 만 5~6세 아이를 위한 동화 창의력 태블릿 게임 (가족용)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.5 <23"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "phaser": "4.2.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "22.20.7",
+    "json5": "2.2.3",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

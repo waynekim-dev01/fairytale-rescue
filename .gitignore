@@ -1,0 +1,12 @@
+# 설치된 도구, 빌드 결과
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+# 저장소에 넣으면 안 되는 개인 파일 (아이 이름·사진·목소리) — 혹시 몰라 막아 둠
+private/
+*.private.*
