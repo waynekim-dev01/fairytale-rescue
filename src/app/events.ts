@@ -5,6 +5,8 @@
 export type GameEvent =
   | { ev: 'scene_start'; scene: string; replay: boolean }
   | { ev: 'scene_end'; scene: string; answer?: string }
+  | { ev: 'stamp'; scene: string; answer: string | null; new_stamp: boolean; first_clear: boolean }
+  | { ev: 'map_tap'; place: number; state: string }
   | { ev: 'tap'; x: number; y: number; hit: string | null; tool: string | null }
   | { ev: 'tool_select'; tool: string | null }
   | { ev: 'attempt'; tool: string | null; target: string; result: string; answer?: string }

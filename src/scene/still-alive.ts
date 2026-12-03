@@ -3,7 +3,26 @@ import { config } from '../app/config';
 import { burst } from '../motion/particles';
 import { startLoop, stopLoop } from '../motion/presets';
 import type { Layers } from './layers';
-import type { SceneView } from './scene-view';
+
+/**
+ * 멈춤 → 살아남을 쓰는 화면이 알려 줄 것 (장면 화면·지도 화면이 각각 채움).
+ * 물체마다 ID로 부른다. 장면 내용은 모른다.
+ */
+export interface StillHost {
+  /** 멈춘 동안 모두 똑같이 아주 조금 숨쉬는 받침 (누를 수 있는 것) */
+  breathers(): { id: string; holder: Phaser.GameObjects.Container }[];
+  /** 색 구멍을 뚫을 물체 상자 (가운데 좌표·크기) */
+  boxOf(id: string): { x: number; y: number; w: number; h: number } | undefined;
+  /** 살아난 뒤 움직임 (물체마다) */
+  alives(): {
+    id: string;
+    holder: Phaser.GameObjects.Container;
+    preset: string;
+    spec: Record<string, unknown>;
+  }[];
+  /** 장면 전체가 살아날 때 함께 숨쉬는 주인공·부기 (지도에선 없음) */
+  actors(): { hero?: Phaser.GameObjects.Container; boogi?: Phaser.GameObjects.Container };
+}
 
 /**
  * 멈춤 → 살아남 (설계안 9절, 기획안 9장 움직임 설계).
@@ -85,6 +104,7 @@ export class StillAlive {
   private readonly blooms: Bloom[] = [];
   private jitter?: ReturnType<typeof setInterval>;
   private readonly stillLoops = new Map<string, Phaser.Tweens.Tween | null>();
+  private readonly stillHolders = new Map<string, Phaser.GameObjects.Container>();
   private readonly aliveLoops: {
     tw: Phaser.Tweens.Tween | null;
     holder: Phaser.GameObjects.Container;
@@ -94,7 +114,7 @@ export class StillAlive {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly layers: Layers,
-    private readonly view: SceneView,
+    private readonly host: StillHost,
   ) {
     const { design_width: W, design_height: H } = config.screen;
     const main = scene.cameras.main;
@@ -133,14 +153,12 @@ export class StillAlive {
     uiCam.ignore(layers.stage);
 
     // 멈춘 동안: 누를 수 있는 것만, 모두 똑같이 아주 조금 숨쉬기 (정답만 튀지 않게 — 장면 JSON으로 못 바꿈)
-    for (const [id, v] of view.objects) {
-      const role = v.data.role;
-      if (v.holder && (role === 'target' || role === 'prank' || role === 'hide_spot')) {
-        this.stillLoops.set(
-          id,
-          startLoop(scene, v.holder, 'breathe', { scale: config.still.breathe_scale }),
-        );
-      }
+    for (const { id, holder } of host.breathers()) {
+      this.stillHolders.set(id, holder);
+      this.stillLoops.set(
+        id,
+        startLoop(scene, holder, 'breathe', { scale: config.still.breathe_scale }),
+      );
     }
 
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
@@ -150,16 +168,40 @@ export class StillAlive {
     return this.revived;
   }
 
-  /** 물체 하나만 먼저 색을 돌려준다 (예: 1-4 방패) */
-  reviveObject(id: string): Promise<void> {
-    const v = this.view.objects.get(id);
-    const o = v?.data;
-    if (!o || o.role === 'draw_target' || this.revived) return Promise.resolve();
-    return this.grow(
-      { x: o.x, y: o.y, r: 0, seed: this.blooms.length + 1 },
-      Math.max(o.w, o.h) * 0.6,
-      0.7,
-    );
+  /**
+   * 물체 하나만 먼저 색을 돌려준다 (예: 1-4 방패, 지도에서 깬 장소).
+   * instant: 번지지 않고 바로 (지도를 열 때 이미 깬 장소), alive: 숨쉬기를 멈추고 살아난 움직임 시작
+   */
+  async reviveObject(
+    id: string,
+    opts: { instant?: boolean; alive?: boolean; sec?: number } = {},
+  ): Promise<void> {
+    const box = this.host.boxOf(id);
+    if (!box || this.revived) return;
+    const bloom = { x: box.x, y: box.y, r: 0, seed: this.blooms.length + 1 };
+    const radius = Math.max(box.w, box.h) * 0.6;
+    if (opts.instant) {
+      bloom.r = radius;
+      this.blooms.push(bloom);
+      if (this.bleed) drawBlooms(this.bleed, this.blooms, config.revive.edge_softness);
+    } else {
+      await this.grow(bloom, radius, opts.sec ?? 0.7);
+    }
+    if (opts.alive) this.startAliveFor(id);
+  }
+
+  /** 물체 하나: 멈춘 숨쉬기를 멈추고 살아난 움직임 시작 */
+  private startAliveFor(id: string): void {
+    const holder = this.stillHolders.get(id);
+    if (holder) stopLoop(this.stillLoops.get(id) ?? null, holder);
+    this.stillLoops.delete(id);
+    const a = this.host.alives().find((x) => x.id === id);
+    if (a && this.aliveLoops.length < config.perf.max_moving) {
+      this.aliveLoops.push({
+        tw: startLoop(this.scene, a.holder, a.preset, a.spec),
+        holder: a.holder,
+      });
+    }
   }
 
   /** 장면 전체: origin 자리부터 색이 번져 화면을 채우고, 배경이 움직이기 시작한다 */
@@ -179,7 +221,7 @@ export class StillAlive {
     this.stillCam?.setVisible(false);
     this.paper?.setVisible(false);
     for (const [id, tw] of this.stillLoops) {
-      const holder = this.view.objects.get(id)?.holder;
+      const holder = this.stillHolders.get(id);
       if (holder) stopLoop(tw, holder);
     }
     this.stillLoops.clear();
@@ -198,12 +240,10 @@ export class StillAlive {
       if (this.aliveLoops.length >= max) return;
       this.aliveLoops.push({ tw: startLoop(this.scene, holder, preset, spec), holder });
     };
-    for (const v of this.view.objects.values()) {
-      const o = v.data;
-      if (v.holder && 'alive' in o && o.alive) add(v.holder, o.alive.preset, o.alive);
-    }
-    add(this.view.hero, 'breathe', {});
-    add(this.view.boogi, 'bob', { amp_px: 8 });
+    for (const a of this.host.alives()) add(a.holder, a.preset, a.spec);
+    const { hero, boogi } = this.host.actors();
+    if (hero) add(hero, 'breathe', {});
+    if (boogi) add(boogi, 'bob', { amp_px: 8 });
   }
 
   private grow(b: Bloom, target: number, sec: number): Promise<void> {

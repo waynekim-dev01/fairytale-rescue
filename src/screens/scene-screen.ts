@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { config } from '../app/config';
 import { content } from '../app/content';
 import { events } from '../app/events';
-import { session } from '../app/session';
 import { voice } from '../app/voice';
 import { SubtitleView } from '../audio/subtitle-view';
 import { sceneImageIds } from '../content/bundle';
@@ -10,11 +9,13 @@ import { COMMON_LINES } from '../content/required';
 import type { Scene } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
 import { runFlow } from '../logic/flow';
+import { recordSolve } from '../logic/progress';
 import { PARTICLE_KINDS, particleAssetId } from '../motion/catalog';
 import { PlayController } from '../scene/controller';
 import { type Layers, makeLayers } from '../scene/layers';
 import { SceneView } from '../scene/scene-view';
 import { StillAlive } from '../scene/still-alive';
+import { progress, writeSave } from '../storage/save';
 import { theme } from '../ui/theme';
 
 /**
@@ -65,7 +66,8 @@ export class SceneScreen extends Phaser.Scene {
       voice.detach();
     });
 
-    const replay = session.hasPlayed(this.story.id);
+    // 다시 하는 장면이면 문제 설명을 줄인다 (기획안 4장) — 기기에 저장된 진행으로
+    const replay = progress().scenes[this.story.id]?.cleared === true;
     events.emit({ ev: 'scene_start', scene: this.story.id, replay });
     void runFlow(
       this.story.flow,
@@ -86,8 +88,19 @@ export class SceneScreen extends Phaser.Scene {
     ).then(() => {
       if (this.stopped) return;
       events.emit({ ev: 'scene_end', scene: this.story.id, answer: this.play.solvedBy });
-      session.markPlayed(this.story.id);
-      this.scene.start('end', { sceneId: this.story.id });
+      // 진행 저장: 깸 + 찾은 방법 도장 + 지도의 지금 장소 (기획안 v0.12)
+      const pr = progress();
+      const got = recordSolve(pr, this.story, this.play.solvedBy);
+      pr.map_here[this.story.chapter] = this.story.scene_no;
+      void writeSave();
+      events.emit({
+        ev: 'stamp',
+        scene: this.story.id,
+        answer: this.play.solvedBy ?? null,
+        new_stamp: got.newStamp,
+        first_clear: got.firstClear,
+      });
+      this.scene.start('end', { sceneId: this.story.id, ...got });
     });
   }
 

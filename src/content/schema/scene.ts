@@ -181,6 +181,30 @@ export type Step = z.infer<typeof Step>;
 export type Mission = z.infer<typeof Mission>;
 export type Hints = z.infer<typeof Hints>;
 
+/** 지도 위 장소 하나 (기획안 v0.12). 장면 파일은 scene_no로 자기 장소를 찾는다 — 아직 없는 장면의 장소도 있다 */
+export const MapPlace = z.strictObject({
+  scene_no: z.number().int().min(1),
+  /** 지도 이름표 ("가시덤불") — 앞에 "1-2"는 엔진이 붙인다 */
+  title: z.string().min(1),
+  img: AssetId,
+  x: z.number(),
+  y: z.number(),
+  w: z.number().positive(),
+  h: z.number().positive(),
+  /** 깬 뒤 움직임 (장면 물체의 alive와 같음) */
+  alive: MotionSpec.optional(),
+});
+export type MapPlace = z.infer<typeof MapPlace>;
+
+/** 챕터 지도 (설계안 5-1·6-3절): 한 화면, 장소들을 징검돌 길로 잇는다 */
+export const ChapterMap = z.strictObject({
+  background: AssetId,
+  /** 징검돌 그림 (장소 사이에 엔진이 되풀이해 놓음) */
+  stone: AssetId,
+  places: z.array(MapPlace).min(1),
+});
+export type ChapterMap = z.infer<typeof ChapterMap>;
+
 export const ChapterSchema = z.strictObject({
   id: z.string().regex(/^ch\d{2}$/),
   slug: Id,
@@ -194,6 +218,7 @@ export const ChapterSchema = z.strictObject({
   reward_item: Id.optional(),
   story_clue: Id.optional(),
   gives_items: z.array(z.strictObject({ id: Id, name: z.string().min(1) })),
+  map: ChapterMap,
 });
 export type Chapter = z.infer<typeof ChapterSchema>;
 

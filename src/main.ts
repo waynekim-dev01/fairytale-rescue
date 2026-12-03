@@ -3,6 +3,7 @@ import { config } from './app/config';
 import { events, type GameEvent } from './app/events';
 import { BootScreen } from './screens/boot-screen';
 import { EndScreen } from './screens/end-screen';
+import { MapScreen } from './screens/map-screen';
 import { SceneScreen } from './screens/scene-screen';
 import { StartScreen } from './screens/start-screen';
 import { type PlayLogger, startLogging } from './storage/play-log';
@@ -26,7 +27,7 @@ const game = new Phaser.Game({
   // 시험 빌드만: 화면이 느려도 게임 시계가 실제 시계대로 가게 (설계안 9절 "시험할 때 주의" ⓒ)
   fps: { smoothStep: import.meta.env.MODE !== 'test' },
   banner: false,
-  scene: [BootScreen, StartScreen, SceneScreen, EndScreen],
+  scene: [BootScreen, StartScreen, MapScreen, SceneScreen, EndScreen],
 });
 
 // 플레이 기록 (지시서 8번): 사건을 받아 적어 기기에 저장

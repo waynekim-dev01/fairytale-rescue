@@ -1278,6 +1278,87 @@ function COMMON_REQUIRED_IDS(): string[] {
   ];
 }
 
+// ───────────────────────── M. 챕터 지도 (PR5, 기획안 v0.12) ─────────────────────────
+
+function ruleM(p: Project, add: Add): void {
+  const { config } = p;
+  const assetIds = new Set(p.assets.map((a) => a.id));
+  const H = config.screen.design_height;
+  const W = config.screen.design_width;
+  const stageBottom = H * (1 - config.screen.subtitle_band);
+  for (const { file, data: c } of p.chapters) {
+    const e = (code: string, message: string, level: 'error' | 'warn' = 'error') =>
+      add({ code, level, where: `${c.id} 지도`, file, message });
+    const places = c.map.places;
+    // M1 장면 번호: 겹치지 않고 1부터 차례대로, 5개가 아니면 경고
+    const nos = places.map((pl) => pl.scene_no);
+    if (new Set(nos).size !== nos.length) e('M1', `장소의 장면 번호가 겹쳐요: ${nos.join(', ')}`);
+    else if (![...nos].sort((a, b) => a - b).every((n, i) => n === i + 1)) {
+      e('M1', `장소의 장면 번호는 1부터 차례대로여야 해요: ${nos.join(', ')}`);
+    }
+    if (places.length !== 5)
+      e(
+        'M1',
+        `장소가 ${places.length}개예요. 챕터마다 5개가 기본이에요 (기획안 챕터 리듬).`,
+        'warn',
+      );
+    // M3 화면 안, 자막 자리와 안 겹침 (이름표 위 + 도장 줄 아래 포함)
+    const titleH = config.map.title_font_px * 1.4;
+    const stampH = config.map.stamp_px * 1.3;
+    const boxes = places.map((pl) => ({
+      pl,
+      x0: pl.x - pl.w / 2,
+      x1: pl.x + pl.w / 2,
+      y0: pl.y - pl.h / 2 - titleH,
+      y1: pl.y + pl.h / 2 + stampH,
+    }));
+    for (const b of boxes) {
+      if (b.x0 < 0 || b.x1 > W || b.y0 < 0) {
+        e('M3', `장소 ${b.pl.scene_no}(${b.pl.title})가 화면 밖으로 나가요.`);
+      } else if (b.y1 > stageBottom) {
+        e('M3', `장소 ${b.pl.scene_no}(${b.pl.title})의 도장 줄이 아래 자막 자리(1/5)와 겹쳐요.`);
+      }
+    }
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        if (a && b && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) {
+          e('M3', `장소 ${a.pl.scene_no}과 ${b.pl.scene_no}가 겹쳐요.`, 'warn');
+        }
+      }
+    }
+    // M4 지도 자산과 살아난 뒤 움직임
+    const need = [
+      { id: c.map.background, what: '지도 그림' },
+      { id: c.map.stone, what: '징검돌 그림' },
+      ...places.map((pl) => ({ id: pl.img, what: `장소 ${pl.scene_no} 그림` })),
+    ];
+    for (const n of need) {
+      if (!assetIds.has(n.id)) e('M4', `${n.what} "${n.id}" 파일이 assets/에 없어요.`);
+    }
+    for (const pl of places) {
+      if (!pl.alive) continue;
+      for (const problem of motionProblems(pl.alive, pl.alive.preset))
+        e('M4', `장소 ${pl.scene_no}의 움직임: ${problem}`);
+    }
+  }
+  // M2 장면마다 자기 챕터 지도에 장소가 있다
+  for (const { file, data: s } of p.scenes) {
+    const c = p.chapters.find((x) => x.data.id === s.chapter)?.data;
+    if (c && !c.map.places.some((pl) => pl.scene_no === s.scene_no)) {
+      add({
+        code: 'M2',
+        level: 'error',
+        where: s.id,
+        file,
+        message: `장면 ${s.scene_no}번의 장소가 ${c.id} 지도에 없어요. 지도에서 갈 수 없어요.`,
+        fix: `content/chapters/${c.id}/chapter.json 의 map.places 에 scene_no ${s.scene_no} 장소를 넣어 주세요.`,
+      });
+    }
+  }
+}
+
 // ───────────────────────── 실행 ─────────────────────────
 
 export function runChecks(p: Project): Issue[] {
@@ -1291,6 +1372,7 @@ export function runChecks(p: Project): Issue[] {
   ruleF(p, add);
   ruleG(p, add, lines);
   ruleH(p, add, lines);
+  ruleM(p, add);
   return issues;
 }
 

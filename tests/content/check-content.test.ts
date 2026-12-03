@@ -433,6 +433,47 @@ describe('F10. 숫자 카드에 맞는 조합이 있다', () => {
   });
 });
 
+describe('M. 챕터 지도 (PR5)', () => {
+  const ch01 = (p: Project) => {
+    const c = p.chapters.find((x) => x.data.id === 'ch01')?.data;
+    if (!c) throw new Error('ch01 없음');
+    return c;
+  };
+  it('M1 장면 번호가 겹치면', () => {
+    const issues = run((p) => {
+      const pl = ch01(p).map.places[2];
+      if (pl) pl.scene_no = 2;
+    });
+    expect(codes(issues, 'error')).toContain('M1');
+  });
+  it('M1 장소가 5개가 아니면 경고', () => {
+    const issues = run((p) => {
+      ch01(p).map.places.pop();
+    });
+    expect(codes(issues, 'warn')).toContain('M1');
+  });
+  it('M2 장면의 장소가 지도에 없으면', () => {
+    const issues = run((p) => {
+      ch01(p).map.places = ch01(p).map.places.filter((pl) => pl.scene_no !== 2);
+    });
+    expect(codes(issues, 'error')).toContain('M2');
+  });
+  it('M3 장소가 자막 자리와 겹치면', () => {
+    const issues = run((p) => {
+      const pl = ch01(p).map.places[0];
+      if (pl) pl.y = 1350;
+    });
+    expect(codes(issues, 'error')).toContain('M3');
+  });
+  it('M4 장소 그림이 없으면', () => {
+    const issues = run((p) => {
+      const pl = ch01(p).map.places[0];
+      if (pl) pl.img = 'ch01_map_obj_nowhere';
+    });
+    expect(codes(issues, 'error')).toContain('M4');
+  });
+});
+
 describe('G. 움직임·안전', () => {
   it('G1 없는 프리셋', () => {
     const issues = run((p) => {

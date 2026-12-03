@@ -39,22 +39,31 @@ test.describe('1-2 가시덤불', () => {
     expect(events.find((e) => e.ev === 'mission')).toMatchObject({ picked: 3, right: true });
     expect(events.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_mole' });
 
-    // 끝 화면 "처음으로" → 형 메뉴(왼쪽 위 3초) → 기록 내려받기
-    await g.tapAt(1640, 960);
+    // 끝 화면 "지도로" → 1-2가 깸 + 도장 1개 → 지도 "처음으로" → 형 메뉴(왼쪽 위 3초) → 기록 내려받기
+    await g.tapAt(1640, 1152);
+    await page.waitForFunction(() =>
+      (
+        window as unknown as { __ftr: { game: { scene: { isActive(k: string): boolean } } } }
+      ).__ftr.game.scene.isActive('map'),
+    );
+    expect(await g.placeInfo(2)).toEqual({ state: 'cleared', stamps: 1 });
+    await g.tapAt(115, 115);
     await page.waitForFunction(() =>
       (
         window as unknown as { __ftr: { game: { scene: { isActive(k: string): boolean } } } }
       ).__ftr.game.scene.isActive('start'),
     );
+    await page.waitForTimeout(500);
     const [cx, cy] = await g.toScreen(30, 30);
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.waitForTimeout(3400);
     await page.mouse.up();
     await page.waitForTimeout(800);
+    // 형 메뉴 "기록 내려받기" 버튼 자리 (dev-menu.ts: 왼쪽 열, 셋째 줄 = 화면 높이 42%)
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      g.tapAt(2560 * 0.33, 1600 * 0.48),
+      g.tapAt(2560 * 0.33, 1600 * 0.42),
     ]);
     expect(download.suggestedFilename()).toMatch(/^ftr-log-\d{4}-\d{2}-\d{2}\.json$/);
     const file = await download.path();
