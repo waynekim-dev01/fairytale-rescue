@@ -19,6 +19,7 @@ export const GameConfigSchema = z.strictObject({
     title_font_px: pos,
     button_font_px: pos,
     small_font_px: pos,
+    credit_font_px: pos,
     margin_px: nonneg,
     tap_ripple_px: pos,
     tap_ripple_sec: pos,

@@ -6,6 +6,7 @@ import { attachDevCorner } from '../dev/dev-menu';
 import { enterFullscreen } from '../platform/fullscreen';
 import { requestPersist } from '../storage/db';
 import { progress } from '../storage/save';
+import { VOICE_CREDIT } from '../ui/credits';
 import { theme } from '../ui/theme';
 import { ripple, textButton } from '../ui/widgets';
 
@@ -57,6 +58,18 @@ export class StartScreen extends Phaser.Scene {
       })
       .setOrigin(1, 1)
       .setAlpha(0.5);
+
+    // 출처 표시 (타입캐스트 무료 플랜 필수): 아래쪽 가운데에 작게, 링크 없이 글자만
+    this.add
+      .text(w / 2, h - ui.margin_px, VOICE_CREDIT.join('\n'), {
+        fontFamily: theme.font,
+        fontSize: `${ui.credit_font_px}px`,
+        color: theme.ink,
+        align: 'center',
+        lineSpacing: 6,
+      })
+      .setOrigin(0.5, 1)
+      .setAlpha(0.6);
 
     // 형 메뉴: 왼쪽 위 구석을 길게 누르기 (형만 아는 숨은 버튼)
     attachDevCorner(this);
