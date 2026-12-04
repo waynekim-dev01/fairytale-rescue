@@ -104,10 +104,15 @@ export function imageButton(
   c.setInteractive(new Phaser.Geom.Rectangle(0, 0, hit, hit), Phaser.Geom.Rectangle.Contains);
   // 장면의 그리기·연타 같은 조작이 이 버튼을 누른 손가락을 받지 않게 (controller가 봄)
   c.setData('uiButton', true);
-  c.on('pointerup', () => {
+  // 이 버튼에서 누르기 시작한 손가락만 받는다 — 끌던 도구를 버튼 위에 놓아도 안 눌림 (v0.15)
+  const armed = new Set<number>();
+  c.on('pointerdown', (p: Phaser.Input.Pointer) => armed.add(p.id));
+  c.on('pointerup', (p: Phaser.Input.Pointer) => {
+    if (!armed.delete(p.id)) return;
     scene.tweens.add({ targets: c, scale: 0.9, duration: 90, yoyo: true });
     onTap();
   });
+  c.on('pointerout', (p: Phaser.Input.Pointer) => armed.delete(p.id));
   return c;
 }
 

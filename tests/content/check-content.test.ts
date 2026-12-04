@@ -429,7 +429,7 @@ describe('E. 대사·자막 원칙', () => {
   });
   it('E4 금지 낱말', () => {
     const issues = run((p) => {
-      row(p, 'vo_ch01_s2_silly_crunch').text = '틀렸어!';
+      row(p, 'vo_ch01_s2_silly_bounce').text = '틀렸어!';
     });
     expect(codes(issues, 'error')).toContain('E4');
   });
@@ -468,7 +468,9 @@ describe('F. 장면 구성', () => {
   it('F1 엉뚱한 답이 4개보다 적으면', () => {
     const issues = run((p) => {
       const s = thorns(p);
-      s.answers = s.answers.filter((a) => a.id !== 'sil_bandage_mole');
+      s.answers = s.answers.filter(
+        (a) => a.id !== 'sil_bandage_mole' && a.id !== 'sil_glove_thorns',
+      );
     });
     expect(codes(issues, 'error')).toContain('F1');
   });
@@ -568,6 +570,113 @@ describe('F10. 숫자 카드에 맞는 조합이 있다', () => {
   });
 });
 
+describe('K. 장면 점검표 "데이터로 막기" (기획안 v0.17)', () => {
+  it('K1 끝 그림이 없으면, 흐름에 goal 칸이 없으면, 목적지가 무대 밖이면', () => {
+    const none = run((p) => {
+      thorns(p).goal = undefined;
+    });
+    expect(none.filter((i) => i.code === 'K1' && i.level === 'error')).toHaveLength(1);
+    const noFlow = run((p) => {
+      const s = thorns(p);
+      s.flow = s.flow.filter((f) => f !== 'goal');
+    });
+    expect(codes(noFlow, 'error')).toContain('K1');
+    const outside = run((p) => {
+      const g = thorns(p).goal;
+      if (g) g.at = { x: 2450, y: 300 }; // 가방 띠
+    });
+    expect(codes(outside, 'error')).toContain('K1');
+  });
+  it('K1 목적지가 대상 물체 상자 안이면 경고 (1-4 둥근 문이 용 뒤)', () => {
+    const issues = run(() => {});
+    expect(
+      issues.some((i) => i.code === 'K1' && i.level === 'warn' && i.where === 'ch01_s4_dragon'),
+    ).toBe(true);
+  });
+  it('K4 정답에 단서가 없거나, 단서 연출을 부르는 곳이 없거나, 맨손 정답이 아닌데 단서 연출이 비었으면', () => {
+    const missing = run((p) => {
+      const a = thorns(p).answers.find((x) => x.id === 'ans_mole');
+      if (a && a.kind !== 'silly') a.clue = undefined;
+    });
+    expect(codes(missing, 'error')).toContain('K4');
+    const orphan = run((p) => {
+      const a = thorns(p).answers.find((x) => x.id === 'ans_mole');
+      // 정답 연출은 손짓·기다림으로 나오는 곳이 아니라 단서가 될 수 없다
+      if (a && a.kind !== 'silly') a.clue = { anims: ['a_cut_path'], note: '…' };
+    });
+    expect(codes(orphan, 'error')).toContain('K4');
+    const empty = run((p) => {
+      const a = thorns(p).answers.find((x) => x.id === 'ans_mole');
+      if (a && a.kind !== 'silly') a.clue = { anims: [], note: '…' };
+    });
+    expect(codes(empty, 'error')).toContain('K4');
+    // 맨손 정답(분수 레버)은 비워도 됨 — 진짜 데이터가 통과
+    expect(
+      codes(
+        run(() => {}),
+        'error',
+      ),
+    ).not.toContain('K4');
+  });
+  it('K4·K6 연출에 화면 변화가 없으면 (말로만)', () => {
+    const issues = run((p) => {
+      const s = thorns(p);
+      s.anims.b_mole_peek = [{ do: 'line', id: 'vo_ch01_s2_bare_mole' }];
+      s.anims.s_thorn_grow = [
+        { do: 'move_hero', to: 'thorn_wall' },
+        { do: 'line', id: 'vo_ch01_s2_silly_grow' },
+      ];
+    });
+    expect(issues.filter((i) => i.code === 'K4').length).toBeGreaterThan(0);
+    expect(issues.filter((i) => i.code === 'K6').length).toBeGreaterThan(0);
+  });
+  it('K6 엉뚱한 답에 화면 변화 설명(change)이 없으면', () => {
+    const issues = run((p) => {
+      const a = thorns(p).answers.find((x) => x.id === 'sil_water_thorns');
+      if (a && a.kind === 'silly') a.change = undefined;
+    });
+    expect(codes(issues, 'error')).toContain('K6');
+  });
+});
+
+describe('F11. 시범이 정답을 보여 주지 않는다 (기획안 v0.15)', () => {
+  it('가방 시범이 정답 조합이면', () => {
+    const issues = run((p) => {
+      const d = thorns(p).demos;
+      if (d?.bag) d.bag = { tool: 'carrot', target: 'mole_hole' };
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('합치기 시범이 진짜 조합이면', () => {
+    const issues = run((p) => {
+      const d = thorns(p).demos;
+      if (d?.combine) d.combine = { ...d.combine, tool: 'glove', onto: 'scissors' };
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('그리기 시범 선이 받침 사이를 지나면', () => {
+    const issues = run((p) => {
+      const cue = thorns(p).anims.demo_draw?.find((c) => c.do === 'hand_draw');
+      if (cue && cue.do === 'hand_draw')
+        cue.path = [
+          { x: 700, y: 900 },
+          { x: 800, y: 700 },
+        ];
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('D3: 흐름에 demo:bag이 있는데 demos.bag이 없거나, goal이 있는데 장면 goal이 없으면', () => {
+    const issues = run((p) => {
+      const s = thorns(p);
+      if (s.demos) s.demos.bag = undefined;
+      s.goal = undefined;
+    });
+    const msgs = issues.filter((i) => i.code === 'D3').map((i) => i.message);
+    expect(msgs.some((m) => m.includes('demos.bag'))).toBe(true);
+    expect(msgs.some((m) => m.includes('goal'))).toBe(true);
+  });
+});
+
 describe('M. 챕터 지도 (PR5)', () => {
   const ch01 = (p: Project) => {
     const c = p.chapters.find((x) => x.data.id === 'ch01')?.data;
@@ -620,7 +729,7 @@ describe('G. 움직임·안전', () => {
   it('G1 아직 엔진에 없는 프리셋', () => {
     const issues = run((p) => {
       const o = thorns(p).objects.find((x) => x.id === 'cloud_1');
-      if (o && o.role === 'deco') o.alive = { preset: 'wiggle' };
+      if (o && o.role === 'deco') o.alive = { preset: 'hop' };
     });
     expect(codes(issues, 'error')).toContain('G1');
   });

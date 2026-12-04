@@ -70,6 +70,37 @@ describe('가방과 뚝딱 냄비 (형 결정 4·5)', () => {
     expect(bag.layout()[2]).toBeNull();
   });
 
+  it('끌어서 도구 위에 놓으면 냄비 없이 바로 합친다 (기획안 v0.15)', () => {
+    const bag = new Bag(thorns, 2);
+    bag.select('glove');
+    expect(bag.combine('glove', 'scissors')).toMatchObject({
+      kind: 'made',
+      result: 'big_scissors',
+    });
+    expect(bag.selected).toBeNull();
+    expect(bag.has('glove') || bag.has('scissors')).toBe(false);
+    expect(bag.has('big_scissors')).toBe(true);
+    // 칸은 그대로: 큰 가위는 다음 빈 칸, 장갑·가위 칸은 빈 칸
+    expect(bag.layout()).toEqual([null, null, 'carrot', 'watering_can', 'big_scissors']);
+  });
+
+  it('끌어서 안 맞는 도구 위에 놓으면 "퐁", 둘 다 가방에 그대로', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.combine('carrot', 'watering_can')).toEqual({
+      kind: 'pong',
+      returned: ['carrot', 'watering_can'],
+    });
+    expect(bag.inBag).toEqual(['glove', 'scissors', 'carrot', 'watering_can']);
+    expect(bag.combine('carrot', 'carrot')).toEqual({ kind: 'empty' });
+  });
+
+  it('끌어서 냄비에 놓으면 고르고 냄비를 톡 한 것과 같다', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.putInPot('glove')).toEqual({ kind: 'added', tool: 'glove' });
+    expect(bag.putInPot('scissors')).toMatchObject({ kind: 'made', result: 'big_scissors' });
+    expect(bag.putInPot('bandage')).toEqual({ kind: 'empty' });
+  });
+
   it('숨은 도구(반창고)는 풀숲에서 한 번만 줍는다', () => {
     const bag = new Bag(thorns, 2);
     expect(bag.hiddenAt('grass_tuft')).toBe('bandage');
@@ -99,10 +130,42 @@ describe('판정: 도구 × 대상', () => {
     });
   });
 
-  it('맨손: 대상의 맨손 반응, 두 번째부터 부기가 가방을 가리킴', () => {
-    const first = judgeUse(thorns, fallbacks, null, 'thorn_wall', 1, 2);
-    expect(first).toEqual({ kind: 'bare', anim: 'b_thorn_poke', common: false, pointBag: false });
-    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 2, 2)).toMatchObject({ pointBag: true });
+  it('맨손: 대상의 맨손 반응, 두 번째부터 부기가 가방을 가리킴 (반응 하나짜리 대상)', () => {
+    const first = judgeUse(thorns, fallbacks, null, 'mole_hole', 1, 2);
+    expect(first).toEqual({ kind: 'bare', anim: 'b_mole_peek', common: false, pointBag: false });
+    expect(judgeUse(thorns, fallbacks, null, 'mole_hole', 2, 2)).toMatchObject({ pointBag: true });
+  });
+
+  it('맨손 반응 목록: 첫 번째·두 번째가 다르고, 가방 가리키기는 목록을 다 본 다음 번부터 (v0.15)', () => {
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 1, 2)).toMatchObject({
+      anim: 'b_thorn_poke',
+      pointBag: false,
+    });
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 2, 2)).toMatchObject({
+      anim: 'b_thorn_hurt',
+      pointBag: false,
+    });
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 3, 2)).toMatchObject({
+      anim: 'b_thorn_hurt',
+      pointBag: true,
+    });
+  });
+
+  it('음식을 살아 있지 않은 대상에 쓰면 "여긴 먹을 입이 없네!", 살아 있으면 냠냠 (v0.15)', () => {
+    expect(judgeUse(dragon, fallbacks, 'ice_candy', 'fountain_lever', 0, 2)).toEqual({
+      kind: 'fallback',
+      anim: 'g_no_mouth',
+      common: true,
+    });
+    expect(judgeUse(dragon, fallbacks, 'cake', 'witch', 0, 2)).toEqual({
+      kind: 'fallback',
+      anim: 'g_munch',
+      common: true,
+    });
+    // 음식이 아닌 도구는 살아 있든 없든 그대로
+    expect(judgeUse(dragon, fallbacks, 'fan', 'fountain_lever', 0, 2)).toMatchObject({
+      anim: 'g_whoosh',
+    });
   });
 
   it('맨손 정답: 1-4 분수 레버 (형 결정 8)', () => {

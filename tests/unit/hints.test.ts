@@ -3,6 +3,7 @@ import { HintClock, PrankCounter } from '../../src/logic/hints';
 
 describe('힌트 시계 (15·30·45초, 3분 좁히기)', () => {
   const cfg = {
+    op_sec: 8,
     stage1_sec: 15,
     stage2_sec: 30,
     stage3_sec: 45,
@@ -10,6 +11,25 @@ describe('힌트 시계 (15·30·45초, 3분 좁히기)', () => {
     board_puzzle_max_sec: 60,
     board_puzzle_speedup: 0.5,
   };
+
+  it('0단계 조작 힌트: 가방을 안 집었으면 8초, 정답 힌트는 그 뒤부터 15·30·45초 (v0.15)', () => {
+    const c = new HintClock(cfg, false, true);
+    expect(c.advance(7.9)).toEqual([]);
+    expect(c.advance(0.1)).toEqual([{ kind: 'stage', stage: 0 }]);
+    expect(c.advance(14.9)).toEqual([]);
+    expect(c.advance(0.1)).toEqual([{ kind: 'stage', stage: 1 }]);
+    // 그 전에 가방 도구를 집으면 0단계는 없다
+    const d = new HintClock(cfg, false, true);
+    d.advance(5);
+    d.bagTouched();
+    expect(d.advance(10)).toEqual([{ kind: 'stage', stage: 1 }]);
+    // 맨손으로 만져도(의미 있는 입력) 가방을 안 집었으면 다시 8초 뒤 0단계
+    const e = new HintClock(cfg, false, true);
+    e.advance(6);
+    e.reset();
+    expect(e.advance(7)).toEqual([]);
+    expect(e.advance(1)).toEqual([{ kind: 'stage', stage: 0 }]);
+  });
 
   it('입력이 없으면 15·30·45초에 1·2·3단계', () => {
     const c = new HintClock(cfg, false);

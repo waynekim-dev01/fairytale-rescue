@@ -55,6 +55,23 @@ export const GameConfigSchema = z.strictObject({
     pot_w: pos,
     pot_h: pos,
   }),
+  drag: z.strictObject({
+    start_px: pos,
+    ghost_scale: pos,
+    ghost_offset_px: nonneg,
+    return_sec: pos,
+    hover_brighten: z.number().min(0).max(1),
+  }),
+  demo: z.strictObject({
+    combine_after_sec: pos,
+    draw_after_sec: pos,
+    draw_after_silly: count.min(1),
+    move_sec: pos,
+    press_sec: pos,
+  }),
+  clue: z.strictObject({
+    idle_sec: pos,
+  }),
   pot: z.strictObject({
     capacity: count.min(2),
   }),
@@ -96,8 +113,10 @@ export const GameConfigSchema = z.strictObject({
     card_y_px: pos,
     lift_px: nonneg,
     help_step_sec: pos,
+    help_line_sec: pos,
   }),
   hint: z.strictObject({
+    op_sec: pos,
     stage1_sec: pos,
     stage2_sec: pos,
     stage3_sec: pos,
@@ -136,6 +155,7 @@ export const GameConfigSchema = z.strictObject({
     wait_sec: z.strictObject({ short: pos, mid: pos, long: pos }),
     particles: z.strictObject({ few: count, some: count, many: count }),
     hero_walk_px_per_sec: pos,
+    tool_visit_fly_sec: pos,
   }),
   still: z.strictObject({
     saturation: ratio,

@@ -32,7 +32,13 @@ export const SceneObject = z.discriminatedUnion('role', [
     name: z.string().min(1),
     img: AssetId,
     ...Box,
-    bare_hand: Id.optional(),
+    /**
+     * 맨손 반응: 연출 하나, 또는 목록 — 첫 번째로 만지면 첫 연출, 두 번째부터 다음 것,
+     * 끝까지 가면 마지막 것 (v0.15 "정답엔 단서가 먼저": 덤불 두 번째 "가지가 아파 보여")
+     */
+    bare_hand: z.union([Id, z.array(Id).min(1)]).optional(),
+    /** 살아 있음 — 음식 공통 반응을 "먹을 입이 없네!"가 아니라 "냠냠"으로 (v0.15) */
+    living: z.literal(true).optional(),
     /** 이 물체가 말하는 화자 (대사표 화자 칸) — 그 화자의 대사가 나오면 이 물체가 들썩 (PR-A2) */
     voice: z.string().min(1).optional(),
     alive: MotionSpec.optional(),
@@ -80,6 +86,8 @@ export const SceneObject = z.discriminatedUnion('role', [
     anim: Id.optional(),
     alive: MotionSpec.optional(),
     hidden: z.literal(true).optional(),
+    /** false면 위에 그려져도 누르기·끌어다 놓기를 가로막지 않음 (1-2 굴 위 두더지, v0.15) */
+    touch: z.literal(false).optional(),
   }),
 ]);
 
@@ -117,6 +125,11 @@ const GoodAnswer = z.strictObject({
   anim: Id,
   /** method_key가 다른 답과 겹쳐도 되는 이유 (예: 원작 재현) — 기획안 10장 */
   shared_reason: z.string().min(1).optional(),
+  /**
+   * 단서 (기획안 v0.17 점검표 4 "정답마다 단서", 설계안 5-2절 ⑨): 그 정답의 이유가 보이고 들리는 연출과
+   * 사람이 읽는 한 줄. 빠지면 check-content K4 오류. 맨손 정답은 anims를 비워도 됨
+   */
+  clue: z.strictObject({ anims: z.array(Id), note: z.string().min(1) }).optional(),
 });
 
 const SillyAnswer = z.strictObject({
@@ -126,6 +139,8 @@ const SillyAnswer = z.strictObject({
   target: Id.optional(),
   via: DrawVia.optional(),
   anim: Id,
+  /** 화면에 보이는 변화 한 줄 (기획안 v0.17 점검표 6·7, 설계안 5-2절 ⑨). 빠지면 check-content K6 오류 */
+  change: z.string().min(1).optional(),
 });
 
 export const Answer = z
@@ -163,15 +178,30 @@ export const Mission = z.strictObject({
 });
 
 /**
- * 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive / anim:<연출> / outro_next,
- * 끝에 ?first(처음 할 때만) 또는 ?replay(다시 할 때만) — 설계안 6-2절 (PR-A2)
+ * 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive / anim:<연출> / outro_next /
+ * goal(끝 그림, v0.15), 끝에 ?first(처음 할 때만) 또는 ?replay(다시 할 때만) — 설계안 6-2절 (PR-A2)
  */
 export const FlowItem = z
   .string()
   .regex(
-    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next)(\?(first|replay))?$/,
-    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next 중 하나예요 (끝에 ?first·?replay 가능)',
+    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next|goal|demo:bag)(\?(first|replay))?$/,
+    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next, goal, demo:bag 중 하나예요 (끝에 ?first·?replay 가능)',
   );
+
+/** 끝 그림 (기획안 v0.15 R1): 목적지 대사와 자리 — 부기가 그 자리를 가리킨다 */
+export const Goal = z.strictObject({ line: LineRef, at: Pos });
+
+/**
+ * 처음 한 번 시범 (기획안 v0.15, 설계안 5-2절 ③). 정답을 보여 주면 안 된다 (check-content F11).
+ * - bag: 손이 tool을 가방에서 끌어 target에 놓음 → 그 조합의 진짜 반응 (흐름 칸 demo:bag)
+ * - combine: 손이 tool을 onto 위로 겹쳐 "퐁" — after_used 도구를 다 써 본 뒤 또는 놀이 시간이 지나면
+ * - draw: 연출 하나 (손이 빈 곳에 선을 그음) — 엉뚱한 반응을 몇 번 봤거나 놀이 시간이 지나면
+ */
+export const Demos = z.strictObject({
+  bag: z.strictObject({ tool: Id, target: Id }).optional(),
+  combine: z.strictObject({ tool: Id, onto: Id, after_used: z.array(Id).min(1) }).optional(),
+  draw: z.strictObject({ anim: Id }).optional(),
+});
 
 export const SceneSchema = z.strictObject({
   id: Id,
@@ -189,6 +219,12 @@ export const SceneSchema = z.strictObject({
   lines: z.record(Id, LineRef),
   /** 지도에서 다음에 반짝일 장소 번호 → 끝 대사 (flow의 outro_next, PR-A2) */
   outro_next: z.record(z.string().regex(/^\d$/), LineRef).optional(),
+  /** 끝 그림: 흐름 칸 goal, 귀 버튼, 부기 첫 누르기가 쓴다 (v0.15) */
+  goal: Goal.optional(),
+  /** 처음 한 번 시범 (v0.15) */
+  demos: Demos.optional(),
+  /** 도구 쓰기 단계에서 가만히 config clue.idle_sec초면 나오는 단서 연출 (v0.15, 1-4 꼬르륵) */
+  idle_clue: Id.optional(),
   tools: z.array(Tool).min(1),
   combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
   objects: z.array(SceneObject).min(1),
@@ -257,6 +293,8 @@ export type Chapter = z.infer<typeof ChapterSchema>;
 /** 도구 종류별 공통 반응 (content/common/fallbacks.json) */
 export const FallbacksSchema = z.strictObject({
   by_kind: z.record(ToolKind, Id),
+  /** 살아 있지 않은 대상에 쓸 때 종류별 반응 (v0.15: 음식 → "여긴 먹을 입이 없네!") */
+  by_kind_thing: z.partialRecord(ToolKind, Id).optional(),
   bare_hand: Id,
   pickup: Id,
   anims: z.record(Id, z.array(Cue).min(1)),

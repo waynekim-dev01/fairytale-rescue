@@ -8,6 +8,9 @@
     "light": "g_dazzle",
     "tool": "g_boing"
   },
+  "by_kind_thing": {
+    "food": "g_no_mouth"
+  },
   "bare_hand": "g_knock",
   "pickup": "g_pickup",
   "anims": {
@@ -16,6 +19,12 @@
       { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "$target", "preset": "squash", "amount": 0.2 },
       { "do": "line", "id": "vo_common_react_food" }
+    ],
+    "g_no_mouth": [
+      { "do": "move_hero", "to": "$target" },
+      { "do": "line", "id": "vo_common_react_food_thing" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
+      { "do": "tool_visit", "tool": "$tool", "at": "$target", "preset": "pop" }
     ],
     "g_splash": [
       { "do": "move_hero", "to": "$target" },

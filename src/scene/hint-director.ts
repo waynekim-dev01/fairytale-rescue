@@ -20,6 +20,10 @@ export interface HintHost {
   boogiLookAt(x: number, y: number): Promise<void>;
   boogiPoint(x: number, y: number): Promise<void>;
   renderBag(): void;
+  /** 0단계 조작 힌트 연출 (v0.15): 손가락이 가방을 톡톡 */
+  opHint(): void;
+  /** 연출 중이 아닐 때 매 순간 (시범·단서 시계용, v0.15) */
+  tick(dt: number): void;
 }
 
 /**
@@ -48,7 +52,8 @@ export class HintDirector {
 
   /** 놀이 단계 시작 */
   start(step: Step, toolUse: boolean): void {
-    this.clock = new HintClock(config.hint, step.board_puzzle !== undefined);
+    // 도구 쓰기 단계면 0단계 조작 힌트를 기다린다 (v0.15)
+    this.clock = new HintClock(config.hint, step.board_puzzle !== undefined, toolUse);
     this.hints = step.hints ?? (toolUse ? this.host.story.hints : undefined);
     this.toolUse = toolUse;
     this.last = this.now();
@@ -62,6 +67,11 @@ export class HintDirector {
       this.host.bag.narrowed = null;
       this.host.renderBag();
     }
+  }
+
+  /** 아이가 가방 도구를 집었다 (탭으로 고르기·끌기, v0.15) */
+  bagTouched(): void {
+    this.clock?.bagTouched();
   }
 
   /** 의미 있는 입력 → 시계 처음부터, 반짝임도 멈춤 */
@@ -91,10 +101,15 @@ export class HintDirector {
       if (e.kind === 'stage') this.stage(e.stage);
       else this.narrow();
     }
+    this.host.tick(dt);
   }
 
-  private stage(stage: 1 | 2 | 3): void {
+  private stage(stage: 0 | 1 | 2 | 3): void {
     events.emit({ ev: 'hint', stage });
+    if (stage === 0) {
+      this.host.opHint();
+      return;
+    }
     for (const pl of this.host.plugins()) pl.onHintStage?.(stage);
     const h = this.hints;
     if (!h) {

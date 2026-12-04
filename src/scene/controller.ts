@@ -5,36 +5,45 @@ import { events } from '../app/events';
 import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
-import { COMMON_LINES, ENGINE_SFX } from '../content/required';
+import { BOOGI_TAP_LINES, COMMON_LINES, ENGINE_SFX } from '../content/required';
 import type { Answer, Scene, Step } from '../content/schema/scene';
 import type { Cue } from '../cues/catalog';
 import { runCues } from '../cues/runner';
 import { PLUGINS } from '../interactions/index';
 import type { InteractionPlugin, PlayContext } from '../interactions/types';
-import { Bag } from '../logic/bag';
+import { Bag, type PotResult } from '../logic/bag';
+import { dropAction, hitName } from '../logic/drag';
 import { isTap } from '../logic/gestures';
 import { PrankCounter } from '../logic/hints';
 import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
 import { missionKey, pickQuestion } from '../logic/mission';
-import { gameRandom } from '../logic/rng';
+import { gameRandom, pickIndex } from '../logic/rng';
+import { StepWatch } from '../logic/step-watch';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
 import { cutTweens, takeTurn, tweenAsync } from '../motion/tween';
 import { progress, writeSave } from '../storage/save';
 import { ripple } from '../ui/widgets';
+import { DemoHand } from './demo-hand';
 import { HintDirector } from './hint-director';
 import type { Layers } from './layers';
 import { MissionBoard } from './mission-board';
 import type { SceneView } from './scene-view';
 import type { StillAlive } from './still-alive';
+import { ToolDrag } from './tool-drag';
 
-/** 누르고 있는 손가락 하나 (탭·그리기 구분용) */
+/** 누르고 있는 손가락 하나 (탭·그리기·끌기 구분용) */
 interface Press {
   x: number;
   y: number;
   maxMove: number;
   inBag: boolean;
+  /** 가방 도구에서 시작한 손가락이면 그 도구 (끌기 후보, v0.15) */
+  toolId?: string;
+  /** 끌기가 됐나 / 끌 수 없는 때라 탭으로만 볼 것인가 */
+  drag?: boolean;
+  noDrag?: boolean;
 }
 
 interface ActiveStep {
@@ -72,6 +81,18 @@ export class PlayController {
   private narrowTapSaid = false;
   /** 부기의 제자리 (힌트·도움 뒤 돌아올 곳) */
   private readonly boogiHome: { x: number; y: number };
+  /** 끌어다 놓기 (기획안 v0.15 R6): 손가락을 따라오는 도구 그림과 지금 끄는 도구 */
+  private readonly dragView: ToolDrag;
+  private dragging: { id: string; pointer: number } | null = null;
+  /** 장면 중 부기를 누른 횟수 (첫 번째 = 끝 그림, v0.15) / 바로 전 부기 누르기 대사 */
+  private boogiTaps = 0;
+  private lastBoogiLine = -1;
+  /** 시범 손 (v0.15) */
+  private readonly hand: DemoHand;
+  /** 놀이 단계 지켜보기: 합치기·그리기 시범, 가만히 단서 (v0.15) */
+  private watch: StepWatch | null = null;
+  /** 시간·횟수로 나오는 시범(합치기·그리기)을 켤까 — 브라우저 답 경로 시험은 끈다 (느린 시험 컴퓨터) */
+  timedDemos = true;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -82,6 +103,8 @@ export class PlayController {
   ) {
     this.bag = new Bag(story, config.pot.capacity);
     this.boogiHome = { x: view.boogi.x, y: view.boogi.y };
+    this.dragView = new ToolDrag(scene, layers.ui);
+    this.hand = new DemoHand(scene, layers.ui);
     view.redrawBag = () => this.renderBag();
     this.hints = new HintDirector({
       scene,
@@ -94,6 +117,8 @@ export class PlayController {
       boogiLookAt: (x, y) => this.boogiLookAt(x, y),
       boogiPoint: (x, y) => this.boogiPoint(x, y),
       renderBag: () => this.renderBag(),
+      opHint: () => this.opHint(),
+      tick: (dt) => this.tick(dt),
     });
     view.onObjectTap = (id, p) => this.onObjectTap(id, p);
     view.onToolTap = (id, p) => this.onToolTap(id, p);
@@ -109,6 +134,7 @@ export class PlayController {
       }
     });
     scene.events.once('shutdown', offLine);
+    this.bindOutside();
     const onButton = (over: Phaser.GameObjects.GameObject[]) =>
       over.some((o) => o.getData('uiButton') === true);
     scene.input.on(
@@ -120,11 +146,13 @@ export class PlayController {
           return;
         }
         const strip = bagStrip(config.bag.side, config.bag.width_px, config.screen.design_width);
+        const toolId = over.map((o) => o.getData('toolId') as string | undefined).find((t) => t);
         this.presses.set(p.id, {
           x: p.x,
           y: p.y,
           maxMove: 0,
           inBag: p.x >= strip.x0 && p.x <= strip.x1,
+          toolId,
         });
         for (const pl of this.plugins()) pl.onPointerDown?.(p);
       },
@@ -133,13 +161,27 @@ export class PlayController {
       const press = this.presses.get(p.id);
       if (!press || !p.isDown) return;
       press.maxMove = Math.max(press.maxMove, Math.hypot(p.x - press.x, p.y - press.y));
+      // 가방 도구에서 시작한 손가락이 움직이면 끌기 (v0.15) — 그리기 조작에는 넘기지 않는다
+      if (press.toolId && !press.drag && !press.noDrag && press.maxMove > config.drag.start_px)
+        this.startDrag(p, press, press.toolId);
+      if (press.drag) {
+        this.dragView.move(p.x, p.y);
+        this.dragView.highlight(this.view.hitAt(p).image ?? null);
+        return;
+      }
       const stroke = !this.wasTap(p);
       for (const pl of this.plugins()) pl.onPointerMove?.(p, stroke);
     });
     scene.input.on(
       'pointerup',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-        if (!this.presses.has(p.id) || onButton(over)) return;
+        const press = this.presses.get(p.id);
+        if (press?.drag) {
+          this.presses.delete(p.id);
+          this.drop(p);
+          return;
+        }
+        if (!press || onButton(over)) return;
         const tap = this.wasTap(p);
         let handled = false;
         for (const pl of this.plugins()) handled = pl.onPointerUp?.(p, tap) || handled;
@@ -155,6 +197,15 @@ export class PlayController {
         }
       },
     );
+  }
+
+  private bindOutside(): void {
+    // 끌던 손가락을 화면 밖에서 뗐을 때: 도구는 가방으로 (v0.15)
+    this.scene.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => {
+      const press = this.presses.get(p.id);
+      this.presses.delete(p.id);
+      if (press?.drag) this.drop(p, true);
+    });
   }
 
   get isBusy(): boolean {
@@ -175,6 +226,7 @@ export class PlayController {
   /** 의미 있는 입력 (도구 고르기·쓰기·냄비·그리기·대상 누르기·줍기·카드·연타) → 힌트 시계 처음부터 */
   private meaningful(): void {
     this.hints.meaningful();
+    this.watch?.meaningful();
   }
 
   /** 놀이 단계 하나 (flow의 play:<단계>). 끝나면 resolve */
@@ -205,6 +257,7 @@ export class PlayController {
         }
       }
       this.hints.start(data, step.toolUse);
+      this.watch = this.makeWatch(step);
       // 이 단계를 끝낼 조작이 엔진에 없으면 (check-content가 막지만 혹시라도) 멈추지 않고 넘어간다
       if (!canFinish) {
         console.warn(`단계 ${stepId}: 끝낼 조작이 없어서 넘어가요`);
@@ -218,6 +271,7 @@ export class PlayController {
     const step = this.active;
     if (!step || step.id !== stepId) return;
     this.active = null;
+    this.watch = null;
     this.hints.stop();
     for (const pl of step.plugins) pl.stop();
     this.bag.deselect();
@@ -242,7 +296,7 @@ export class PlayController {
       drawAnswer: (target) => this.drawAnswer(step, target),
       finishStep: (helped) => this.finishStep(step.id, helped),
       runAnim: (anim, target) => this.perform(anim, target, 2),
-      say: (ref) => voice.say(ref, 2),
+      say: (ref, priority = 2) => voice.say(ref, priority),
     };
   }
 
@@ -263,7 +317,12 @@ export class PlayController {
   }
 
   private onToolTap(id: string, p: Phaser.Input.Pointer): void {
-    if (!this.wasTap(p)) return;
+    if (this.isDragPress(p) || !this.wasTap(p)) return;
+    this.toolTapped(id);
+  }
+
+  /** 도구를 톡 (탭, 또는 끌다가 제자리에 놓음): 고르기 ↔ 내려놓기 */
+  private toolTapped(id: string): void {
     const icon = this.view.toolIcon(id);
     if (this.isBusy || !this.active?.toolUse) {
       if (icon) void playOnce(this.scene, icon, 'squash');
@@ -284,36 +343,311 @@ export class PlayController {
     this.bag.select(id);
     playSfx(ENGINE_SFX.tap);
     this.renderBag();
+    this.bagTouched();
     this.meaningful();
     events.emit({ ev: 'tool_select', tool: this.bag.selected });
   }
 
   private onPotTap(p: Phaser.Input.Pointer): void {
-    if (!this.wasTap(p)) return;
+    if (this.isDragPress(p) || !this.wasTap(p)) return;
     void playOnce(this.scene, this.view.pot, 'squash');
     if (this.isBusy || !this.active?.combine) return;
-    const r = this.bag.tapPot();
+    this.potResult(this.bag.tapPot());
+  }
+
+  /** 냄비·합치기 결과 (탭으로 냄비, 끌어서 냄비, 끌어서 도구 위 — 모두 같은 결과) */
+  private potResult(r: PotResult, via?: 'drag'): void {
     this.renderBag();
     if (r.kind === 'empty') return;
     this.meaningful();
+    const tag = via ? { via } : {};
     if (r.kind === 'added') {
       playSfx(ENGINE_SFX.tap);
-      events.emit({ ev: 'pot', result: 'added', tools: [r.tool] });
+      events.emit({ ev: 'pot', result: 'added', tools: [r.tool], ...tag });
       burst(this.scene, this.layers.stage, 'sparkle', this.view.pot.x, this.view.pot.y, 'few');
     } else if (r.kind === 'returned') {
-      events.emit({ ev: 'pot', result: 'returned', tools: r.returned });
+      events.emit({ ev: 'pot', result: 'returned', tools: r.returned, ...tag });
     } else if (r.kind === 'pong') {
-      events.emit({ ev: 'pot', result: 'pong', tools: r.returned });
+      events.emit({ ev: 'pot', result: 'pong', tools: r.returned, ...tag });
       playSfx(ENGINE_SFX.pong);
+      // 두 도구가 부딪혀 "퐁" (기획안 4장 combine)
+      for (const id of r.returned) {
+        const icon = this.view.toolIcon(id);
+        if (icon) void playOnce(this.scene, icon, 'squash', { amount: 0.3 });
+      }
       void this.busyWhile(voice.say(COMMON_LINES.potPong, 2));
     } else if (r.kind === 'made') {
-      events.emit({ ev: 'pot', result: `made:${r.result}`, tools: r.used });
+      events.emit({ ev: 'pot', result: `made:${r.result}`, tools: r.used, ...tag });
+      // 스스로 합쳤으면 합치기 시범은 필요 없다 (봤음으로 적음, v0.15)
+      this.watch?.skip('combine_demo');
+      this.markSeen('demo:combine');
       void this.perform(r.anim, undefined, 2);
     }
   }
 
+  // ───────────── 끌어다 놓기 (기획안 v0.15 R6, 설계안 5-2절 ①) ─────────────
+
+  /** 이 손가락이 도구를 끄는 중인가 (그러면 물체·도구·냄비의 탭 반응은 하지 않는다) */
+  private isDragPress(p: Phaser.Input.Pointer): boolean {
+    return this.presses.get(p.id)?.drag === true;
+  }
+
+  /**
+   * 끌기 시작: 도구 쓰기 단계이고, 연출 중이 아니고, 쓸 수 있는 도구일 때만.
+   * 안 되면 이 손가락은 탭으로만 본다 (도구를 누른 채 떼면 지금처럼 말랑·좁히기 안내).
+   */
+  private startDrag(p: Phaser.Input.Pointer, press: Press, id: string): void {
+    const tool = this.story.tools.find((t) => t.id === id);
+    if (
+      this.dragging ||
+      this.isBusy ||
+      !this.active?.toolUse ||
+      !tool ||
+      !this.bag.has(id) ||
+      !this.bag.usable(id)
+    ) {
+      press.noDrag = true;
+      return;
+    }
+    press.drag = true;
+    this.dragging = { id, pointer: p.id };
+    this.view.setDragging(id);
+    this.dragView.start(tool.icon, p.x, p.y);
+    playSfx(ENGINE_SFX.tap);
+    this.bagTouched();
+    this.meaningful();
+  }
+
+  /** 끌던 도구를 놓음: 놓은 자리에 따라 쓰기·합치기·냄비·탭·가방으로 */
+  private drop(p: Phaser.Input.Pointer, outside = false): void {
+    const d = this.dragging;
+    this.dragging = null;
+    if (!d) return;
+    const hit = outside ? ({ kind: 'none' } as const) : this.view.hitAt(p).hit;
+    let a = dropAction(d.id, hit, this.active?.combine === true);
+    // 그새 단계가 끝났거나 연출이 시작됐으면 가방으로 (판정하지 않음)
+    if (this.isBusy || !this.active?.toolUse || !this.bag.has(d.id)) a = { kind: 'return' };
+    events.emit({ ev: 'drag', tool: d.id, to: a.kind, on: hitName(hit) });
+    const slot = this.view.slotOf(d.id);
+    const back = () => {
+      void this.dragView.returnTo(slot?.x ?? p.x, slot?.y ?? p.y).then(() => {
+        this.view.setDragging(null);
+      });
+    };
+    switch (a.kind) {
+      case 'use': {
+        const c = this.view.centerOf(a.target);
+        void this.dragView.dropInto(p.x, c ? (p.y + c.y) / 2 : p.y);
+        this.view.setDragging(null);
+        void this.useOn(a.target, d.id, 'drag');
+        return;
+      }
+      case 'combine': {
+        const at = this.view.slotOf(a.with);
+        const r = this.bag.combine(d.id, a.with);
+        if (r.kind === 'made' && at) void this.dragView.dropInto(at.x, at.y);
+        else back();
+        this.view.setDragging(null);
+        this.potResult(r, 'drag');
+        return;
+      }
+      case 'pot': {
+        void this.dragView.dropInto(this.view.pot.x, this.view.pot.y);
+        this.view.setDragging(null);
+        void playOnce(this.scene, this.view.pot, 'squash');
+        this.potResult(this.bag.putInPot(d.id), 'drag');
+        return;
+      }
+      case 'tap':
+        back();
+        this.toolTapped(d.id);
+        return;
+      default: {
+        // 빈 곳: 가방으로 톡 (실패 아님 — 소리·대사 없음). 물체·냄비 위였으면 그게 말랑
+        back();
+        const bump =
+          a.bump === 'pot'
+            ? this.view.pot
+            : a.bump
+              ? this.view.objects.get(a.bump)?.sprite
+              : undefined;
+        if (bump) void playOnce(this.scene, bump, 'squash');
+      }
+    }
+  }
+
+  // ───────────── 처음 한 번 시범·조작 힌트 (기획안 v0.15, 설계안 5-2절 ③④) ─────────────
+
+  private seen(key: string): boolean {
+    return progress().seen.includes(key);
+  }
+
+  private markSeen(key: string): void {
+    const pr = progress();
+    if (pr.seen.includes(key)) return;
+    pr.seen.push(key);
+    void writeSave();
+  }
+
+  /** 이 놀이 단계에서 지켜볼 것: 아직 안 본 시범 (합치기는 합치기 단계, 그리기는 그리기 단계) */
+  private makeWatch(step: ActiveStep): StepWatch {
+    const d = this.story.demos;
+    const c = config.demo;
+    return new StepWatch(
+      {
+        combineAfterSec: c.combine_after_sec,
+        drawAfterSec: c.draw_after_sec,
+        drawAfterSilly: c.draw_after_silly,
+        idleClueSec: config.clue.idle_sec,
+      },
+      {
+        combine:
+          step.combine && d?.combine && !this.seen('demo:combine')
+            ? { afterUsed: d.combine.after_used }
+            : undefined,
+        draw: !!d?.draw && step.plugins.some((pl) => pl.strokes) && !this.seen('demo:draw'),
+        // 가만히 있으면 단서 (v0.15 R5, 1-4 용 배 꼬르륵) — 도구 쓰기 단계에서
+        idleClue: step.toolUse && !!this.story.idle_clue,
+      },
+    );
+  }
+
+  /** 연출 중이 아닐 때 매 순간 (HintDirector가 부름): 시범·단서 시계 */
+  private tick(dt: number): void {
+    if (!this.watch || this.dragging) return;
+    const e = this.watch.advance(dt);
+    if (!e) return;
+    if (e === 'combine_demo' || e === 'draw_demo') {
+      if (!this.timedDemos) {
+        this.watch.skip(e);
+        return;
+      }
+      void this.timedDemo(e);
+      return;
+    }
+    // 가만히 단서: 판정을 막지 않는 연출, 대사는 힌트처럼 기다렸다 나옴
+    const anim = this.story.idle_clue;
+    this.watch.shown('idle_clue');
+    if (!anim) return;
+    events.emit({ ev: 'idle_clue', anim });
+    void this.perform(anim, undefined, 4, false);
+  }
+
+  /** 흐름 칸 demo:<종류> — 지금은 가방 시범만 (처음 들어간 장면에서 한 번) */
+  async demo(kind: string): Promise<void> {
+    if (kind === 'bag') await this.demoBag();
+  }
+
+  /**
+   * 가방 시범: "잘 봐! 가방에서 하나 꺼내서…" → 손이 정답 아닌 도구를 끌어다 문제 물체에 놓음 →
+   * 그 조합의 진짜 반응 → "이렇게 끌어다 놓는 거야. 이제 네 차례!". 아이 시도로 세지 않는다.
+   */
+  private async demoBag(): Promise<void> {
+    const d = this.story.demos?.bag;
+    const fb = content.fallbacks;
+    if (!d || !fb || this.seen('demo:bag')) return;
+    const tool = this.story.tools.find((t) => t.id === d.tool);
+    const from = this.view.slotOf(d.tool);
+    const to = this.view.centerOf(d.target);
+    if (!tool || !from || !to) return;
+    events.emit({ ev: 'demo', kind: 'bag', state: 'start' });
+    await this.busyWhile(
+      (async () => {
+        await Promise.all([
+          voice.say(COMMON_LINES.demoWatch, 3),
+          this.hand.drag(from, to, tool.icon),
+        ]);
+        const r = judgeUse(
+          this.story,
+          fb,
+          d.tool,
+          d.target,
+          0,
+          config.bag.bare_hand_bag_point_from,
+        );
+        const anim = r.kind === 'answer' ? r.answer.anim : r.anim;
+        await this.perform(anim, d.target, 2, true, d.tool);
+        await voice.say(COMMON_LINES.demoTurn, 3);
+      })(),
+    );
+    this.markSeen('demo:bag');
+    events.emit({ ev: 'demo', kind: 'bag', state: 'end' });
+  }
+
+  /** 놀이 단계 안에서 시간·횟수로 나오는 시범 (합치기·그리기). 끝나면 힌트 시계 처음부터 */
+  private async timedDemo(e: 'combine_demo' | 'draw_demo'): Promise<void> {
+    const watch = this.watch;
+    const kind = e === 'combine_demo' ? 'combine' : 'draw';
+    watch?.shown(e);
+    this.markSeen(`demo:${kind}`);
+    events.emit({ ev: 'demo', kind, state: 'start' });
+    if (e === 'combine_demo') await this.busyWhile(this.combineDemo());
+    else {
+      const anim = this.story.demos?.draw?.anim;
+      if (anim) await this.perform(anim, undefined, 3);
+    }
+    events.emit({ ev: 'demo', kind, state: 'end' });
+    if (this.watch === watch) {
+      watch?.meaningful();
+      this.hints.meaningful();
+    }
+  }
+
+  /** 합치기 시범: 손이 가방 안에서 정답 아닌 두 도구를 겹쳐 "퐁" (조작은 배우고 정답은 안 들킴) */
+  private async combineDemo(): Promise<void> {
+    const d = this.story.demos?.combine;
+    const tool = d ? this.story.tools.find((t) => t.id === d.tool) : undefined;
+    const from = d ? this.view.slotOf(d.tool) : undefined;
+    const onto = d ? this.view.slotOf(d.onto) : undefined;
+    if (!d || !tool || !from || !onto) return;
+    await voice.say(COMMON_LINES.combineTip, 3);
+    await this.hand.drag(from, onto, tool.icon);
+    playSfx(ENGINE_SFX.pong);
+    for (const id of [d.tool, d.onto]) {
+      const icon = this.view.toolIcon(id);
+      if (icon) void playOnce(this.scene, icon, 'squash', { amount: 0.3 });
+    }
+    await voice.say(COMMON_LINES.combineTry, 3);
+  }
+
+  /**
+   * 0단계 조작 힌트 (8초, 가방을 아직 안 집었을 때): "가방에서 하나 꺼내 볼래?" + 손가락이 가방을 톡톡,
+   * 가방 도구가 모두 같이 들썩 (정답 도구만 움직이지 않음 — CLAUDE.md). 판정을 막지 않는다.
+   */
+  private opHint(): void {
+    void this.hint4(COMMON_LINES.nudgeBag);
+    const slots = this.bag
+      .layout()
+      .map((id) => (id ? this.view.slotOf(id) : undefined))
+      .filter((p): p is { x: number; y: number } => p !== undefined);
+    const first = slots[0];
+    const last = slots[slots.length - 1];
+    if (!first || !last) return;
+    const strip = bagStrip(config.bag.side, config.bag.width_px, config.screen.design_width);
+    const edge = config.bag.side === 'left' ? strip.x1 : strip.x0;
+    void this.hand.tap({ x: edge + (first.x - edge) * 0.35, y: (first.y + last.y) / 2 }, 2);
+    for (const id of this.bag.inBag) {
+      const icon = this.view.toolIcon(id);
+      if (icon) void playOnce(this.scene, icon, 'pop', { overshoot: 1.12 });
+    }
+  }
+
+  private hint4(ref: string): Promise<unknown> {
+    return voice.say(ref, 4);
+  }
+
+  /** 가방 도구를 집었다 (탭으로 고르기·끌기) — 8초 조작 힌트를 끈다 (v0.15) */
+  private bagTouched(): void {
+    this.hints.bagTouched();
+  }
+
+  /**
+   * 부기 누르기 (기획안 v0.15): 놀이 단계에서 처음 누르면 끝 그림(목적지 대사 + 가리키기),
+   * 두 번째부터는 부기 누르기 대사를 돌려 씀(바로 전 것 빼고, 장난 순위). 단계 밖에선 들썩만.
+   * 힌트 시계는 건드리지 않는다 (부기 찌르기는 의미 있는 입력이 아님 — 기획안 4장).
+   */
   private onBoogiTap(p: Phaser.Input.Pointer): void {
-    if (!this.wasTap(p)) return;
+    if (this.isDragPress(p) || !this.wasTap(p)) return;
     void playOnce(this.scene, this.view.boogiSprite, 'pop');
     events.emit({
       ev: 'tap',
@@ -322,10 +656,47 @@ export class PlayController {
       hit: 'boogi',
       tool: this.bag.selected,
     });
+    if (!this.active || this.plugins().some((pl) => pl.capturesTaps)) return;
+    this.boogiTaps += 1;
+    if (this.boogiTaps === 1 && this.active.toolUse && this.story.goal) {
+      void this.goal(2);
+      return;
+    }
+    const i = pickIndex(BOOGI_TAP_LINES.length, this.lastBoogiLine, gameRandom);
+    this.lastBoogiLine = i;
+    const line = BOOGI_TAP_LINES[i];
+    if (line) void voice.say(line, 5);
+  }
+
+  /**
+   * 끝 그림 (기획안 v0.15 R1): 목적지 대사를 하며 부기가 목적지를 가리키고, 목적지에서 반짝.
+   * 흐름 칸 goal(3순위), 귀 버튼·부기 첫 누르기(2순위). 판정을 막지 않는다.
+   */
+  async goal(priority: Priority): Promise<void> {
+    const g = this.story.goal;
+    if (!g) return;
+    const speech = voice.say(g.line, priority);
+    // 목적지에서 반짝 — 색 빠진 세상 위(ui 층)에 그려서 금빛 그대로 눈에 띄게
+    burst(this.scene, this.layers.ui, 'sparkle', g.at.x, g.at.y, 'some');
+    await Promise.all([speech, this.boogiPoint(g.at.x, g.at.y)]);
+  }
+
+  /**
+   * 귀 버튼 (그림 3차 + v0.15): 도구 쓰기 단계면 끝 그림, 그 밖엔 마지막 안내 대사
+   * (카드·연타·미션 질문, 콕 누르기 안내 …). 말한 대사 ID를 돌려준다 (기록용).
+   */
+  listen(): string | undefined {
+    if (this.active?.toolUse && this.story.goal && !this.overlay) {
+      void this.goal(2);
+      return this.story.goal.line;
+    }
+    const ref = voice.lastGuide ?? this.story.lines.problem ?? this.story.lines.intro;
+    if (ref) void voice.say(ref, 2);
+    return ref;
   }
 
   private onObjectTap(id: string, p: Phaser.Input.Pointer): void {
-    if (!this.wasTap(p)) return;
+    if (this.isDragPress(p) || !this.wasTap(p)) return;
     const v = this.view.objects.get(id);
     const o = v?.data;
     if (!o || !v?.sprite) return;
@@ -440,20 +811,35 @@ export class PlayController {
     });
   }
 
-  /** 손에 든 도구(없으면 맨손)를 대상에 쓴다 */
-  private async useOn(target: string): Promise<void> {
-    const tool = this.bag.selected;
+  /** 도구(탭-탭이면 손에 든 도구, 끌기면 끈 도구, 없으면 맨손)를 대상에 쓴다 */
+  private async useOn(
+    target: string,
+    tool: string | null = this.bag.selected,
+    via?: 'drag',
+  ): Promise<void> {
+    const tag = via ? { via } : {};
     const n = tool ? 0 : (this.bareCount.get(target) ?? 0) + 1;
     if (!tool) this.bareCount.set(target, n);
     const fb = content.fallbacks;
     if (!fb) return;
     const r = judgeUse(this.story, fb, tool, target, n, config.bag.bare_hand_bag_point_from);
     this.meaningful();
+    // 시범 시계 (v0.15): 써 본 도구, 엉뚱한 반응(엉뚱한 답·도구 공통 반응) 횟수
+    if (tool) this.watch?.toolUsed(tool);
+    if ((r.kind === 'answer' && r.answer.kind === 'silly') || r.kind === 'fallback')
+      this.watch?.sillySeen();
     if (config.bag.deselect_after_use) this.bag.deselect();
     this.renderBag();
     if (r.kind === 'answer') {
-      events.emit({ ev: 'attempt', tool, target, result: r.answer.kind, answer: r.answer.id });
-      await this.answer(r.answer, target);
+      events.emit({
+        ev: 'attempt',
+        tool,
+        target,
+        result: r.answer.kind,
+        answer: r.answer.id,
+        ...tag,
+      });
+      await this.answer(r.answer, target, tool ?? undefined);
     } else if (r.kind === 'bare') {
       events.emit({ ev: 'attempt', tool, target, result: 'bare_hand' });
       await this.perform(r.anim, target, 2);
@@ -465,16 +851,16 @@ export class PlayController {
           ]),
         );
     } else {
-      events.emit({ ev: 'attempt', tool, target, result: 'fallback' });
-      await this.perform(r.anim, target, 2);
+      events.emit({ ev: 'attempt', tool, target, result: 'fallback', ...tag });
+      await this.perform(r.anim, target, 2, true, tool ?? undefined);
     }
   }
 
   /** 정답·숨은 정답이면 연출 뒤 단계를 끝내고, 엉뚱한 답이면 연출만 */
-  private async answer(a: Answer, target?: string): Promise<void> {
+  private async answer(a: Answer, target?: string, tool?: string): Promise<void> {
     const step = this.active;
     const win = solves(a);
-    await this.perform(a.anim, target, win ? 1 : 2);
+    await this.perform(a.anim, target, win ? 1 : 2, true, tool);
     if (win && step?.data.until === 'answer') {
       const at = target
         ? this.view.centerOf(target)
@@ -510,6 +896,7 @@ export class PlayController {
     target: string | undefined,
     priority: Priority,
     busy = true,
+    tool?: string,
   ): Promise<void> {
     const cues: Cue[] | undefined = this.story.anims[animId] ?? content.fallbacks?.anims[animId];
     if (!cues) return Promise.resolve();
@@ -519,6 +906,7 @@ export class PlayController {
       layers: this.layers,
       still: this.still,
       target,
+      tool,
       linePriority: priority,
       styleDrawing: (style) => {
         for (const pl of this.plugins()) pl.style?.(style);

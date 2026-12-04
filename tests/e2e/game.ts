@@ -112,12 +112,27 @@ export class Game {
     });
   }
 
-  /** 시작 화면 "시작!" → 챕터 지도 (기획안 v0.12) */
+  /**
+   * 처음 한 번 시범(가방·합치기·그리기, 기획안 v0.15)을 "봤음"으로 적는다 — 저장된 진행에 바로.
+   * GitHub 시험 컴퓨터는 그래픽을 소프트웨어로 그려서 게임 속 움직임이 수십 배 느리다:
+   * 가방 시범 하나에 1분 반이 걸려 답 경로 시험의 기다림 한도를 넘는다. 시범은 demo.spec.ts가 따로 시험.
+   */
+  async skipDemos(): Promise<void> {
+    await this.page.evaluate(() => {
+      const pr = (
+        window as unknown as { __ftr: { progress(): { seen: string[] } } }
+      ).__ftr.progress();
+      for (const k of ['demo:bag', 'demo:combine', 'demo:draw'])
+        if (!pr.seen.includes(k)) pr.seen.push(k);
+    });
+  }
+
   /**
    * 시작 화면 → 지도. 처음 켤 때 나오는 프롤로그(PR-A2)는 건너뛴다 — 프롤로그 자체는 story.spec.ts가 시험.
-   * (이야기 화면의 finish()는 "본 것"으로 적고 지도로 보낸다)
+   * (이야기 화면의 finish()는 "본 것"으로 적고 지도로 보낸다). 시범도 건너뛴다 ({ demos: true }면 그대로)
    */
-  async openMap(): Promise<void> {
+  async openMap(opts: { demos?: boolean } = {}): Promise<void> {
+    if (!opts.demos) await this.skipDemos();
     await this.tapAt(1280, 960);
     await this.page.waitForFunction(
       () => {
@@ -164,11 +179,14 @@ export class Game {
     }, sceneNo);
   }
 
-  /** 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용) */
-  async startScene(index: number): Promise<void> {
+  /**
+   * 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용).
+   * 시범은 건너뛴다 — 시범을 시험할 때는 { demos: true }
+   */
+  async startScene(index: number, opts: { demos?: boolean } = {}): Promise<void> {
     const no = [2, 4][index];
     if (no === undefined) throw new Error(`장면 ${index}가 없어요`);
-    await this.openMap();
+    await this.openMap(opts);
     await this.tapPlace(no);
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
@@ -202,13 +220,18 @@ export class Game {
     );
   }
 
-  /** 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 (GitHub 시험 컴퓨터는 느려서 시간으로 잼) */
-  async untilStep(stepId: string): Promise<void> {
+  /**
+   * 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 (GitHub 시험 컴퓨터는 느려서 시간으로 잼).
+   * 답 경로 시험이 흔들리지 않게 3분 좁히기와 시간·횟수로 나오는 시범(합치기·그리기)을 끈다 —
+   * 시범을 시험할 때는 { demos: true }.
+   */
+  async untilStep(stepId: string, opts: { demos?: boolean; waitMs?: number } = {}): Promise<void> {
     const spot = await this.emptySpot();
-    const deadline = Date.now() + WAIT_MS;
+    const deadline = Date.now() + (opts.waitMs ?? WAIT_MS);
     while (Date.now() < deadline) {
       if ((await this.step()) === stepId) {
         await this.noNarrowing();
+        if (!opts.demos) await this.noTimedDemos();
         return;
       }
       await this.tapAt(spot.x, spot.y);
@@ -228,6 +251,20 @@ export class Game {
         hints?: { clock?: { narrowed: boolean } };
       };
       if (play?.hints?.clock) play.hints.clock.narrowed = true;
+    });
+  }
+
+  /**
+   * 이 장면에서 시간·횟수로 나오는 시범(합치기 40초·그리기 엉뚱 2번, 기획안 v0.15)을 끈다.
+   * 느린 시험 컴퓨터에서 40초가 금방 지나 시범 연출 중에 누른 손짓이 말랑만 하고 묻히지 않게.
+   * 시범 자체는 demo.spec.ts가 시험한다.
+   */
+  async noTimedDemos(): Promise<void> {
+    await this.page.evaluate(() => {
+      const play = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play as unknown as {
+        timedDemos?: boolean;
+      };
+      if (play) play.timedDemos = false;
     });
   }
 
@@ -252,6 +289,42 @@ export class Game {
     if (!pos) throw new Error(`가방에 ${id}가 없어요`);
     await this.tapAt(pos.x, pos.y);
     await this.page.waitForTimeout(150);
+  }
+
+  /** 가방 도구 자리 (게임 좌표) */
+  async toolPos(id: string): Promise<Pos> {
+    const pos = await this.page.evaluate((tool) => {
+      const icon = (window as unknown as W).__ftr.game.scene
+        .getScene('scene')
+        ?.view?.toolIcon(tool);
+      const m = icon?.getWorldTransformMatrix();
+      return m ? { x: m.tx, y: m.ty } : null;
+    }, id);
+    if (!pos) throw new Error(`가방에 ${id}가 없어요`);
+    return pos;
+  }
+
+  async objPos(id: string): Promise<Pos> {
+    const pos = await this.page.evaluate(
+      (obj) =>
+        (window as unknown as W).__ftr.game.scene.getScene('scene')?.view?.centerOf(obj) ?? null,
+      id,
+    );
+    if (!pos) throw new Error(`물체 ${id}가 없어요`);
+    return pos;
+  }
+
+  /** 가방 도구를 손가락으로 끌어다 놓기 (기획안 v0.15): to = 게임 좌표 */
+  async dragTool(tool: string, to: Pos): Promise<void> {
+    const from = await this.toolPos(tool);
+    const { mouse } = this.page;
+    await mouse.move(...(await this.toScreen(from.x, from.y)));
+    await mouse.down();
+    await mouse.move(...(await this.toScreen(from.x - 30, from.y)), { steps: 3 });
+    await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.page.waitForTimeout(120);
+    await mouse.up();
+    await this.page.waitForTimeout(200);
   }
 
   async tapObj(id: string): Promise<void> {

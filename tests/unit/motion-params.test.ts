@@ -30,10 +30,10 @@ describe('움직임 조절값', () => {
     expect(presetDuration(presetParams(config, 'breathe'))).toBe(3.2);
   });
 
-  it('준비된 프리셋 5종 (말랑·둥실·숨쉬기·흔들·팝)', () => {
+  it('준비된 프리셋 7종 (말랑·둥실·숨쉬기·흔들·팝 + v0.15 쑥·부르르)', () => {
     const ready = Object.entries(PRESETS)
       .filter(([, p]) => p.ready)
       .map(([n]) => n);
-    expect(ready.sort()).toEqual(['bob', 'breathe', 'pop', 'squash', 'sway']);
+    expect(ready.sort()).toEqual(['bob', 'breathe', 'grow', 'pop', 'squash', 'sway', 'wiggle']);
   });
 });

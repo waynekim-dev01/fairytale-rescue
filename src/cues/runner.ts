@@ -25,6 +25,8 @@ export interface CueContext {
   layers: Layers;
   still: StillAlive;
   target?: string;
+  /** 지금 쓴 도구 ("$tool", v0.15) */
+  tool?: string;
   linePriority: Priority;
   /** 그린 선 모양 바꾸기 (그리기 조작이 받아 처리) */
   styleDrawing?: (style: string) => void;
@@ -128,10 +130,47 @@ async function handDraw(ctx: CueContext, path: readonly { x: number; y: number }
   hand.destroy();
 }
 
+/**
+ * 쓴 도구가 대상 자리에 나타나 프리셋대로 움직이고(통 튕김·흐물흐물) 가방 칸으로 톡 날아 돌아간다 (v0.15).
+ * 도구는 가방에 그대로 있다 — 그림만 다녀온다.
+ */
+async function toolVisit(
+  ctx: CueContext,
+  toolId: string,
+  at: string,
+  preset: string | undefined,
+  burstKind: Parameters<typeof burst>[2] | undefined,
+): Promise<void> {
+  const { scene, view, layers } = ctx;
+  const tool = view.data.tools.find((t) => t.id === toolId);
+  const c = view.centerOf(at);
+  if (!tool || !c) return;
+  const size = config.bag.icon_px;
+  const img = scene.add
+    .image(c.x, c.y, ensureTexture(scene, tool.icon, 256, 256))
+    .setDisplaySize(size, size)
+    .setDepth(950);
+  layers.ui.add(img);
+  await playOnce(scene, img, 'pop', {}, true);
+  if (burstKind) burst(scene, layers.stage, burstKind, c.x, c.y, 'few');
+  if (preset) await playOnce(scene, img, preset);
+  const home = view.slotOf(toolId) ?? { x: view.pot.x, y: view.pot.y };
+  await tweenAsync(scene, {
+    targets: img,
+    x: home.x,
+    y: home.y,
+    scale: img.scale * 0.6,
+    duration: config.anim.tool_visit_fly_sec * 1000,
+    ease: 'Quad.easeIn',
+  });
+  img.destroy();
+}
+
 export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<void> {
   const { scene, view } = ctx;
   const speech: Promise<unknown>[] = [];
   const objOf = (ref: string | undefined) => (ref === '$target' ? ctx.target : ref);
+  const toolOf = (ref: string) => (ref === '$tool' ? ctx.tool : ref);
   for (const cue of cues) {
     if (!scene.scene.isActive()) break;
     switch (cue.do) {
@@ -144,7 +183,8 @@ export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<vo
         break;
       }
       case 'motion': {
-        const sprite = view.objects.get(objOf(cue.obj) ?? '')?.sprite;
+        const sprite =
+          cue.obj === '$hero' ? view.heroSprite : view.objects.get(objOf(cue.obj) ?? '')?.sprite;
         if (sprite) await playOnce(scene, sprite, cue.preset, cue);
         break;
       }
@@ -204,6 +244,12 @@ export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<vo
       case 'hand_draw':
         await handDraw(ctx, cue.path);
         break;
+      case 'tool_visit': {
+        const t = toolOf(cue.tool);
+        const at = objOf(cue.at);
+        if (t && at) await toolVisit(ctx, t, at, cue.preset, cue.burst);
+        break;
+      }
     }
   }
   await Promise.all(speech);

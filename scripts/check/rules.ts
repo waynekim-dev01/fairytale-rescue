@@ -3,7 +3,13 @@
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
 import { LineBook } from '../../src/content/lines';
-import { COMMON_LINES, ENGINE_SFX, numberPiece, REQUIRED_ASSETS } from '../../src/content/required';
+import {
+  BOOGI_TAP_LINES,
+  COMMON_LINES,
+  ENGINE_SFX,
+  numberPiece,
+  REQUIRED_ASSETS,
+} from '../../src/content/required';
 import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
 import {
   COMMON_SCENE_LABELS,
@@ -20,10 +26,12 @@ import {
   subtitleLength,
   visibleLength,
 } from '../../src/content/schema/tables';
-import type { Cue } from '../../src/cues/catalog';
+import { type Cue, VISIBLE_CUES } from '../../src/cues/catalog';
 import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
 import { type CardVariant, findValidPick } from '../../src/logic/cards';
 import { parseFlowItem } from '../../src/logic/flow';
+import { bareAnims } from '../../src/logic/judge';
+import { stageSpan } from '../../src/logic/layout';
 import { missionAnswer } from '../../src/logic/mission';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
@@ -423,6 +431,8 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
     if (cue.do === 'sfx') refs.push({ id: cue.id, what: `연출 ${animId} 효과음` });
     if (cue.do === 'particles')
       refs.push({ id: particleAssetId(cue.kind), what: `연출 ${animId} 파티클` });
+    if (cue.do === 'tool_visit' && cue.burst)
+      refs.push({ id: particleAssetId(cue.burst), what: `연출 ${animId} 파티클` });
   }
   return refs;
 }
@@ -432,10 +442,13 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   for (const [key, id] of Object.entries(s.lines)) refs.push({ id, what: `lines.${key}` });
   for (const [no, id] of Object.entries(s.outro_next ?? {}))
     refs.push({ id, what: `outro_next.${no}` });
+  if (s.goal) refs.push({ id: s.goal.line, what: '끝 그림(goal)' });
   for (const [stepId, st] of Object.entries(s.steps)) {
     for (const use of st.interactions) {
       if (use.type === 'tap_go' && typeof use.line === 'string')
         refs.push({ id: use.line, what: `단계 ${stepId} 콕 누르기 대사` });
+      if (use.type === 'number_cards' && typeof use.help_line === 'string')
+        refs.push({ id: use.help_line, what: `단계 ${stepId} 숫자 카드 도움 대사` });
     }
   }
   const hintSets = [
@@ -488,7 +501,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
   // 엔진 공용
   for (const id of REQUIRED_ASSETS) missingAsset(id, '엔진 공용 그림', id);
   for (const id of Object.values(ENGINE_SFX)) missingAsset(id, '엔진 효과음', id);
-  for (const id of Object.values(COMMON_LINES))
+  for (const id of [...Object.values(COMMON_LINES), ...BOOGI_TAP_LINES])
     missingLine(id, '엔진 공용 대사', id, 'content/lines/common.csv');
   if (!p.fallbacks) {
     add({
@@ -505,6 +518,16 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
           code: 'D3',
           level: 'error',
           where: `fallbacks.by_kind.${kind}`,
+          file: p.fallbacks.file,
+          message: `연출 "${anim}"이 없어요.`,
+        });
+    }
+    for (const [kind, anim] of Object.entries(fb.by_kind_thing ?? {})) {
+      if (!fb.anims[anim])
+        add({
+          code: 'D3',
+          level: 'error',
+          where: `fallbacks.by_kind_thing.${kind}`,
           file: p.fallbacks.file,
           message: `연출 "${anim}"이 없어요.`,
         });
@@ -606,7 +629,8 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
       needAnim(a.anim, `답 ${a.id}`);
     }
     for (const o of s.objects) {
-      if (o.role === 'target') needAnim(o.bare_hand, `물체 ${o.id}의 맨손 반응`);
+      if (o.role === 'target')
+        for (const a of bareAnims(o)) needAnim(a, `물체 ${o.id}의 맨손 반응`);
       if (o.role === 'prank' || o.role === 'deco') needAnim(o.anim, `물체 ${o.id}`);
       if (o.role === 'clue') for (const a of o.anims) needAnim(a, `단서 ${o.id}`);
       if (o.role === 'target' && o.voice && !(o.voice in p.config.voice.speakers))
@@ -639,10 +663,27 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         err(`flow "${item}": anims에 "${it.name}"이 없어요.`);
       if (it.kind === 'outro_next' && !s.outro_next)
         err(`flow "${item}": 장면 JSON에 outro_next(장소 번호 → 끝 대사)가 없어요.`);
+      if (it.kind === 'goal' && !s.goal)
+        err(`flow "${item}": 장면 JSON에 goal(끝 그림: 대사와 목적지 자리)이 없어요.`);
+      if (it.kind === 'demo' && it.name === 'bag' && !s.demos?.bag)
+        err(`flow "${item}": 장면 JSON에 demos.bag(가방 시범 도구·대상)이 없어요.`);
     }
     for (const stepId of Object.keys(s.steps)) {
       if (!inFlow('play', stepId)) err(`단계 "${stepId}"가 flow에 없어요.`);
     }
+    // 시범 (v0.15): 부르는 도구·물체·연출이 있어야
+    const d = s.demos;
+    if (d?.bag) {
+      needTool(d.bag.tool, '가방 시범');
+      needObj(d.bag.target, '가방 시범', ['target']);
+      if (!inFlow('demo', 'bag')) err('demos.bag이 있는데 flow에 "demo:bag"이 없어요.');
+    }
+    if (d?.combine) {
+      needTool(d.combine.tool, '합치기 시범');
+      needTool(d.combine.onto, '합치기 시범');
+      for (const t of d.combine.after_used) needTool(t, '합치기 시범 after_used');
+    }
+    if (d?.draw) needAnim(d.draw.anim, '그리기 시범');
     for (const m of s.missions) {
       if (!inFlow('mission', m.id)) err(`미션 "${m.id}"가 flow에 없어요.`);
     }
@@ -660,10 +701,12 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
           needObj(use.target, `콕 누르기 조작`);
       }
     }
+    if (s.idle_clue) needAnim(s.idle_clue, '가만히 단서(idle_clue)');
     for (const { animId, cue } of allCues(s)) {
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
+      if (cue.do === 'tool_visit' && cue.tool !== '$tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
-      if (ref && ref !== '$target') needObj(ref, `연출 ${animId}`);
+      if (ref && ref !== '$target' && ref !== '$hero') needObj(ref, `연출 ${animId}`);
     }
     if (p.chapters.every((c) => c.data.id !== s.chapter)) {
       err(`챕터 "${s.chapter}"의 chapter.json이 없어요.`);
@@ -827,7 +870,7 @@ function ruleD7(p: Project, add: Add, lines: LineBook): void {
     for (const r of lines.resolve(ref)) used.add(r.id);
     for (const r of lines.resolve(`${ref}_name`)) used.add(r.id);
   };
-  for (const id of Object.values(COMMON_LINES)) use(id);
+  for (const id of [...Object.values(COMMON_LINES), ...BOOGI_TAP_LINES]) use(id);
   for (const { data: s } of p.scenes) for (const r of sceneLineRefs(s)) use(r.id);
   for (const cues of Object.values(p.fallbacks?.data.anims ?? {}))
     for (const cue of cues) if (cue.do === 'line') use(cue.id);
@@ -1042,6 +1085,68 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
 
 // ───────────────────────── F. 장면 구성 ─────────────────────────
 
+/** 점 p에서 선분 a–b까지 거리 */
+function segDistance(
+  q: { x: number; y: number },
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / len2));
+  return Math.hypot(q.x - (a.x + t * dx), q.y - (a.y + t * dy));
+}
+
+/** F11: 시범 손이 정답을 보여 주는지 (가방 시범 조합, 합치기 시범 짝, 그리기 시범 선) */
+export function demoProblems(s: Scene, anchorRadius: number): string[] {
+  const out: string[] = [];
+  const d = s.demos;
+  if (!d) return out;
+  const start = new Set(
+    bagTools(s)
+      .filter((t) => !t.found_at)
+      .map((t) => t.id),
+  );
+  if (d.bag) {
+    const win = good(s).find((a) => a.tool === d.bag?.tool && a.target === d.bag?.target);
+    if (win)
+      out.push(
+        `가방 시범(${d.bag.tool} → ${d.bag.target})이 정답 "${win.id}"를 보여 줘요. 정답이 아닌 조합으로 바꿔 주세요.`,
+      );
+    if (!start.has(d.bag.tool))
+      out.push(`가방 시범 도구 "${d.bag.tool}"는 처음부터 가방에 있는 도구여야 해요.`);
+  }
+  if (d.combine) {
+    const { tool, onto } = d.combine;
+    const combo = s.combos.find(
+      (c) => (c.a === tool && c.b === onto) || (c.a === onto && c.b === tool),
+    );
+    if (combo)
+      out.push(
+        `합치기 시범(${tool} + ${onto})이 진짜 조합 "${combo.result}"를 보여 줘요. 안 붙는 짝으로 바꿔 주세요.`,
+      );
+    for (const t of [tool, onto])
+      if (!start.has(t)) out.push(`합치기 시범 도구 "${t}"는 처음부터 가방에 있는 도구여야 해요.`);
+  }
+  if (d.draw) {
+    const anchors = s.objects.filter((o) => o.role === 'draw_target');
+    for (const cue of s.anims[d.draw.anim] ?? []) {
+      if (cue.do !== 'hand_draw') continue;
+      for (const q of cue.path) {
+        for (const o of anchors) {
+          if (o.role !== 'draw_target') continue;
+          if (segDistance(q, o.a, o.b) <= anchorRadius)
+            out.push(
+              `그리기 시범 선의 점 (${q.x}, ${q.y})이 받침 "${o.id}" 사이 길에 너무 가까워요 (받침 반지름 ${anchorRadius}px 안). 정답 자리를 그려 보이면 안 돼요.`,
+            );
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function ruleF(p: Project, add: Add, lines: LineBook): void {
   const { check, mission } = p.config;
   for (const { file, data: s } of p.scenes) {
@@ -1062,6 +1167,8 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
         'warn',
       );
     }
+    // F11 시범이 정답을 보여 주지 않는다 (기획안 v0.15 R2, 설계안 5-2절 ③)
+    for (const m of demoProblems(s, p.config.draw_connect.anchor_radius_px)) e('F11', m);
     // F9 가방 칸이 모든 도구(시작·숨은·만드는 도구)를 담을 수 있다 — 칸은 도구마다 고정
     if (s.tools.length > p.config.bag.slots) {
       e(
@@ -1267,6 +1374,8 @@ function ruleG(p: Project, add: Add, lines: LineBook): void {
         specs.push({ spec: cue, preset: cue.preset, where: `연출 ${animId}` });
       if (cue.do === 'show' && cue.preset)
         specs.push({ spec: {}, preset: cue.preset, where: `연출 ${animId}` });
+      if (cue.do === 'tool_visit' && cue.preset)
+        specs.push({ spec: {}, preset: cue.preset, where: `연출 ${animId}` });
       if (cue.do === 'particles' && !(PARTICLE_KINDS as readonly string[]).includes(cue.kind)) {
         add({
           code: 'G1',
@@ -1335,6 +1444,13 @@ function ruleG(p: Project, add: Add, lines: LineBook): void {
             d.dur_sec ??
             d.period_sec ??
             0;
+        } else if (cue.do === 'tool_visit') {
+          // 나타남(팝) + 프리셋 + 가방으로 날아감
+          const d = config.presets[cue.preset ?? ''] ?? {};
+          t +=
+            (config.presets.pop?.dur_sec ?? 0) +
+            (cue.preset ? (d.dur_sec ?? d.period_sec ?? 0) : 0) +
+            config.anim.tool_visit_fly_sec;
         } else if (cue.do === 'wait') {
           t += config.anim.wait_sec[cue.len];
         } else if (cue.do === 'line') {
@@ -1426,6 +1542,7 @@ function COMMON_REQUIRED_IDS(): string[] {
     ...REQUIRED_ASSETS,
     ...Object.values(ENGINE_SFX),
     ...Object.values(COMMON_LINES),
+    ...BOOGI_TAP_LINES,
     ...PARTICLE_KINDS.map((k) => particleAssetId(k)),
   ];
 }
@@ -1572,6 +1689,131 @@ function ruleM(p: Project, add: Add): void {
 
 // ───────────────────────── 실행 ─────────────────────────
 
+// ───────────────────────── K. 장면 점검표 "데이터로 막기" (기획안 v0.17, 설계안 5-2절 ⑨) ─────────────────────────
+
+/** 화면에 무언가 보이는 큐가 하나라도 있나 (없으면 말로만 일어나는 반응) */
+function hasVisible(cues: readonly Cue[] | undefined): boolean {
+  return !!cues?.some((c) => (VISIBLE_CUES as readonly string[]).includes(c.do));
+}
+
+/** 장면 안에서 아이의 손짓·기다림으로 나오는 연출 (단서가 될 수 있는 곳) */
+function clueCallers(s: Scene): Set<string> {
+  const out = new Set<string>();
+  for (const o of s.objects) {
+    for (const a of bareAnims(o)) out.add(a);
+    if (o.role === 'clue') for (const a of o.anims) out.add(a);
+  }
+  if (s.idle_clue) out.add(s.idle_clue);
+  for (const a of s.answers) if (a.kind === 'silly') out.add(a.anim);
+  if (s.demos?.draw) out.add(s.demos.draw.anim);
+  return out;
+}
+
+function ruleK(p: Project, add: Add): void {
+  const { screen, bag } = p.config;
+  for (const { file, data: s } of p.scenes) {
+    const e = (code: string, message: string, fix?: string, level: 'error' | 'warn' = 'error') =>
+      add({ code, level, where: s.id, file, message, fix });
+
+    // K1 끝 그림 (점검표 1)
+    if (!s.goal) {
+      e(
+        'K1',
+        '끝 그림(goal)이 없어요. 무엇을 하면 끝나는지 대사와 목적지 자리가 있어야 해요 (기획안 4장 장면 점검표 1).',
+        '장면 JSON에 "goal": { "line": "대사 ID", "at": { "x": 0, "y": 0 } } 를 넣고 flow에 "goal" 칸을 넣어 주세요.',
+      );
+    } else {
+      if (!s.flow.map(parseFlowItem).some((it) => it.kind === 'goal'))
+        e(
+          'K1',
+          'flow에 "goal"(끝 그림) 칸이 없어서 장면을 열 때 목적지를 안 보여 줘요.',
+          'flow에서 문제 대사 앞에 "goal"을 넣어 주세요.',
+        );
+      const span = stageSpan(bag.side, bag.width_px, screen.design_width);
+      const bottom = screen.design_height * (1 - screen.subtitle_band);
+      const { x, y } = s.goal.at;
+      if (x < span.x0 || x > span.x1 || y < 0 || y > bottom)
+        e('K1', `끝 그림 목적지 (${x}, ${y})가 무대 밖이에요 (가방 띠나 아래 자막 자리).`);
+      for (const o of s.objects) {
+        if (o.role !== 'target') continue;
+        if (Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2)
+          e(
+            'K1',
+            `끝 그림 목적지 (${x}, ${y})가 대상 "${o.name}"(${o.id}) 상자 안이에요. 그 물체 뒤에 가려져 안 보일 수 있어요.`,
+            '화면에서 목적지가 보이는지 확인해 주세요 (점검표 1 "목적지가 화면에 보인다").',
+            'warn',
+          );
+      }
+    }
+
+    // K4 정답마다 단서 (점검표 4)
+    const callers = clueCallers(s);
+    for (const a of s.answers) {
+      if (a.kind === 'silly') continue;
+      if (!a.clue) {
+        e(
+          'K4',
+          `정답 "${a.id}"에 단서(clue)가 없어요. 맨손으로 만지거나 기다리면 그 정답의 이유가 보이고 들려야 해요 (점검표 4).`,
+          '"clue": { "anims": ["맨손·기다림 반응 연출 ID"], "note": "무엇이 보이고 들리나" } 를 넣어 주세요.',
+        );
+        continue;
+      }
+      if (a.clue.anims.length === 0 && a.tool !== 'hand')
+        e(
+          'K4',
+          `정답 "${a.id}"의 단서 연출(clue.anims)이 비었어요. 비워도 되는 건 맨손 정답뿐이에요.`,
+        );
+      for (const anim of a.clue.anims) {
+        const cues = s.anims[anim];
+        if (!cues) {
+          e('K4', `정답 "${a.id}"의 단서 연출 "${anim}"이 anims에 없어요.`);
+          continue;
+        }
+        if (!callers.has(anim))
+          e(
+            'K4',
+            `정답 "${a.id}"의 단서 연출 "${anim}"을 부르는 곳이 없어요 (맨손 반응·가만히 단서·단서 물체·엉뚱한 답·그리기 시범 중 하나여야 해요).`,
+          );
+        if (!hasVisible(cues))
+          e(
+            'K4',
+            `단서 연출 "${anim}"에 화면 변화(움직임·파티클·그림 바꾸기 등)가 없어요. 말로만 나오면 안 돼요.`,
+          );
+      }
+    }
+
+    // K6 엉뚱함은 화면에 (점검표 6·7)
+    for (const a of s.answers) {
+      if (a.kind !== 'silly') continue;
+      if (!a.change)
+        e(
+          'K6',
+          `엉뚱한 답 "${a.id}"에 화면 변화 설명(change)이 없어요 (점검표 6 "필요한 그림·움직임을 같이 적는다").`,
+          '"change": "화면에 보이는 변화 한 줄" 을 넣어 주세요.',
+        );
+      if (s.anims[a.anim] && !hasVisible(s.anims[a.anim]))
+        e(
+          'K6',
+          `엉뚱한 답 연출 "${a.anim}"에 화면 변화(움직임·파티클·그림 바꾸기 등)가 없어요. 말로만 나오면 안 돼요.`,
+        );
+    }
+  }
+  const fb = p.fallbacks;
+  if (fb) {
+    for (const [id, cues] of Object.entries(fb.data.anims)) {
+      if (!hasVisible(cues))
+        add({
+          code: 'K6',
+          level: 'error',
+          where: `fallbacks.anims.${id}`,
+          file: fb.file,
+          message:
+            '공통 반응에 화면 변화(움직임·파티클·그림 바꾸기 등)가 없어요. 말로만 나오면 안 돼요.',
+        });
+    }
+  }
+}
+
 export function runChecks(p: Project): Issue[] {
   const issues: Issue[] = [...p.loadIssues];
   const add: Add = (i) => issues.push(i);
@@ -1583,6 +1825,7 @@ export function runChecks(p: Project): Issue[] {
   ruleE(p, add, lines);
   ruleF(p, add, lines);
   ruleG(p, add, lines);
+  ruleK(p, add);
   ruleH(p, add, lines);
   ruleM(p, add);
   ruleS(p, add, lines);

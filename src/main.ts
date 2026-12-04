@@ -10,6 +10,7 @@ import { SceneScreen } from './screens/scene-screen';
 import { StartScreen } from './screens/start-screen';
 import { StoryScreen } from './screens/story-screen';
 import { type PlayLogger, startLogging } from './storage/play-log';
+import { progress } from './storage/save';
 
 /**
  * 게임 시작점.
@@ -50,7 +51,8 @@ if (import.meta.env.MODE === 'test') {
         log: (GameEvent & { _ms: number })[];
         logger: PlayLogger;
         voice: typeof voice;
+        progress: typeof progress;
       };
     }
-  ).__ftr = { game, log, logger, voice };
+  ).__ftr = { game, log, logger, voice, progress };
 }

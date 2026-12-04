@@ -40,6 +40,11 @@ class NumberCards implements InteractionPlugin {
   private wrong = 0;
   private locked = false;
   private stopped = false;
+  /** 도움 대사 (v0.15): 카드를 안 누른 시간, 이번 막힘에 말했나 */
+  private readonly helpLine?: string;
+  private idleMs = 0;
+  private helpSaid = false;
+  private readonly tick = (_t: number, dt: number) => this.watchIdle(dt);
 
   constructor(private readonly ctx: PlayContext) {
     const use = ctx.use;
@@ -47,6 +52,8 @@ class NumberCards implements InteractionPlugin {
     this.pick = typeof use.pick === 'number' ? use.pick : 3;
     this.variant = (use.variant as CardVariant | undefined) ?? 'run';
     this.targetSum = typeof use.target_sum === 'number' ? use.target_sum : undefined;
+    this.helpLine = typeof use.help_line === 'string' ? use.help_line : undefined;
+    if (this.helpLine) ctx.scene.events.on('update', this.tick);
 
     const { scene, layers } = ctx;
     const c = config.number_cards;
@@ -125,6 +132,7 @@ class NumberCards implements InteractionPlugin {
 
   stop(): void {
     this.stopped = true;
+    this.ctx.scene.events.off('update', this.tick);
     this.ctx.scene.tweens.killTweensOf(this.root);
     this.root.destroy();
   }
@@ -149,7 +157,18 @@ class NumberCards implements InteractionPlugin {
     return best;
   }
 
+  /** 카드를 helpLine 초 동안 안 누르면 도움 대사 한 번 (막힐 때마다, 연출 중엔 안 셈) */
+  private watchIdle(dtMs: number): void {
+    if (!this.helpLine || this.stopped || this.locked || this.helpSaid || this.ctx.isBusy()) return;
+    this.idleMs += dtMs;
+    if (this.idleMs < config.number_cards.help_line_sec * 1000) return;
+    this.helpSaid = true;
+    void this.ctx.say(this.helpLine, 4);
+  }
+
   private toggle(i: number): void {
+    this.idleMs = 0;
+    this.helpSaid = false;
     playSfx(ENGINE_SFX.tap);
     const at = this.chosen.indexOf(i);
     if (at >= 0) {
