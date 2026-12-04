@@ -771,7 +771,7 @@ vo_ch01_s2_praise_name,1-2 가시덤불,이름,부기,"{이름}아, 해냈어!",
 | `pop` 팝 | 작게 나타나 살짝 넘쳤다 제자리 | `overshoot` 1.2, `dur_sec` 0.3 | 도구 등장, 꽃 피기, 결과 |
 
 - 이름만 미리 정해 두는 것(나중): `wiggle` 부르르, `hop` 깡충, `blink` 깜빡, `talk` 말하기(음성 크기에 맞춤), `flutter` 날갯짓.
-- 파티클: `sparkle` 반짝, `petal` 꽃잎, `droplet` 물방울, `smoke` 연기, `feather` 깃털, `note` 음표. 임시 파티클 그림은 자체 제작 도형(`fx_sparkle_01.webp` 등).
+- 파티클: `sparkle` 반짝, `petal` 꽃잎, `droplet` 물방울, `smoke` 연기, `feather` 깃털, `note` 음표, `snowflake` 눈송이(PR-A2, 1-4 얼음사탕 정답). 임시 파티클 그림은 자체 제작 도형(`fx_sparkle_01.webp` 등).
 - 프리셋마다 조절값의 **허용 범위**를 catalog에 적어 둔다. 장면 JSON이 범위를 넘으면 check-content 오류(11절 G1).
 
 **장면 JSON에서 부르는 법**

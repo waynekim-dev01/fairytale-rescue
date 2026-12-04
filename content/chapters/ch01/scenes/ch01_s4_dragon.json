@@ -113,7 +113,7 @@
       { "do": "line", "id": "vo_ch01_s4_answer_snow" },
       { "do": "motion", "obj": "dragon_mouth", "preset": "pop", "overshoot": 1.2 },
       { "do": "sfx", "id": "sfx_magic_sparkle_01" },
-      { "do": "particles", "kind": "droplet", "at": "dragon_mouth", "amount": "many" }
+      { "do": "particles", "kind": "snowflake", "at": "dragon_mouth", "amount": "many" }
     ],
     "a_hide_seek": [
       { "do": "line", "id": "vo_ch01_s4_answer_hide" },
