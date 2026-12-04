@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
 import { config } from '../app/config';
 import { content } from '../app/content';
+import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
-import { ENGINE_SFX } from '../content/required';
+import { SubtitleView } from '../audio/subtitle-view';
+import { COMMON_LINES, ENGINE_SFX } from '../content/required';
 import { stamps } from '../logic/progress';
 import { burst } from '../motion/particles';
 import { progress } from '../storage/save';
+import { sayThenGo } from '../ui/say-then';
 import { theme } from '../ui/theme';
-import { ensureTexture, ripple, textButton } from '../ui/widgets';
+import { ensureTexture, imageButton, ripple } from '../ui/widgets';
 import type { MapReturn } from './map-screen';
 
 /**
@@ -30,8 +33,14 @@ export class EndScreen extends Phaser.Scene {
     const { design_width: w, design_height: h } = config.screen;
     const ui = config.ui;
     const s = content.scenes.find((x) => x.id === this.ret.sceneId);
-    this.add.rectangle(0, 0, w, h, theme.paper).setOrigin(0);
+    // 종이 그림 (그림 3차)
+    this.add
+      .image(0, 0, ensureTexture(this, 'ui_page_bg', w, h))
+      .setOrigin(0)
+      .setDisplaySize(w, h);
     this.fx = this.add.layer().setDepth(100);
+    voice.attach(new SubtitleView(this, 5000));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => voice.detach());
     this.add
       .text(w / 2, h * 0.2, s ? `${s.title} — 해냈어!` : '해냈어!', {
         fontFamily: theme.font,
@@ -43,14 +52,32 @@ export class EndScreen extends Phaser.Scene {
 
     if (s) this.stampRow(s.id, h * 0.43);
 
-    const bw = ui.end_button_px * 2;
-    const bh = ui.end_button_px;
-    textButton(this, w / 2 - bw * 0.6, h * 0.72, bw, bh, '다시 하기', ui.button_font_px, () => {
-      this.scene.start('scene', { sceneId: this.ret.sceneId });
-    });
-    textButton(this, w / 2 + bw * 0.6, h * 0.72, bw, bh, '지도로', ui.button_font_px, () => {
-      this.scene.start('map', { chapterId: s?.chapter, from: this.ret });
-    });
+    // 그림 버튼 (그림 3차): 누르면 부기가 말로 알려 준 뒤 넘어감. 버튼 아래 작은 글자도 둠
+    const bs = ui.end_button_px;
+    const gap = bs * 1.2;
+    const cap = (text: string) => ({ text, fontPx: ui.caption_font_px });
+    imageButton(
+      this,
+      w / 2 - gap,
+      h * 0.72,
+      bs,
+      'ui_btn_replay',
+      sayThenGo(this, COMMON_LINES.btnReplay, () =>
+        this.scene.start('scene', { sceneId: this.ret.sceneId }),
+      ),
+      cap('다시 하기'),
+    );
+    imageButton(
+      this,
+      w / 2 + gap,
+      h * 0.72,
+      bs,
+      'ui_btn_map',
+      sayThenGo(this, COMMON_LINES.btnMap, () =>
+        this.scene.start('map', { chapterId: s?.chapter, from: this.ret }),
+      ),
+      cap('지도로'),
+    );
     this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) ripple(this, p.x, p.y);
     });

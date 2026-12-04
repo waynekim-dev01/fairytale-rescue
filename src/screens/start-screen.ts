@@ -8,7 +8,7 @@ import { requestPersist } from '../storage/db';
 import { progress } from '../storage/save';
 import { VOICE_CREDIT } from '../ui/credits';
 import { theme } from '../ui/theme';
-import { ripple, textButton } from '../ui/widgets';
+import { ensureTexture, imageButton, ripple } from '../ui/widgets';
 
 /**
  * 시작 화면: 제목 + "시작!" (설계안 5절). 아무 데나 눌러도 챕터 지도로 간다 (기획안 v0.12).
@@ -23,12 +23,21 @@ export class StartScreen extends Phaser.Scene {
   create(): void {
     const { design_width: w, design_height: h } = config.screen;
     const ui = config.ui;
-    this.add.rectangle(0, 0, w, h, theme.paper).setOrigin(0);
-
+    // 서재 그림 (그림 3차) — 가운데 빈 책장 칸에 제목 리본과 시작 버튼
     this.add
-      .text(w / 2, h * 0.3, '동화책 구조대', {
+      .image(0, 0, ensureTexture(this, 'ui_library_bg', w, h))
+      .setOrigin(0)
+      .setDisplaySize(w, h);
+    const rw = ui.title_ribbon_w;
+    const rh = rw * (450 / 1200);
+    const ribbonY = h * 0.35;
+    this.add
+      .image(w / 2, ribbonY, ensureTexture(this, 'ui_title_ribbon', rw, rh))
+      .setDisplaySize(rw, rh);
+    this.add
+      .text(w / 2, ribbonY - rh * 0.08, '동화책 구조대', {
         fontFamily: theme.font,
-        fontSize: `${ui.title_font_px}px`,
+        fontSize: `${ui.title_font_px * 0.75}px`,
         fontStyle: 'bold',
         color: theme.ink,
       })
@@ -46,8 +55,7 @@ export class StartScreen extends Phaser.Scene {
         this.scene.start('story', { storyId: ch.prologue, next: toMap });
       else this.scene.start(toMap.key, toMap.data);
     };
-    const bw = ui.end_button_px * 2;
-    textButton(this, w / 2, h * 0.6, bw, ui.end_button_px, '시작!', ui.title_font_px * 0.6, go);
+    imageButton(this, w / 2, h * 0.64, ui.play_button_px, 'ui_btn_play', go);
 
     // 새 버전이 떴는지 형이 확인하는 글자
     this.add
@@ -59,8 +67,8 @@ export class StartScreen extends Phaser.Scene {
       .setOrigin(1, 1)
       .setAlpha(0.5);
 
-    // 출처 표시 (타입캐스트 무료 플랜 필수): 아래쪽 가운데에 작게, 링크 없이 글자만
-    this.add
+    // 출처 표시 (타입캐스트 무료 플랜 필수): 아래쪽 가운데에 작게, 링크 없이 글자만 (읽히게 옅은 종이 띠 위)
+    const credit = this.add
       .text(w / 2, h - ui.margin_px, VOICE_CREDIT.join('\n'), {
         fontFamily: theme.font,
         fontSize: `${ui.credit_font_px}px`,
@@ -69,7 +77,18 @@ export class StartScreen extends Phaser.Scene {
         lineSpacing: 6,
       })
       .setOrigin(0.5, 1)
-      .setAlpha(0.6);
+      .setAlpha(0.75);
+    this.add
+      .rectangle(
+        w / 2,
+        credit.y - credit.height / 2,
+        credit.width + 60,
+        credit.height + 24,
+        theme.panel,
+        0.7,
+      )
+      .setDepth(0.5);
+    credit.setDepth(1);
 
     // 형 메뉴: 왼쪽 위 구석을 길게 누르기 (형만 아는 숨은 버튼)
     attachDevCorner(this);

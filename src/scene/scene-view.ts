@@ -154,17 +154,15 @@ export class SceneView {
         .setStrokeStyle(4, theme.panelLine),
     );
     this.bagSlots = bagSlotYs(bag.slots, bag.icon_px, bag.slot_gap_px, config.ui.margin_px);
-    const g = scene.add.graphics().setDepth(DEPTH.bag);
+    // 가방 칸 그림 ui_bag_slot (그림 3차, 예전 둥근 네모 대신)
     for (const y of this.bagSlots) {
-      g.fillStyle(theme.slot, 0.9).fillRoundedRect(
-        strip.cx - bag.icon_px / 2,
-        y - bag.icon_px / 2,
-        bag.icon_px,
-        bag.icon_px,
-        28,
+      ui.add(
+        scene.add
+          .image(strip.cx, y, ensureTexture(scene, 'ui_bag_slot', bag.icon_px, bag.icon_px))
+          .setDisplaySize(bag.icon_px, bag.icon_px)
+          .setDepth(DEPTH.bag),
       );
     }
-    ui.add(g);
     // 뚝딱 냄비: 가방 띠 맨 아래
     this.pot = scene.add
       .image(strip.cx, H - config.ui.margin_px - bag.pot_h / 2, ensureTexture(scene, 'ui_pot'))
