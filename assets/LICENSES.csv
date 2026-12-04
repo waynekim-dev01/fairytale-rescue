@@ -10,37 +10,37 @@ ch01_s2_obj_mushroom.webp,물체,gemini.google.com (Gemini 앱 이미지 생성)
 ch01_s2_obj_bee.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 1-6 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 tool_glove.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 tool_scissors.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
-tool_carrot.webp,도구,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-tool_watering_can.webp,도구,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
+tool_carrot.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+tool_watering_can.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 tool_bandage.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
-tool_ch01_big_scissors.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 1-9 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
-ch01_s2_obj_flower.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 1-7 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+tool_ch01_big_scissors.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 1-9 다시 (장갑과 같은 파란 장갑) · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s2_obj_flower.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 1-7 · 정사각형 여백 추가(미션 칸) · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 ch01_s2_obj_thorns_after.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 1-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
-ch01_s4_bg.webp,배경,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_banner.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_portrait.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_witch.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_dragon.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_dragon_mouth.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_dragon_tail.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_fountain_lever.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_broom.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_basket.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_shield.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-tool_ice_candy.webp,도구,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-tool_blindfold.webp,도구,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-tool_fan.webp,도구,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-tool_cake.webp,도구,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_s4_obj_flame.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-fx_sparkle_01.webp,파티클,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-fx_petal_01.webp,파티클,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-fx_droplet_01.webp,파티클,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-fx_smoke_01.webp,파티클,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-fx_feather_01.webp,파티클,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-fx_note_01.webp,파티클,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
+ch01_s4_bg.webp,배경,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-1 → 8-1 액자 지운 수정본 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_banner.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-8 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_portrait.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-7 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_witch.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-6 (기쁜 마녀와 같은 캔버스·발 위치) · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_dragon.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-2 → 8-3 등 돌기 수정본 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_dragon_mouth.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-4 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_dragon_tail.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_fountain_lever.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-9 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_broom.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-12 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_basket.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-10 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_shield.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-11 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+tool_ice_candy.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+tool_blindfold.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+tool_fan.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+tool_cake.webp,도구,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 3-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_flame.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 5-5 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_sparkle_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_petal_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_droplet_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_smoke_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_feather_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_note_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 char_hero.webp,캐릭터,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 2-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 char_boogi.webp,캐릭터,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 2-1 부품을 합친 한 장 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
-ui_pot.webp,UI,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
+ui_pot.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 sfx_ui_tap_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체,O,O,X,2026-12-03,"임시 — 톡 (도구·카드·숫자 돌 고르기, 연타). 진짜 효과음으로 교체 예정"
 sfx_ui_pickup_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체,O,O,X,2026-12-03,임시 — 숨은 도구 줍기 (두 음 올라감). 진짜 효과음으로 교체 예정
 sfx_magic_sparkle_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체,O,O,X,2026-12-03,임시 — 정답·숨은 정답·맞힘 반짝 (네 음 올라감). 진짜 효과음으로 교체 예정
@@ -48,19 +48,28 @@ sfx_magic_combo_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체
 sfx_silly_boing_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체,O,O,X,2026-12-03,임시 — 엉뚱한 답·공통 반응 (뾰옹 스프링). 진짜 효과음으로 교체 예정
 sfx_silly_pong_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체,O,O,X,2026-12-03,임시 — 냄비에서 퐁 (안 맞는 두 도구). 진짜 효과음으로 교체 예정
 sfx_silly_plop_01.ogg,효과음,자체 제작(임시 합성),Claude Code,자체,O,O,X,2026-12-03,임시 — 안 이어진 선이 툭 (내려가는 소리). 진짜 효과음으로 교체 예정
-ch01_map_bg.webp,지도,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_map_obj_gate.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_map_obj_thorns.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_map_obj_wheel.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_map_obj_dragon.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ch01_map_obj_stone.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ui_lock.webp,UI,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ui_stamp_slot.webp,UI,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ui_stamp.webp,UI,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ui_stamp_hidden.webp,UI,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
-ui_btn_home.webp,UI,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-03,임시 — 진짜 그림으로 교체 예정
+ch01_map_bg.webp,지도,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_map_obj_gate.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_map_obj_thorns.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_map_obj_wheel.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-4 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_map_obj_dragon.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-5 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_map_obj_stone.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-7 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_lock.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_stamp_slot.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_stamp.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_stamp_hidden.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_btn_home.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 char_boogi_body.webp,캐릭터,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 2-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 char_boogi_body_closed.webp,캐릭터,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 2-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 char_boogi_wing_l.webp,캐릭터,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 2-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
 char_boogi_wing_r.webp,캐릭터,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 2-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
-ch01_map_obj_dream.webp,물체,자체 제작(임시 도형),Claude Code,자체,O,O,X,2026-12-04,임시 — 진짜 그림으로 교체 예정
+ch01_map_obj_dream.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 6-6 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_invite.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-3 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s4_obj_witch_happy.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 8-2 (마녀와 같은 캔버스·발 위치) · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s2_obj_ribbon.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-2 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s2_obj_butterfly.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-4 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s0_obj_book.webp,물체,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-5 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_btn_story.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-6 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ui_btn_stickers.webp,UI,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-6 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+fx_snowflake_01.webp,파티클,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 4-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱
+ch01_s0_bg.webp,배경,gemini.google.com (Gemini 앱 이미지 생성),형(AI 생성),AI 생성물 — Gemini 앱 유료 플랜,O,O,X,2026-12-04,주문표 7-1 · 배경 지우기·자르기는 Claude(채팅) · 프롬프트 design/art-orders.md · 원본 PNG는 형 사진 앱

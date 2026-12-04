@@ -1,6 +1,6 @@
 # 그림 주문표 · 챕터 1 (스타일 바이블 포함)
 
-제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 42개, 파일 60개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
+제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 48개, 파일 65개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
 
 ## 규칙
 
@@ -406,7 +406,7 @@ New separate picture, not an edit of an earlier picture. Use the pictures attach
 
 ## 묶음 7 · 이야기 그림 (새로 추가)
 
-이야기 뼈대(design/story-ch01.md) 때문에 새로 생긴 4장. 새 채팅 → 기준 그림 2장 첨부.
+이야기 뼈대(design/story-ch01.md) 때문에 새로 생긴 그림. 7장 모두 받았어 (2026-12-04).
 
 ### 7-1 프롤로그 배경 (서재 위 펼친 동화책)
 
@@ -444,6 +444,68 @@ New separate picture, not an edit of an earlier picture. Use the pictures attach
 
 ```
 New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A small cheerful butterfly with round soft wings in pale yellow and sky blue, a tiny smiling face, wings open, seen from the front. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 7-5 닫힌 동화책 (프롤로그에서 아이가 눌러 여는 책)
+
+- 파일: `ch01_s0_obj_book.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A big closed storybook with a soft rose-pink cloth cover, a golden flower pattern on the cover and a little ribbon bookmark sticking out, lying slightly tilted. No letters or words anywhere. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 7-6 지도 버튼 2개 (이야기 다시 보기 · 엉뚱 도감)
+
+- 파일: `ui_btn_story.webp`, `ui_btn_stickers.webp`
+- 바탕: 초록 배경
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Two simple round game buttons, each chunky with a thick soft outline: 1) a round cream button with a small open storybook on it (rose-pink cover); 2) a round cream button with a small sticker album on it, a smiling yellow star sticker on the album cover. No letters. Draw the 2 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 8 · 고치기와 추가 (원본 첨부해서 고치기)
+
+이 묶음은 새 그림이 아니라 이미 받은 그림을 고치는 거야. 고칠 원본 그림(초록 배경이면 초록 배경 그대로)을 첨부하고 문장을 넣어. 위치·크기가 조금 틀어져도 Claude가 맞춰서 잘라. 8-1~8-3은 받았어 (2026-12-04). 남은 건 선택인 8-4 하나 — 8-3 결과(돌기 있는 용)를 첨부해서.
+
+### 8-1 1-4 배경: 빈 액자 지우기 (꼭)
+
+- 파일: `ch01_s4_bg.webp`
+- 바탕: 배경 그림
+- 메모: 성 안뜰 원본 첨부. 벽의 큰 빈 액자가 초상화(세로)랑 모양이 안 맞아서 지우는 거야.
+
+```
+Edit this courtyard picture: remove the big empty picture frame from the wall and paint that part as plain stone wall like the rest. Keep everything else the same.
+```
+
+### 8-2 기쁜 마녀 (추천)
+
+- 파일: `ch01_s4_obj_witch_happy.webp`
+- 바탕: 초록 배경
+- 메모: 마녀 원본 첨부. 초대장 받고 "나도 가도 돼? 고마워!" 할 때 팔짱 낀 삐진 얼굴이면 어색해. 게임에 그림 바꿔 끼우기 기능이 이미 있어서 코드 수정 없이 장면 데이터만 고치면 돼.
+
+```
+Edit this witch picture. Make her happy and a little shy: a big warm smile, eyes gently curved with joy, rosy cheeks. Instead of crossing her arms, she holds a cream envelope with a pink flower wax seal against her chest with both hands. Keep the same hat, hair, dress, colors, size and facing direction. Keep the plain solid pure green background (#00FF00), no shadow. No letters.
+```
+
+### 8-3 용: 등에 둥근 돌기 (선택)
+
+- 파일: `ch01_s4_obj_dragon.webp`
+- 바탕: 초록 배경
+- 메모: 용 원본 첨부. 꼬리엔 돌기가 있는데 몸통엔 없어. 넣으면 하마 느낌이 줄고 꼬리랑 맞아. 8-4도 할 거면 이걸 먼저.
+
+```
+Edit this dragon picture. Add a row of small soft rounded bumps along its back, the same peach color, and make the two horns a little longer and gently curved. Keep everything else the same, including the pose, size and the plain solid pure green background (#00FF00).
+```
+
+### 8-4 잠든 용 (선택)
+
+- 파일: `ch01_s4_obj_dragon_sleep.webp`
+- 바탕: 초록 배경
+- 메모: 숨바꼭질로 푼 끝 "용이 쿨쿨 잠들었어"용. 8-3을 했으면 그 결과를, 안 했으면 용 원본을 첨부.
+
+```
+Edit this dragon picture. Make it fast asleep: both eyes closed as soft curved lines, a small peaceful smile, and remove the little puff of smoke. Keep the same body, pose, size, position and colors, and keep the plain solid pure green background (#00FF00).
 ```
 
 ## 저장 전 검수
