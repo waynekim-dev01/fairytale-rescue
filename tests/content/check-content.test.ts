@@ -8,6 +8,7 @@ import { loadProject, schemaIssues } from '../../scripts/check/load';
 import { chainProblem, runChecks } from '../../scripts/check/rules';
 import type { Issue, Project } from '../../scripts/check/types';
 import { SceneSchema } from '../../src/content/schema/scene';
+import { subtitleLength } from '../../src/content/schema/tables';
 import { firstReadyFallback, INTERACTIONS } from '../../src/interactions/catalog';
 
 let base: Project;
@@ -356,6 +357,24 @@ describe('E. 대사·자막 원칙', () => {
       row(p, 'vo_ch01_s2_intro').subtitle = '가시덤불이 길을 아주 꽉 막아 버렸어!';
     });
     expect(codes(issues, 'error')).toContain('E2');
+  });
+  it('E2 자막 셈법: 띄어쓰기 빼고, 영어 알파벳·숫자·영어 문장부호는 0.5자 (형 결정 2026-12-04)', () => {
+    expect(subtitleLength('Wake up, castle!')).toBe(7);
+    expect(subtitleLength('노란 실! Yellow!')).toBe(7);
+    expect(subtitleLength('Shuffle, shuffle, smile!')).toBe(11);
+    // 한글·한글 쪽 문장부호는 그대로 1자
+    expect(subtitleLength('길이 꽉 막혔어!')).toBe(6.5);
+    expect(subtitleLength('휘잉~')).toBe(3);
+    expect(subtitleLength('{이름}아, 해냈어!')).toBe(8); // 이름 자리 3 + 아 + , + 해냈어 + !
+  });
+  it('E2 영어 자막: 7자는 통과, 11자는 경고, 13자는 오류', () => {
+    const at = (subtitle: string) =>
+      run((p) => {
+        row(p, 'vo_ch01_s2_intro').subtitle = subtitle;
+      }).filter((i) => i.code === 'E2' && i.where === 'vo_ch01_s2_intro');
+    expect(at('Wake up, castle!')).toEqual([]);
+    expect(at('Shuffle, shuffle, smile!').map((i) => i.level)).toEqual(['warn']);
+    expect(at('Shuffle, shuffle, smile, wiggle!').map((i) => i.level)).toEqual(['error']);
   });
   it('E2 장면 파일이 아직 없는 장면의 대사는 긴 자막도 경고까지만', () => {
     const issues = run((p) => {

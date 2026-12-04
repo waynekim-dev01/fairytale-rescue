@@ -17,6 +17,7 @@ import {
   QUESTION_SITUATIONS,
   RECORD_PRIORITIES,
   situationBase,
+  subtitleLength,
   visibleLength,
 } from '../../src/content/schema/tables';
 import type { Cue } from '../../src/cues/catalog';
@@ -891,7 +892,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
   for (const r of lines.rows) {
     const at = `${r.file} ${r.line}번째 줄`;
     // E2 자막 길이 — 장면 파일이 아직 없는 장면의 대사는 경고로만 (장면이 생기면 오류로 돌아옴)
-    const subLen = visibleLength(r.subtitle);
+    const subLen = subtitleLength(r.subtitle);
     if (subLen > subtitle.max_chars) {
       const later = notYetLine(r.id, haveScene);
       add({
@@ -899,7 +900,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
         level: later ? 'warn' : 'error',
         where: r.id,
         file: at,
-        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.max_chars}자를 넘으면 안 돼요.${later ? ' (장면 파일이 아직 없어서 지금은 경고 — 장면을 만들 때 고쳐야 해요)' : ''}`,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고, 영어·숫자는 반 칸). ${subtitle.max_chars}자를 넘으면 안 돼요.${later ? ' (장면 파일이 아직 없어서 지금은 경고 — 장면을 만들 때 고쳐야 해요)' : ''}`,
       });
     } else if (subLen > subtitle.warn_chars) {
       add({
@@ -907,7 +908,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
         level: 'warn',
         where: r.id,
         file: at,
-        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.warn_chars}자 안팎이 좋아요.`,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고, 영어·숫자는 반 칸). ${subtitle.warn_chars}자 안팎이 좋아요.`,
       });
     }
     // E3 대사 길이
