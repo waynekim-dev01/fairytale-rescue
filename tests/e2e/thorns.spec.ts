@@ -49,6 +49,10 @@ test.describe('1-2 가시덤불', () => {
       ).__ftr.game.scene.isActive('map'),
     );
     expect(await g.placeInfo(2)).toEqual({ state: 'cleared', stamps: 1 });
+    // 끝 화면 그림 버튼은 부기가 말로 알려 준 뒤 넘어감 (그림 3차)
+    expect((await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_common_btn_map')).toBe(
+      true,
+    );
     await g.tapAt(115, 115);
     await page.waitForFunction(() =>
       (
