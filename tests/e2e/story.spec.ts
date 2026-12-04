@@ -42,10 +42,23 @@ test('처음 켜면 프롤로그: 책을 콕 누르면 열리고 지도로, 다�
   await active(g, 'map');
   const ev = await g.events();
   expect(ev.find((e) => e.ev === 'tap_go')).toMatchObject({ target: 'book' });
-  const said = ev.filter((e) => e.ev === 'line').map((e) => e.id);
-  expect(said).toContain('vo_ch01_s0_witch');
-  expect(said.at(-1)).toBe('vo_ch01_s0_go');
-  expect(ev.find((e) => e.ev === 'story_end')).toMatchObject({ id: 'ch01_s0_prologue' });
+  const end = ev.findIndex((e) => e.ev === 'story_end');
+  expect(ev[end]).toMatchObject({ id: 'ch01_s0_prologue' });
+  const inStory = ev
+    .slice(0, end)
+    .filter((e) => e.ev === 'line')
+    .map((e) => e.id);
+  expect(inStory).toContain('vo_ch01_s0_witch');
+  expect(inStory.at(-1)).toBe('vo_ch01_s0_go');
+  // 지도를 처음 보면 지도 대사 (PR-A2)
+  await g.page.waitForFunction(
+    () =>
+      (window as unknown as { __ftr: { log: { ev: string; id?: string }[] } }).__ftr.log.some(
+        (e) => e.ev === 'line' && e.id === 'vo_common_map_first',
+      ),
+    null,
+    { timeout: 180_000 },
+  );
 
   // 시작 화면으로 돌아가 다시 시작하면 프롤로그 없이 바로 지도
   await g.tapAt(115, 115);
