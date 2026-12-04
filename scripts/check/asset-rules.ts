@@ -1,6 +1,8 @@
 /**
  * 자산 파일 이름·폴더·규격 규칙 (assets-plan 2절·3절, 설계안 11절 C4·C5).
  */
+
+import { NUMBER_PIECE } from '../../src/content/schema/tables';
 import type { AssetEntry } from './types';
 
 const NAME_RE = /^[a-z0-9]+(_[a-z0-9]+)*$/;
@@ -73,8 +75,9 @@ export function nameProblems(a: AssetEntry): string[] {
     } else if (sub === 'bgm') {
       if (!base.startsWith('bgm_')) problems.push('배경음악은 bgm_ 으로 시작해요');
     } else if (sub === 'vo/common') {
-      if (!base.startsWith('vo_common_'))
-        problems.push('공용 대사 음성은 vo_common_ 으로 시작해요');
+      // 같이 세기 숫자 조각(vo_num_1 ~)도 공용 대사표에 있어서 여기 둔다 (설계안 6-5절)
+      if (!base.startsWith('vo_common_') && !NUMBER_PIECE.test(base))
+        problems.push('공용 대사 음성은 vo_common_ 으로 시작해요 (숫자 조각은 vo_num_N)');
     } else if (/^vo\/ch\d{2}$/.test(sub)) {
       const ch = sub.slice(3);
       if (!base.startsWith(`vo_${ch}_`)) problems.push(`이 폴더 대사 음성은 vo_${ch}_ 로 시작해요`);

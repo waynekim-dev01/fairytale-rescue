@@ -202,6 +202,15 @@ describe('C. 자산과 장부', () => {
     });
     expect(codes(issues, 'error')).toContain('C4');
   });
+  it('C4 공용 음성 폴더: vo_common_ 과 숫자 조각 vo_num_N은 되고, 다른 이름은 안 됨', async () => {
+    const { nameProblems } = await import('../../scripts/check/asset-rules');
+    const at = (file: string) =>
+      nameProblems({ path: `audio/vo/common/${file}`, file, id: file.slice(0, -4), bytes: 1 });
+    expect(at('vo_common_hint_3.ogg')).toEqual([]);
+    expect(at('vo_num_7.ogg')).toEqual([]);
+    expect(at('vo_ch01_s2_intro.ogg').length).toBeGreaterThan(0);
+    expect(at('num_7.ogg').length).toBeGreaterThan(0);
+  });
   it('C5 도구 아이콘 크기', () => {
     const issues = run((p) => {
       const a = p.assets.find((x) => x.id === 'tool_carrot');

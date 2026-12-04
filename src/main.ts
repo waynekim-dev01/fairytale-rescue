@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { config } from './app/config';
 import { events, type GameEvent } from './app/events';
+import { voice } from './app/voice';
 import { setRandomSeed } from './logic/rng';
 import { BootScreen } from './screens/boot-screen';
 import { EndScreen } from './screens/end-screen';
@@ -44,7 +45,12 @@ if (import.meta.env.MODE === 'test') {
   events.on((e) => log.push({ ...e, _ms: Math.round(performance.now()) }));
   (
     window as unknown as {
-      __ftr: { game: Phaser.Game; log: (GameEvent & { _ms: number })[]; logger: PlayLogger };
+      __ftr: {
+        game: Phaser.Game;
+        log: (GameEvent & { _ms: number })[];
+        logger: PlayLogger;
+        voice: typeof voice;
+      };
     }
-  ).__ftr = { game, log, logger };
+  ).__ftr = { game, log, logger, voice };
 }
