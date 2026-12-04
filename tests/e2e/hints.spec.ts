@@ -4,9 +4,10 @@ import { test } from './game';
 /**
  * 완료 기준 "아무것도 누르지 않으면 15·30·45초에 힌트가 단계별로 나온다" +
  * 지시서 "장난 포인트 탭은 힌트 타이머를 리셋하지 않는다" +
- * 하늘 받침은 힌트 1단계 때 나타나고, 1단계 혼잣말이 나온다 (PR-A1)
+ * 하늘 받침은 힌트 1단계 때 나타나고, 1단계 혼잣말이 나온다 (PR-A1) +
+ * (v0.15) 가방을 안 쓰면 8초에 조작 힌트(0단계: 손가락이 가방 톡톡), 정답 힌트는 그 뒤부터 15·30·45초
  */
-test('15·30·45초 힌트, 장난을 쳐도 시계는 그대로', async ({ g, page }) => {
+test('8초 조작 힌트 → 15·30·45초 정답 힌트, 장난을 쳐도 시계는 그대로', async ({ g, page }) => {
   await g.open();
   await g.startScene(0);
   await g.untilStep('solve');
@@ -37,7 +38,7 @@ test('15·30·45초 힌트, 장난을 쳐도 시계는 그대로', async ({ g, p
     }
     return at;
   };
-  while ((await stageAt()).size < 3 && Date.now() - t0 < 180_000) {
+  while ((await stageAt()).size < 4 && Date.now() - t0 < 180_000) {
     const elapsed = (Date.now() - t0) / 1000;
     // 8초·22초쯤 장난 포인트를 누른다 (의미 있는 입력이 아님 → 힌트 시계 그대로)
     if ((pranked === 0 && elapsed > 8) || (pranked === 1 && elapsed > 22)) {
@@ -49,12 +50,19 @@ test('15·30·45초 힌트, 장난을 쳐도 시계는 그대로', async ({ g, p
   const seen = await stageAt();
   expect(pranked).toBe(2);
   // 연출 중에는 힌트 시계가 멈추므로(장난은 연출로 치지 않음) ±2초 여유면 충분
-  expect(seen.get(1)).toBeGreaterThan(15 - 2);
-  expect(seen.get(1)).toBeLessThan(15 + 2);
-  expect(seen.get(2)).toBeGreaterThan(30 - 2);
-  expect(seen.get(2)).toBeLessThan(30 + 2);
-  expect(seen.get(3)).toBeGreaterThan(45 - 2);
-  expect(seen.get(3)).toBeLessThan(45 + 2);
+  // 0단계(조작 힌트) 8초 → 그 뒤부터 15·30·45초 = 23·38·53초 (story-ch01 7절)
+  for (const [stage, sec] of [
+    [0, 8],
+    [1, 8 + 15],
+    [2, 8 + 30],
+    [3, 8 + 45],
+  ] as const) {
+    expect(seen.get(stage), `힌트 ${stage}단계`).toBeGreaterThan(sec - 2);
+    expect(seen.get(stage), `힌트 ${stage}단계`).toBeLessThan(sec + 2);
+  }
+  expect((await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_common_nudge_bag')).toBe(
+    true,
+  );
   expect((await g.events()).filter((e) => e.ev === 'prank')).toHaveLength(2);
   expect(await anchorsShown()).toBe(true);
   expect((await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_ch01_s2_hint_1')).toBe(

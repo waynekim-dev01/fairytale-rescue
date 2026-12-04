@@ -202,13 +202,18 @@ export class Game {
     );
   }
 
-  /** 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 (GitHub 시험 컴퓨터는 느려서 시간으로 잼) */
-  async untilStep(stepId: string): Promise<void> {
+  /**
+   * 대사를 톡톡 넘기며 그 놀이 단계가 시작될 때까지 (GitHub 시험 컴퓨터는 느려서 시간으로 잼).
+   * 답 경로 시험이 흔들리지 않게 3분 좁히기와 시간·횟수로 나오는 시범(합치기·그리기)을 끈다 —
+   * 시범을 시험할 때는 { demos: true }.
+   */
+  async untilStep(stepId: string, opts: { demos?: boolean } = {}): Promise<void> {
     const spot = await this.emptySpot();
     const deadline = Date.now() + WAIT_MS;
     while (Date.now() < deadline) {
       if ((await this.step()) === stepId) {
         await this.noNarrowing();
+        if (!opts.demos) await this.noTimedDemos();
         return;
       }
       await this.tapAt(spot.x, spot.y);
@@ -228,6 +233,20 @@ export class Game {
         hints?: { clock?: { narrowed: boolean } };
       };
       if (play?.hints?.clock) play.hints.clock.narrowed = true;
+    });
+  }
+
+  /**
+   * 이 장면에서 시간·횟수로 나오는 시범(합치기 40초·그리기 엉뚱 2번, 기획안 v0.15)을 끈다.
+   * 느린 시험 컴퓨터에서 40초가 금방 지나 시범 연출 중에 누른 손짓이 말랑만 하고 묻히지 않게.
+   * 시범 자체는 demo.spec.ts가 시험한다.
+   */
+  async noTimedDemos(): Promise<void> {
+    await this.page.evaluate(() => {
+      const play = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play as unknown as {
+        timedDemos?: boolean;
+      };
+      if (play) play.timedDemos = false;
     });
   }
 
