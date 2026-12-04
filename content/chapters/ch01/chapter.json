@@ -22,9 +22,11 @@
       "name": "거울 방패"
     }
   ],
+  "prologue": "ch01_s0_prologue",
   "map": {
     "background": "ch01_map_bg",
     "stone": "ch01_map_obj_stone",
+    "castle": { "x": 1300, "y": 150 },
     "places": [
       {
         "scene_no": 1,

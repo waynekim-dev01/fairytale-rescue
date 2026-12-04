@@ -15,6 +15,8 @@ export const REQUIRED_ASSETS = [
   'ui_stamp',
   'ui_stamp_hidden',
   'ui_btn_home',
+  // 지도: 이야기(프롤로그) 다시 보기 버튼 (PR-A2)
+  'ui_btn_story',
 ] as const;
 
 /**

@@ -24,6 +24,8 @@ export type GameEvent =
   | { ev: 'line'; id: string; src: string; speaker?: string }
   | { ev: 'clue'; id: string; n: number }
   | { ev: 'tap_go'; target: string }
+  | { ev: 'story_start'; id: string }
+  | { ev: 'story_end'; id: string }
   | { ev: 'outro_next'; next: number | null; line: string | null };
 
 type Listener = (e: GameEvent) => void;

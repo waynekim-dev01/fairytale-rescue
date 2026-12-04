@@ -800,7 +800,13 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
  */
 /** 장면 파일이 있는 장면: "ch01_s2" 꼴 */
 function sceneKeys(p: Project): Set<string> {
-  return new Set(p.scenes.map(({ data: s }) => `${s.chapter}_s${s.scene_no}`));
+  const keys = new Set(p.scenes.map(({ data: s }) => `${s.chapter}_s${s.scene_no}`));
+  // 이야기(프롤로그 ch01_s0_prologue)도 그 번호의 장면이 있는 것으로 본다
+  for (const { data: st } of p.stories) {
+    const m = st.id.match(/^(ch\d{2})_s(\d)_/);
+    if (m) keys.add(`${m[1]}_s${m[2]}`);
+  }
+  return keys;
 }
 
 /** 장면 파일이 아직 없는 장면의 대사인가 (vo_ch01_s3_… 인데 1-3 장면 파일이 없음) */
@@ -819,6 +825,8 @@ function ruleD7(p: Project, add: Add, lines: LineBook): void {
   for (const { data: s } of p.scenes) for (const r of sceneLineRefs(s)) use(r.id);
   for (const cues of Object.values(p.fallbacks?.data.anims ?? {}))
     for (const cue of cues) if (cue.do === 'line') use(cue.id);
+  for (const { data: st } of p.stories)
+    for (const cue of st.flow) if (cue.do === 'say') use(cue.id);
   const haveScene = sceneKeys(p);
   const notYet = new Map<string, { label: string; ids: string[] }>();
   const unused = new Map<string, string[]>();
@@ -1416,6 +1424,65 @@ function COMMON_REQUIRED_IDS(): string[] {
   ];
 }
 
+// ───────────────────────── S. 이야기 JSON (PR-A2, 설계안 6-7절) ─────────────────────────
+
+function ruleS(p: Project, add: Add, lines: LineBook): void {
+  const assetIds = new Set(p.assets.map((a) => a.id));
+  for (const { file, data: s } of p.stories) {
+    const err = (message: string) =>
+      add({ code: 'S1', level: 'error', where: s.id, file, message });
+    const objIds = new Set(s.objects.map((o) => o.id));
+    const needAsset = (id: string, what: string) => {
+      if (!assetIds.has(id)) err(`${what}의 자산 "${id}" 파일이 assets/에 없어요.`);
+    };
+    const needObj = (id: string, what: string) => {
+      if (!objIds.has(id)) err(`${what}: 물체 "${id}"가 objects에 없어요.`);
+    };
+    needAsset(s.background, '배경');
+    for (const o of s.objects) {
+      needAsset(o.img, `물체 ${o.id}`);
+      if (o.alive) {
+        const { preset, ...rest } = o.alive as Record<string, unknown> & { preset: string };
+        for (const m of motionProblems(rest, preset)) err(`물체 ${o.id}의 움직임: ${m}`);
+      }
+    }
+    if (p.chapters.every((c) => c.data.id !== s.chapter)) err(`챕터 "${s.chapter}"가 없어요.`);
+    s.flow.forEach((cue, i) => {
+      const what = `flow ${i + 1}번째 (${cue.do})`;
+      if (cue.do === 'say' && lines.resolve(cue.id).length === 0)
+        err(`${what}: 대사 "${cue.id}"가 대사표에 없어요.`);
+      if ('obj' in cue && typeof cue.obj === 'string') needObj(cue.obj, what);
+      if (cue.do === 'particles') {
+        needAsset(particleAssetId(cue.kind), what);
+        if (cue.at) needObj(cue.at, what);
+      }
+      if (cue.do === 'sfx') needAsset(cue.id, what);
+      if (cue.do === 'motion') {
+        const {
+          do: _d,
+          obj: _o,
+          preset,
+          ...rest
+        } = cue as Record<string, unknown> & {
+          preset: string;
+        };
+        for (const m of motionProblems(rest, preset)) err(`${what}: ${m}`);
+      }
+    });
+  }
+  for (const { file, data: c } of p.chapters) {
+    if (c.prologue && !p.stories.some((s) => s.data.id === c.prologue)) {
+      add({
+        code: 'S1',
+        level: 'error',
+        where: c.id,
+        file,
+        message: `프롤로그 "${c.prologue}" 이야기 파일이 content/chapters/${c.id}/stories/에 없어요.`,
+      });
+    }
+  }
+}
+
 // ───────────────────────── M. 챕터 지도 (PR5, 기획안 v0.12) ─────────────────────────
 
 function ruleM(p: Project, add: Add): void {
@@ -1512,6 +1579,7 @@ export function runChecks(p: Project): Issue[] {
   ruleG(p, add, lines);
   ruleH(p, add, lines);
   ruleM(p, add);
+  ruleS(p, add, lines);
   return issues;
 }
 

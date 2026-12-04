@@ -230,6 +230,8 @@ export const ChapterMap = z.strictObject({
   /** 징검돌 그림 (장소 사이에 엔진이 되풀이해 놓음) */
   stone: AssetId,
   places: z.array(MapPlace).min(1),
+  /** 지도 그림 속 잠든 성 자리 — 깬 장소부터 이쪽으로 색이 번진다 (PR-A2) */
+  castle: Pos.optional(),
 });
 export type ChapterMap = z.infer<typeof ChapterMap>;
 
@@ -246,6 +248,8 @@ export const ChapterSchema = z.strictObject({
   reward_item: Id.optional(),
   story_clue: Id.optional(),
   gives_items: z.array(z.strictObject({ id: Id, name: z.string().min(1) })),
+  /** 이 챕터의 프롤로그 이야기 ID (content/chapters/<챕터>/stories/, PR-A2) */
+  prologue: Id.optional(),
   map: ChapterMap,
 });
 export type Chapter = z.infer<typeof ChapterSchema>;

@@ -113,8 +113,25 @@ export class Game {
   }
 
   /** 시작 화면 "시작!" → 챕터 지도 (기획안 v0.12) */
+  /**
+   * 시작 화면 → 지도. 처음 켤 때 나오는 프롤로그(PR-A2)는 건너뛴다 — 프롤로그 자체는 story.spec.ts가 시험.
+   * (이야기 화면의 finish()는 "본 것"으로 적고 지도로 보낸다)
+   */
   async openMap(): Promise<void> {
     await this.tapAt(1280, 960);
+    await this.page.waitForFunction(
+      () => {
+        const g = (window as unknown as W).__ftr.game;
+        return g.scene.isActive('map') || g.scene.isActive('story');
+      },
+      null,
+      { timeout: WAIT_MS },
+    );
+    await this.page.evaluate(() => {
+      const g = (window as unknown as W).__ftr.game;
+      if (g.scene.isActive('story'))
+        (g.scene.getScene('story') as unknown as { finish(): void }).finish();
+    });
     await this.page.waitForFunction(
       () => (window as unknown as W).__ftr.game.scene.isActive('map'),
       null,

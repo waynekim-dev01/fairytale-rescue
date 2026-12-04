@@ -12,7 +12,7 @@ import { PARTICLE_KINDS } from '../motion/catalog';
 export const ObjRef = z.union([Id, z.literal('$target')]);
 
 /** 움직임 큐: 프리셋 이름 + 조절값 숫자만 허용 */
-const MotionCue = z
+export const MotionCue = z
   .object({ do: z.literal('motion'), obj: ObjRef, preset: z.string() })
   .catchall(z.union([z.number(), z.string()]))
   .superRefine(numericParams(['do', 'obj', 'preset']));

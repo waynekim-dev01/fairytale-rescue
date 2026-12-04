@@ -152,6 +152,7 @@ export class MapScreen extends Phaser.Scene {
 
     this.showNextGlow();
     this.homeButton();
+    this.storyButton();
 
     voice.attach(new SubtitleView(this, 5000, ui));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => voice.detach());
@@ -313,6 +314,31 @@ export class MapScreen extends Phaser.Scene {
       if (this.hopping) return;
       void playOnce(this, btn, 'pop');
       this.time.delayedCall(150, () => this.scene.start('start'));
+    });
+    this.layers.ui.add(btn);
+  }
+
+  /** 처음으로 버튼 옆 "이야기" — 프롤로그 다시 보기 (PR-A2). 끝나면 이 지도로 돌아온다 */
+  private storyButton(): void {
+    const id = this.chapter.prologue;
+    if (!id) return;
+    const s = config.map.home_button_px;
+    const m = config.ui.margin_px;
+    const btn = this.add
+      .image(m + s * 1.5 + m, m + s / 2, ensureTexture(this, 'ui_btn_story'))
+      .setDisplaySize(s, s)
+      .setDepth(700)
+      .setInteractive();
+    btn.on('pointerup', () => {
+      if (this.hopping) return;
+      void playOnce(this, btn, 'pop');
+      events.emit({ ev: 'map_tap', place: 0, state: 'story' });
+      this.time.delayedCall(150, () =>
+        this.scene.start('story', {
+          storyId: id,
+          next: { key: 'map', data: { chapterId: this.chapter.id } },
+        }),
+      );
     });
     this.layers.ui.add(btn);
   }

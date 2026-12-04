@@ -7,6 +7,7 @@ import {
   type Scene,
   SceneSchema,
 } from './schema/scene';
+import { type Story, StorySchema } from './schema/story';
 
 /**
  * 게임 안에서 쓰는 콘텐츠 묶음 (설계안 6·7절).
@@ -27,6 +28,8 @@ export interface ContentBundle {
   chapters: Chapter[];
   /** 챕터 순서 → 장면 번호 순서 */
   scenes: Scene[];
+  /** 이야기 (프롤로그, 설계안 6-7절) */
+  stories: Story[];
   lines: LineBook;
   fallbacks: Fallbacks | null;
   assets: Map<string, AssetRef>;
@@ -35,6 +38,7 @@ export interface ContentBundle {
 
 export interface RawContent {
   scenes: Record<string, unknown>;
+  stories?: Record<string, unknown>;
   chapters: Record<string, unknown>;
   lines: Record<string, string>;
   fallbacks: Record<string, unknown>;
@@ -84,6 +88,16 @@ export function buildBundle(raw: RawContent): ContentBundle {
       (order.get(a.chapter) ?? 99) - (order.get(b.chapter) ?? 99) || a.scene_no - b.scene_no,
   );
 
+  const stories: Story[] = [];
+  for (const [path, data] of Object.entries(raw.stories ?? {})) {
+    const r = StorySchema.safeParse(data);
+    if (r.success) stories.push(r.data);
+    else
+      errors.push(
+        `${shortName(path)}: ${r.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(', ')}`,
+      );
+  }
+
   const rows = Object.entries(raw.lines).flatMap(
     ([path, text]) => parseLineTable(shortName(path), text).rows,
   );
@@ -102,13 +116,17 @@ export function buildBundle(raw: RawContent): ContentBundle {
     assets.set(id, { id, url, kind: kindOf(path) });
   }
 
-  return { chapters, scenes, lines: new LineBook(rows), fallbacks, assets, errors };
+  return { chapters, scenes, stories, lines: new LineBook(rows), fallbacks, assets, errors };
 }
 
 /** 빌드할 때 Vite가 파일을 찾아 넣는다 (import.meta.glob). */
 export function loadBundle(): ContentBundle {
   return buildBundle({
     scenes: import.meta.glob('/content/chapters/*/scenes/*.json', {
+      eager: true,
+      import: 'default',
+    }),
+    stories: import.meta.glob('/content/chapters/*/stories/*.json', {
       eager: true,
       import: 'default',
     }),
@@ -142,6 +160,14 @@ export function sceneImageIds(scene: Scene, particleIds: readonly string[]): str
   for (const cues of Object.values(scene.anims)) {
     for (const cue of cues) if (cue.do === 'swap') ids.add(cue.img);
   }
+  for (const p of particleIds) ids.add(p);
+  return [...ids];
+}
+
+/** 이야기 하나가 쓰는 그림 ID */
+export function storyImageIds(story: Story, particleIds: readonly string[]): string[] {
+  const ids = new Set<string>([story.background, 'char_boogi']);
+  for (const o of story.objects) ids.add(o.img);
   for (const p of particleIds) ids.add(p);
   return [...ids];
 }

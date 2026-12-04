@@ -5,6 +5,7 @@ import { voice } from '../app/voice';
 import { attachDevCorner } from '../dev/dev-menu';
 import { enterFullscreen } from '../platform/fullscreen';
 import { requestPersist } from '../storage/db';
+import { progress } from '../storage/save';
 import { theme } from '../ui/theme';
 import { ripple, textButton } from '../ui/widgets';
 
@@ -36,8 +37,13 @@ export class StartScreen extends Phaser.Scene {
       enterFullscreen(this);
       voice.unlock();
       void requestPersist();
-      // 챕터가 여러 개가 되면 서재에서 고른다. 지금은 첫 챕터 지도로
-      this.scene.start('map', { chapterId: content.chapters[0]?.id });
+      // 챕터가 여러 개가 되면 서재에서 고른다. 지금은 첫 챕터 지도로.
+      // 그 챕터의 프롤로그를 아직 안 봤으면 프롤로그부터 (처음 켤 때 한 번만, 형 결정 2026-12-04)
+      const ch = content.chapters[0];
+      const toMap = { key: 'map', data: { chapterId: ch?.id } };
+      if (ch?.prologue && !progress().seen.includes(ch.prologue))
+        this.scene.start('story', { storyId: ch.prologue, next: toMap });
+      else this.scene.start(toMap.key, toMap.data);
     };
     const bw = ui.end_button_px * 2;
     textButton(this, w / 2, h * 0.6, bw, ui.end_button_px, '시작!', ui.title_font_px * 0.6, go);
