@@ -9,10 +9,16 @@ test('그리는 중인 장소: 자물쇠 + "여긴 아직 그리는 중이야!",
   expect(await g.placeInfo(3)).toEqual({ state: 'drawing', stamps: 0 });
   expect(await g.placeInfo(2)).toEqual({ state: 'open', stamps: 0 });
   await g.tapPlace(3);
-  await g.page.waitForTimeout(800);
+  // 진짜 녹음 파일이 들어오면 앞 대사(지도 첫 말)가 끝난 뒤에 말하므로 고정 시간 대신 기다린다
+  await expect
+    .poll(
+      async () =>
+        (await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_common_map_drawing'),
+      { timeout: 8000 },
+    )
+    .toBe(true);
   const events = await g.events();
   expect(events.find((e) => e.ev === 'map_tap')).toMatchObject({ place: 3, state: 'drawing' });
-  expect(events.find((e) => e.ev === 'line' && e.id === 'vo_common_map_drawing')).toBeTruthy();
   expect(await g.screen()).toBe('map');
   g.expectClean();
 });
