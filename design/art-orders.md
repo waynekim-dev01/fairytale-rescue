@@ -1,6 +1,6 @@
 # 그림 주문표 · 챕터 1 (스타일 바이블 포함)
 
-제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 56개, 파일 88개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
+제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 57개, 파일 89개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
 
 ## 규칙
 
@@ -590,6 +590,20 @@ New separate picture, not an edit of an earlier picture. Use the pictures attach
 
 ```
 New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three simple pieces, each chunky with a thick soft outline: 1) a gift ribbon cross in soft lavender satin: one vertical band and one horizontal band crossing in the middle, with a big bow on top where they cross, the whole cross taller than wide (3:4), the four open spaces between the bands completely empty; 2) a red satin bookmark ribbon hanging down with a small golden star charm at the end; 3) a cute white cartoon glove hand pointing with one finger, round and friendly. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. No letters. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 10 · 플레이테스트 0차 고침
+
+아이가 처음 해 본 뒤 고치는 그림이야 (design/story-ch01.md 7절). 쓰던 채팅에 이어서 해도 돼.
+
+### 10-1 굴에서 고개 내민 두더지 (1-2)
+
+- 파일: `ch01_s2_obj_mole.webp`
+- 바탕: 초록 배경
+- 메모: 지금 1-2 두더지 정답에 두더지가 한 번도 안 보여. 굴을 만지면 두더지가 쏙 나오고, 당근을 주면 이 두더지가 땅굴을 파. 굴 그림 위에 겹쳐서 쓰니까 굴은 그리지 말고 아래쪽은 평평하게 잘린 모양으로.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A cute little mole peeking up, only its head, shoulders and two small front paws visible, as if coming out of a hole in the ground. The bottom edge of the mole is cut off flat and straight (the hole itself is not drawn). Soft brown-gray fur, a round pink nose, tiny happy eyes, small whiskers, friendly and curious. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
 ```
 
 ## 저장 전 검수
