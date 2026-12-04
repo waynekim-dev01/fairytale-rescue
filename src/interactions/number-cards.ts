@@ -74,7 +74,12 @@ class NumberCards implements InteractionPlugin {
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
-      const box = scene.add.container(x, y, [bg, num]).setScale(0);
+      // 고른 카드 표시: 카드 그림 위 금색 테두리 (처음엔 안 보임)
+      const ring = scene.add
+        .rectangle(0, 0, c.card_w_px + 10, c.card_h_px + 10)
+        .setStrokeStyle(12, 0xffb000)
+        .setVisible(false);
+      const box = scene.add.container(x, y, [bg, ring, num]).setScale(0);
       this.root.add(box);
       this.cards.push({ box, value, x, y });
       scene.tweens.add({
@@ -161,8 +166,8 @@ class NumberCards implements InteractionPlugin {
   private lift(i: number, up: boolean): void {
     const card = this.cards[i];
     if (!card) return;
-    const bg = card.box.list[0] as Phaser.GameObjects.Rectangle;
-    bg.setStrokeStyle(up ? 12 : 8, up ? 0xffb000 : theme.panelLine);
+    const ring = card.box.list[1] as Phaser.GameObjects.Rectangle;
+    ring.setVisible(up);
     this.ctx.scene.tweens.add({
       targets: card.box,
       y: card.y - (up ? config.number_cards.lift_px : 0),
