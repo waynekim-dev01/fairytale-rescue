@@ -2,7 +2,8 @@ import type { GameConfig } from '../../src/content/schema/config';
 import type { Chapter, Fallbacks, Scene } from '../../src/content/schema/scene';
 import type { LineRow } from '../../src/content/schema/tables';
 
-export type Level = 'error' | 'warn';
+/** info = 참고 (오류·경고 수에 안 셈) */
+export type Level = 'error' | 'warn' | 'info';
 
 export interface Issue {
   /** 규칙 번호 (설계안 11절), 예: "A1" */

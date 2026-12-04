@@ -58,4 +58,11 @@ export const COMMON_LINES = {
   cardsHelp: 'vo_common_cards_help',
   /** 연타 게이지를 못 채웠을 때: 부기가 같이 두드림 (기획안 4장) */
   mashHelp: 'vo_common_mash_help',
+  /** 미션 같이 세기 시작 — 뒤에 숫자 조각을 하나씩 (기획안 v0.13) */
+  countStart: 'vo_common_count_start',
 } as const;
+
+/** 같이 세기 숫자 조각 대사 ID: 1 → vo_num_1 (대사표 공용 파일, 설계안 6-5절) */
+export function numberPiece(n: number): string {
+  return `vo_num_${n}`;
+}

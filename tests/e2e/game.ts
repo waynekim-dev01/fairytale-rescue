@@ -310,6 +310,13 @@ export class Game {
     await this.tapAt(pos.x, pos.y);
   }
 
+  /** 지금 미션의 답 (미션 셔플 — 문제가 무작위라 mission_start 사건에서 읽음) */
+  async missionAnswer(): Promise<number> {
+    const start = (await this.events()).filter((e) => e.ev === 'mission_start').at(-1);
+    if (!start) throw new Error('미션이 아직 시작되지 않았어요');
+    return Number(start.answer);
+  }
+
   async waitMission(): Promise<void> {
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.overlay,

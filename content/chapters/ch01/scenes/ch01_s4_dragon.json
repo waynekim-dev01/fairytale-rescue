@@ -3,8 +3,9 @@
   "chapter": "ch01",
   "scene_no": 4,
   "title": "마녀와 용",
+  "labels": true,
   "beat": "battle",
-  "time_budget_sec": 200,
+  "time_budget_sec": 180,
   "background": "ch01_s4_bg",
   "actors": { "hero": { "x": 190, "y": 1060 }, "boogi": { "x": 200, "y": 760 } },
   "lines": {
@@ -75,7 +76,7 @@
     { "id": "sil_witch_flowers", "kind": "silly", "tool": "blindfold", "target": "witch", "anim": "s_witch_flowers" }
   ],
   "hints": [
-    { "look": "dragon_mouth" },
+    { "look": "dragon_mouth", "line": "vo_ch01_s4_hint_1" },
     { "point": "dragon_mouth", "line": "vo_ch01_s4_hint_2" },
     { "glow": "ice_candy" }
   ],
@@ -83,12 +84,15 @@
     {
       "id": "m_flames",
       "kind": "sub",
-      "a": 6,
-      "b": 2,
       "item": "ch01_s4_obj_flame",
-      "line": "vo_ch01_s4_mission",
-      "right": "vo_ch01_s4_mission_right",
-      "again": "vo_ch01_s4_mission_again"
+      "problems": [
+        { "a": 6, "b": 2, "line": "vo_ch01_s4_mission_a" },
+        { "a": 5, "b": 1, "line": "vo_ch01_s4_mission_b" },
+        { "a": 4, "b": 2, "line": "vo_ch01_s4_mission_c" },
+        { "a": 5, "b": 2, "line": "vo_ch01_s4_mission_d" },
+        { "a": 3, "b": 1, "line": "vo_ch01_s4_mission_e" }
+      ],
+      "right": { "2": "vo_ch01_s4_mission_right_2", "3": "vo_ch01_s4_mission_right_3", "4": "vo_ch01_s4_mission_right_4" }
     }
   ],
   "anims": {

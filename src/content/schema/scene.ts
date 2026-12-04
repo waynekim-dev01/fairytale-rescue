@@ -76,7 +76,7 @@ export const InteractionUse = z
   .object({ type: z.string(), variant: z.string().optional() })
   .catchall(z.unknown());
 
-const HintLook = z.strictObject({ look: Id });
+const HintLook = z.strictObject({ look: Id, line: LineRef.optional() });
 const HintPoint = z.strictObject({ point: Id, line: LineRef });
 const HintGlow = z.strictObject({ glow: Id, line: LineRef.optional() });
 /** 힌트 3단계: ① 쳐다보기 ② 가리키며 혼잣말 ③ 가방 속 정답 도구 반짝 (기획안 4장) */
@@ -129,16 +129,25 @@ export const Answer = z
     }
   });
 
+/** 미션 문제 하나: 숫자 a·b와 묻는 대사 */
+export const MissionProblem = z.strictObject({
+  a: z.number().int().min(0),
+  b: z.number().int().min(0),
+  line: LineRef,
+});
+
+/**
+ * 학습 미션 (기획안 v0.13 미션 셔플): 나올 때마다 problems 중 하나를 무작위로, 바로 전 문제는 빼고.
+ * 맞히면 right에서 답 숫자의 대사. 같이 세기는 엔진 공용(같이 세어 볼까? + 숫자 조각).
+ */
 export const Mission = z.strictObject({
   id: Id,
   kind: z.enum(['add', 'sub']),
-  a: z.number().int().min(0),
-  b: z.number().int().min(0),
   /** 세는 물건 그림 */
   item: AssetId,
-  line: LineRef,
-  right: LineRef,
-  again: LineRef,
+  problems: z.array(MissionProblem).min(1),
+  /** 답 숫자("3") → 정답 대사 */
+  right: z.record(z.string().regex(/^\d+$/), LineRef),
 });
 
 /** 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive */
@@ -155,6 +164,8 @@ export const SceneSchema = z.strictObject({
   scene_no: z.number().int().min(1).max(9),
   /** 시작 화면·지도에 보이는 장면 이름 (예: "가시덤불") */
   title: z.string().min(1),
+  /** 임시 그림 이름표 기본값 — 형 메뉴 라벨이 "장면대로"일 때 (형 결정 2026-12-04) */
+  labels: z.boolean(),
   beat: z.enum(BEATS),
   time_budget_sec: z.number().int().positive(),
   map_node: Pos.optional(),

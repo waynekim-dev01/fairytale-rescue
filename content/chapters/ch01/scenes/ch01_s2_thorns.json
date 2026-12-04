@@ -3,8 +3,9 @@
   "chapter": "ch01",
   "scene_no": 2,
   "title": "가시덤불",
+  "labels": false,
   "beat": "explore",
-  "time_budget_sec": 150,
+  "time_budget_sec": 120,
   "background": "ch01_s2_bg",
   "actors": { "hero": { "x": 190, "y": 950 }, "boogi": { "x": 330, "y": 700 } },
   "lines": {
@@ -13,7 +14,7 @@
     "look": "vo_ch01_s2_look",
     "demo": "vo_ch01_s2_demo",
     "praise": "vo_ch01_s2_praise",
-    "outro": "vo_ch01_s2_outro"
+    "outro": "vo_ch01_s2_outro_s4"
   },
   "tools": [
     { "id": "glove", "name": "장갑", "kind": "tool", "icon": "tool_glove" },
@@ -27,12 +28,12 @@
   "objects": [
     { "id": "cloud_1", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_01", "x": 450, "y": 190, "w": 420, "h": 170, "alive": { "preset": "bob", "amp_px": 10 } },
     { "id": "cloud_2", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_02", "x": 1500, "y": 140, "w": 380, "h": 150, "alive": { "preset": "bob", "amp_px": 8, "period_sec": 3 } },
-    { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1330, "y": 760, "w": 1200, "h": 600, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
-    { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 560, "y": 1090, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
-    { "id": "sky_anchor", "role": "draw_target", "name": "하늘 받침", "a": { "x": 700, "y": 520 }, "b": { "x": 2000, "y": 520 } },
+    { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1300, "y": 680, "w": 1000, "h": 470, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
+    { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 920, "y": 1030, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
+    { "id": "sky_anchor", "role": "draw_target", "name": "하늘 받침", "a": { "x": 744, "y": 1168 }, "b": { "x": 748, "y": 364 } },
     { "id": "grass_tuft", "role": "hide_spot", "name": "풀숲", "img": "ch01_s2_obj_grass_tuft", "x": 2020, "y": 1110, "w": 300, "h": 200 },
     { "id": "sleepy_snail", "role": "prank", "name": "졸린 달팽이", "img": "ch01_s2_obj_snail", "x": 120, "y": 1205, "w": 180, "h": 130, "anim": "k_snail" },
-    { "id": "dancing_mushroom", "role": "prank", "name": "춤추는 버섯", "img": "ch01_s2_obj_mushroom", "x": 1960, "y": 830, "w": 170, "h": 220, "anim": "k_mushroom" },
+    { "id": "dancing_mushroom", "role": "prank", "name": "춤추는 버섯", "img": "ch01_s2_obj_mushroom", "x": 2110, "y": 880, "w": 170, "h": 220, "anim": "k_mushroom" },
     { "id": "humming_bee", "role": "prank", "name": "콧노래 꿀벌", "img": "ch01_s2_obj_bee", "x": 1700, "y": 250, "w": 160, "h": 120, "anim": "k_bee", "alive": { "preset": "bob", "amp_px": 6, "period_sec": 1.6 } }
   ],
   "steps": {
@@ -53,7 +54,7 @@
     { "id": "sil_bandage_mole", "kind": "silly", "tool": "bandage", "target": "mole_hole", "anim": "s_mole_doctor" }
   ],
   "hints": [
-    { "look": "mole_hole" },
+    { "look": "mole_hole", "line": "vo_ch01_s2_hint_1" },
     { "point": "mole_hole", "line": "vo_ch01_s2_hint_2" },
     { "glow": "carrot" }
   ],
@@ -61,12 +62,15 @@
     {
       "id": "m_flowers",
       "kind": "add",
-      "a": 2,
-      "b": 1,
       "item": "ch01_s2_obj_flower",
-      "line": "vo_ch01_s2_mission",
-      "right": "vo_ch01_s2_mission_right",
-      "again": "vo_ch01_s2_mission_again"
+      "problems": [
+        { "a": 2, "b": 1, "line": "vo_ch01_s2_mission_a" },
+        { "a": 1, "b": 2, "line": "vo_ch01_s2_mission_b" },
+        { "a": 2, "b": 2, "line": "vo_ch01_s2_mission_c" },
+        { "a": 3, "b": 1, "line": "vo_ch01_s2_mission_d" },
+        { "a": 2, "b": 3, "line": "vo_ch01_s2_mission_e" }
+      ],
+      "right": { "3": "vo_ch01_s2_mission_right_3", "4": "vo_ch01_s2_mission_right_4", "5": "vo_ch01_s2_mission_right_5" }
     }
   ],
   "anims": {

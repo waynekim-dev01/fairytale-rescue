@@ -5,7 +5,7 @@
  * - 지금 앱보다 새 번호의 저장은 바꾸지 않는다 (나중 버전이 저장한 것 — 아는 칸만 읽음).
  * 변환마다 옛 데이터 예시로 시험한다 (tests/unit/save.test.ts).
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export type Raw = Record<string, unknown>;
 
@@ -19,6 +19,22 @@ export const MIGRATIONS: Record<number, (d: Raw) => Raw> = {
     save_version: 2,
     progress: { scenes: {}, map_here: {}, ...(isObj(d.progress) ? d.progress : {}) },
   }),
+  // 2 → 3 (PR-A1, 형 결정 2026-12-04): 라벨 켬·끔 → 3단(장면대로·켬·끔; 옛 켬 → 장면대로, 옛 끔 → 끔),
+  // 미션마다 바로 전에 낸 문제 번호 칸 progress.missions
+  2: (d) => {
+    const s = isObj(d.settings) ? { ...d.settings } : {};
+    if ('dev_labels' in s) {
+      s.dev_label_mode = s.dev_labels === false ? 'off' : 'scene';
+      delete s.dev_labels;
+    }
+    const p = isObj(d.progress) ? d.progress : {};
+    return {
+      ...d,
+      save_version: 3,
+      settings: s,
+      progress: { ...p, missions: isObj(p.missions) ? p.missions : {} },
+    };
+  },
 };
 
 export interface MigrateResult {

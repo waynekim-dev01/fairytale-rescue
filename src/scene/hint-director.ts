@@ -26,7 +26,7 @@ export interface HintHost {
  * 힌트 감독 (기획안 4장 힌트 3단계, 5장 3분 뒤 좁히기). 놀이 단계에서만 돈다.
  * - 시계: logic/hints.ts HintClock. 의미 있는 입력이면 처음부터, 장난·장식·빈 곳·부기 찌르기는 그대로
  * - 연출 중(busy)에는 세지 않는다. 시간은 게임 시계(scene.time.now) — 실제 시간대로 간다
- * - 1단계(15초) 부기가 단서 쪽을 쳐다봄 / 2단계(30초) 다가가 가리키며 혼잣말 /
+ * - 1단계(15초) 부기가 단서 쪽을 쳐다봄(+ 있으면 혼잣말, 그리기 받침이 희미하게) / 2단계(30초) 다가가 가리키며 혼잣말 /
  *   3단계(45초) 정답 도구 하나가 가방에서 1초에 한 번 반짝 + "부엉? 가방에서 뭔가 반짝반짝하네!"
  * - 힌트 데이터는 단계의 hints → (도구 쓰기 단계면) 장면의 hints. 없으면 조작 플러그인의 hint()
  * - 3분: 도구 쓰기 단계에서 한 번, 부기가 "같이 해볼까?" 하며 도구를 2개로 좁힌다
@@ -95,6 +95,7 @@ export class HintDirector {
 
   private stage(stage: 1 | 2 | 3): void {
     events.emit({ ev: 'hint', stage });
+    for (const pl of this.host.plugins()) pl.onHintStage?.(stage);
     const h = this.hints;
     if (!h) {
       for (const pl of this.host.plugins()) if (pl.hint?.(stage)) return;
@@ -104,6 +105,7 @@ export class HintDirector {
     if (stage === 1) {
       const c = view.centerOf(h[0].look);
       if (c) void this.host.boogiLookAt(c.x, c.y);
+      if (h[0].line) void this.host.say(h[0].line, 4);
     } else if (stage === 2) {
       const c = view.centerOf(h[1].point);
       if (c) void this.host.boogiPoint(c.x, c.y);

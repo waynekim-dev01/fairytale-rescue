@@ -10,7 +10,7 @@ async function throughBattle(g: Game): Promise<void> {
   await g.untilStep('endure');
   await g.mash(60, 120);
   await g.waitMission();
-  await g.tapStone(4);
+  await g.tapStone(await g.missionAnswer());
   await g.untilStep('solve');
 }
 
@@ -22,7 +22,13 @@ test.describe('1-4 마녀와 용', () => {
     const before = await g.events();
     expect(before.find((e) => e.ev === 'cards')).toMatchObject({ picked: [2, 3, 4], right: true });
     expect(before.find((e) => e.ev === 'mash')).toBeTruthy();
-    expect(before.find((e) => e.ev === 'mission')).toMatchObject({ picked: 4, right: true });
+    // 미션 셔플: 문제는 무작위지만 화면 불꽃 수가 문제와 같다 (흐린 것 = 막은 불꽃)
+    const start = before.find((e) => e.ev === 'mission_start');
+    expect(Number(start?.a) - Number(start?.b)).toBe(Number(start?.answer));
+    expect(before.find((e) => e.ev === 'mission')).toMatchObject({
+      picked: start?.answer,
+      right: true,
+    });
 
     await g.tapObj('basket'); // 숨은 케이크 줍기
     await g.idle();

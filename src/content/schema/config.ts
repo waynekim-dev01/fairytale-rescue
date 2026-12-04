@@ -65,6 +65,8 @@ export const GameConfigSchema = z.strictObject({
     rainbow_width_px: pos,
     drop_px: nonneg,
     drop_sec: pos,
+    anchor_reveal_alpha: z.number().gt(0).max(1),
+    anchor_reveal_sec: nonneg,
   }),
   tap_mash: z.strictObject({
     min_rate_per_sec: pos,
@@ -172,7 +174,9 @@ export const GameConfigSchema = z.strictObject({
   }),
   voice: z.strictObject({
     lang: z.string(),
-    pitch: z.number().min(0).max(2),
+    /** 화자(대사표 "화자" 칸)별 기기 음성 높이 */
+    speakers: z.record(z.string().min(1), z.strictObject({ pitch: z.number().min(0).max(2) })),
+    default_speaker: z.string().min(1),
     speed: z.record(z.string(), z.number().min(0.1).max(10)),
   }),
   check: z.strictObject({
@@ -194,7 +198,7 @@ export const GameConfigSchema = z.strictObject({
   dev: z.strictObject({
     corner_px: pos,
     corner_hold_sec: pos,
-    labels_default: z.boolean(),
+    label_mode_default: z.enum(['scene', 'on', 'off']),
   }),
   map: z.strictObject({
     unlock_in_order: z.boolean(),

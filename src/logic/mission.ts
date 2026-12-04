@@ -1,17 +1,51 @@
 import type { Mission } from '../content/schema/scene';
+import { pickIndex, type Rand } from './rng';
 
 /**
  * 학습 미션 (기획안 7장 학습, 지시서 "숫자 돌 1~9. 틀려도 진행되고 부기가 같이 센다"). Phaser 없음.
  * - 덧셈(a + b): 물건 a개 무리와 b개 무리를 보여 주고 "모두 몇 개?"
  * - 뺄셈(a − b): 물건 a개 중 b개를 흐리게(막음·사라짐) 보여 주고 "몇 개 남았지?"
  * - 답은 숫자 돌을 톡. 맞으면 반짝, 정해진 횟수만큼 틀리면 부기가 물건을 하나씩 짚으며 같이 세고 그대로 진행
+ * - 미션 셔플 (기획안 v0.13): 문제 목록 중 하나를 무작위로, 바로 전에 낸 문제는 빼고
  */
-export function missionAnswer(m: Pick<Mission, 'kind' | 'a' | 'b'>): number {
+export interface MissionQ {
+  kind: 'add' | 'sub';
+  a: number;
+  b: number;
+}
+
+/** 이번 판에 낼 문제 */
+export interface MissionQuestion extends MissionQ {
+  /** 문제 목록에서 몇 번째 (저장해서 다음 판에 뺌) */
+  index: number;
+  line: string;
+  answer: number;
+}
+
+export function missionAnswer(m: MissionQ): number {
   return m.kind === 'add' ? m.a + m.b : m.a - m.b;
 }
 
+/** 저장 열쇠: "장면ID/미션ID" */
+export function missionKey(sceneId: string, missionId: string): string {
+  return `${sceneId}/${missionId}`;
+}
+
+/** 문제 고르기: 바로 전 문제(last)는 빼고 무작위 */
+export function pickQuestion(
+  m: Pick<Mission, 'kind' | 'problems'>,
+  last: number | undefined,
+  random: Rand,
+): MissionQuestion {
+  const index = pickIndex(m.problems.length, last, random);
+  const p = m.problems[index] ?? m.problems[0];
+  if (!p) throw new Error('미션에 문제가 없어요');
+  const q = { kind: m.kind, a: p.a, b: p.b };
+  return { ...q, index, line: p.line, answer: missionAnswer(q) };
+}
+
 /** 화면에 놓을 물건: 무리별 개수, 흐리게 할 개수(뺄셈에서 앞쪽 b개) */
-export function missionLayout(m: Pick<Mission, 'kind' | 'a' | 'b'>): {
+export function missionLayout(m: MissionQ): {
   groups: number[];
   faded: number;
 } {
@@ -19,7 +53,7 @@ export function missionLayout(m: Pick<Mission, 'kind' | 'a' | 'b'>): {
 }
 
 /** 같이 셀 때 짚을 물건 순서 (전체 물건 번호). 덧셈은 모두, 뺄셈은 흐리지 않은 것만 */
-export function countTargets(m: Pick<Mission, 'kind' | 'a' | 'b'>): number[] {
+export function countTargets(m: MissionQ): number[] {
   const { groups, faded } = missionLayout(m);
   const total = groups.reduce((s, n) => s + n, 0);
   return Array.from({ length: total }, (_, i) => i).filter((i) => i >= faded);

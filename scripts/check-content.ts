@@ -8,7 +8,7 @@ import { runChecks } from './check/rules';
 import type { Issue } from './check/types';
 
 function print(issue: Issue): void {
-  const mark = issue.level === 'error' ? '✖ 오류' : '⚠ 경고';
+  const mark = issue.level === 'error' ? '✖ 오류' : issue.level === 'warn' ? '⚠ 경고' : 'ℹ 참고';
   console.log(`${mark} ${issue.code}  ${issue.where}  ${issue.message}`);
   if (issue.file) console.log(`   파일: ${issue.file}`);
   if (issue.fix) console.log(`   고치는 법: ${issue.fix}`);
@@ -22,11 +22,11 @@ async function main(): Promise<void> {
   );
   console.log('   (B묶음 챕터 간 연결 아이템 검사는 챕터 2를 만들 때 켠다 — 형 결정)\n');
   const issues = runChecks(project);
-  const order = (i: Issue) => (i.level === 'error' ? 0 : 1);
+  const order = (i: Issue) => (i.level === 'error' ? 0 : i.level === 'warn' ? 1 : 2);
   issues.sort((a, b) => order(a) - order(b) || a.code.localeCompare(b.code));
   for (const issue of issues) print(issue);
   const errors = issues.filter((i) => i.level === 'error').length;
-  const warns = issues.length - errors;
+  const warns = issues.filter((i) => i.level === 'warn').length;
   console.log(
     `\n결과: 오류 ${errors}개, 경고 ${warns}개 → ${errors === 0 ? '통과' : '실패 (오류가 0개여야 통과)'}`,
   );

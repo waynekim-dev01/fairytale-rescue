@@ -32,11 +32,13 @@ test.describe('1-2 가시덤불', () => {
     ]);
 
     await g.waitMission();
-    await g.tapStone(3);
+    const answer = await g.missionAnswer();
+    await g.tapStone(answer);
     await g.untilEnd();
     const events = await g.events();
     expect(events.find((e) => e.ev === 'pickup')).toMatchObject({ tool: 'bandage' });
-    expect(events.find((e) => e.ev === 'mission')).toMatchObject({ picked: 3, right: true });
+    expect(events.find((e) => e.ev === 'mission')).toMatchObject({ picked: answer, right: true });
+    expect(events.find((e) => e.ev === 'mission_end')).toBeTruthy();
     expect(events.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_mole' });
 
     // 끝 화면 "지도로" → 1-2가 깸 + 도장 1개 → 지도 "처음으로" → 형 메뉴(왼쪽 위 3초) → 기록 내려받기
@@ -68,11 +70,14 @@ test.describe('1-2 가시덤불', () => {
     expect(download.suggestedFilename()).toMatch(/^ftr-log-\d{4}-\d{2}-\d{2}\.json$/);
     const file = await download.path();
     const bundle = JSON.parse(readFileSync(file, 'utf8')) as {
-      logs: { events: { ev: string; answer?: string; dur_sec?: number }[] }[];
+      logs: { events: { ev: string; answer?: string; dur_sec?: number; solve_sec?: number }[] }[];
     };
     const end = bundle.logs.flatMap((l) => l.events).find((e) => e.ev === 'scene_end');
     expect(end?.answer).toBe('ans_mole');
     expect(end?.dur_sec).toBeGreaterThan(0);
+    // 푸는 시간(조작하는 단계만)은 전체 시간보다 짧다 — 대사·연출이 빠짐 (기획안 v0.13)
+    expect(end?.solve_sec).toBeGreaterThan(0);
+    expect(end?.solve_sec).toBeLessThan(end?.dur_sec ?? 0);
     g.expectClean();
   });
 
@@ -91,10 +96,15 @@ test.describe('1-2 가시덤불', () => {
     expect((await g.attempts()).at(-1)).toEqual({ result: 'correct', answer: 'ans_cut' });
 
     await g.waitMission();
-    await g.tapStone(5);
+    // 틀린 돌을 골라도 부기가 같이 세고(숫자 조각) 그대로 진행
+    const right = await g.missionAnswer();
+    const wrong = right === 9 ? 1 : right + 1;
+    await g.tapStone(wrong);
     await g.untilEnd();
     const after = await g.events();
-    expect(after.find((e) => e.ev === 'mission')).toMatchObject({ picked: 5, right: false });
+    expect(after.find((e) => e.ev === 'mission')).toMatchObject({ picked: wrong, right: false });
+    expect(after.some((e) => e.ev === 'line' && e.id === 'vo_common_count_start')).toBe(true);
+    expect(after.some((e) => e.ev === 'line' && e.id === 'vo_num_1')).toBe(true);
     expect(after.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_cut' });
     g.expectClean();
   });
@@ -103,19 +113,20 @@ test.describe('1-2 가시덤불', () => {
     await g.open();
     await g.startScene(0);
     await g.untilStep('solve');
+    // 받침: 앞쪽 길(744, 1168) → 성 아래 언덕길(748, 364) — design/story-ch01.md 3절
     await g.draw([
-      [720, 540],
-      [1000, 380],
-      [1350, 300],
-      [1700, 360],
-      [1980, 520],
+      [744, 1168],
+      [640, 980],
+      [600, 760],
+      [660, 540],
+      [748, 364],
     ]);
     await g.idle();
     const events = await g.events();
     expect(events.find((e) => e.ev === 'draw')).toMatchObject({ connected: 'sky_anchor' });
     expect((await g.attempts()).at(-1)).toEqual({ result: 'correct', answer: 'ans_bridge' });
     await g.waitMission();
-    await g.tapStone(3);
+    await g.tapStone(await g.missionAnswer());
     await g.untilEnd();
     expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
       answer: 'ans_bridge',
@@ -137,7 +148,7 @@ test.describe('1-2 가시덤불', () => {
     await g.use('bandage', 'thorn_wall');
     expect((await g.attempts()).at(-1)).toEqual({ result: 'hidden', answer: 'ans_bandage' });
     await g.waitMission();
-    await g.tapStone(3);
+    await g.tapStone(await g.missionAnswer());
     await g.untilEnd();
     expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
       answer: 'ans_bandage',

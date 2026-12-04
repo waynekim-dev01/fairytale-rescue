@@ -3,7 +3,8 @@ import { test } from './game';
 
 /**
  * 완료 기준 "아무것도 누르지 않으면 15·30·45초에 힌트가 단계별로 나온다" +
- * 지시서 "장난 포인트 탭은 힌트 타이머를 리셋하지 않는다"
+ * 지시서 "장난 포인트 탭은 힌트 타이머를 리셋하지 않는다" +
+ * 하늘 받침은 힌트 1단계 때 나타나고, 1단계 혼잣말이 나온다 (PR-A1)
  */
 test('15·30·45초 힌트, 장난을 쳐도 시계는 그대로', async ({ g, page }) => {
   await g.open();
@@ -12,6 +13,19 @@ test('15·30·45초 힌트, 장난을 쳐도 시계는 그대로', async ({ g, p
   // 시각은 게임 안에서 사건이 일어난 순간(_ms)으로 잰다 — 느린 시험 컴퓨터에서 늦게 알아채도 정확하게
   const t0 = Date.now();
   let pranked = 0;
+  // 하늘 받침은 처음엔 숨김 → 힌트 1단계 때 희미하게 (형 결정 2026-12-04)
+  const anchorsShown = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __ftr: {
+              game: { scene: { getScene(k: string): { view?: { anchorsShown?: boolean } } } };
+            };
+          }
+        ).__ftr.game.scene.getScene('scene').view?.anchorsShown === true,
+    );
+  expect(await anchorsShown()).toBe(false);
   const stageAt = async (): Promise<Map<number, number>> => {
     const events = await g.events();
     const start = events.find((e) => e.ev === 'step' && e.step === 'solve' && e.state === 'start');
@@ -42,5 +56,9 @@ test('15·30·45초 힌트, 장난을 쳐도 시계는 그대로', async ({ g, p
   expect(seen.get(3)).toBeGreaterThan(45 - 2);
   expect(seen.get(3)).toBeLessThan(45 + 2);
   expect((await g.events()).filter((e) => e.ev === 'prank')).toHaveLength(2);
+  expect(await anchorsShown()).toBe(true);
+  expect((await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_ch01_s2_hint_1')).toBe(
+    true,
+  );
   g.expectClean();
 });

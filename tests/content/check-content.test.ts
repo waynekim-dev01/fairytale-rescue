@@ -253,6 +253,57 @@ describe('D. 연결·형식', () => {
     });
     expect(codes(issues, 'error')).toContain('D4');
   });
+  it('D4 상황 괄호 꼬리는 괜찮고, 괄호 앞이 목록 밖이면 오류', () => {
+    const ok = run((p) => {
+      row(p, 'vo_ch01_s2_intro').situation = '시작(다시 할 때)';
+    });
+    expect(codes(ok, 'error')).not.toContain('D4');
+    const bad = run((p) => {
+      row(p, 'vo_ch01_s2_intro').situation = '아무거나(다음: 1-3)';
+    });
+    expect(codes(bad, 'error')).toContain('D4');
+  });
+  it('D4 화자가 config에 없으면', () => {
+    const issues = run((p) => {
+      row(p, 'vo_ch01_s2_intro').speaker = '용';
+    });
+    expect(codes(issues, 'error')).toContain('D4');
+  });
+  it('D4 녹음 순위 값이 틀리거나, 이름 대사를 녹음하려 하면', () => {
+    const bad = run((p) => {
+      row(p, 'vo_ch01_s2_intro').priority = '높음';
+    });
+    expect(codes(bad, 'error')).toContain('D4');
+    const named = run((p) => {
+      row(p, 'vo_ch01_s2_praise_name').priority = '1';
+    });
+    expect(codes(named, 'error')).toContain('D4');
+  });
+  it('D4 장면 칸: 번호로 시작하면 이름은 자유, 다른 번호면 오류', () => {
+    const ok = run((p) => {
+      row(p, 'vo_ch01_s2_intro').scene = '1-2';
+    });
+    expect(codes(ok, 'error')).not.toContain('D4');
+    const bad = run((p) => {
+      row(p, 'vo_ch01_s2_intro').scene = '1-3 물레 방';
+    });
+    expect(codes(bad, 'error')).toContain('D4');
+    const num = run((p) => {
+      row(p, 'vo_num_3').scene = '공용';
+    });
+    expect(codes(num, 'error')).toContain('D4');
+  });
+  it('D7 아무 데서도 안 부르는 대사는 경고, 장면 파일이 없는 장면의 대사는 참고', () => {
+    const issues = run((p) => {
+      thorns(p).lines.praise = 'vo_ch01_s2_outro';
+    });
+    const d7 = issues.filter((i) => i.code === 'D7');
+    expect(d7.some((i) => i.level === 'warn' && i.message.includes('vo_ch01_s2_praise'))).toBe(
+      true,
+    );
+    expect(d7.some((i) => i.level === 'info' && i.where.startsWith('1-1'))).toBe(true);
+    expect(d7.every((i) => i.level !== 'error')).toBe(true);
+  });
   it('D5 없는 조작 방식', () => {
     const issues = run((p) => {
       thorns(p).steps.solve?.interactions.push({ type: 'teleport' });
@@ -305,6 +356,13 @@ describe('E. 대사·자막 원칙', () => {
       row(p, 'vo_ch01_s2_intro').subtitle = '가시덤불이 길을 아주 꽉 막아 버렸어!';
     });
     expect(codes(issues, 'error')).toContain('E2');
+  });
+  it('E2 장면 파일이 아직 없는 장면의 대사는 긴 자막도 경고까지만', () => {
+    const issues = run((p) => {
+      row(p, 'vo_ch01_s3_intro').subtitle = '물레가 혼자서 빙글빙글 돌아요!';
+    });
+    const e2 = issues.filter((i) => i.code === 'E2' && i.where === 'vo_ch01_s3_intro');
+    expect(e2.map((i) => i.level)).toEqual(['warn']);
   });
   it('E3 대사가 길면 경고', () => {
     const issues = run((p) => {
@@ -386,15 +444,35 @@ describe('F. 장면 구성', () => {
     });
     expect(codes(issues, 'error')).toContain('F5');
   });
-  it('F6 미션 답이 9를 넘으면', () => {
+  it('F6 미션 문제의 답이 9를 넘으면', () => {
     const issues = run((p) => {
-      const m = thorns(p).missions[0];
-      if (m) {
-        m.a = 8;
-        m.b = 5;
+      const q = thorns(p).missions[0]?.problems[0];
+      if (q) {
+        q.a = 8;
+        q.b = 5;
       }
     });
     expect(codes(issues, 'error')).toContain('F6');
+  });
+  it('F6 답 숫자의 정답 대사가 없으면', () => {
+    const issues = run((p) => {
+      const m = thorns(p).missions[0];
+      if (m) delete m.right['5'];
+    });
+    expect(codes(issues, 'error')).toContain('F6');
+  });
+  it('F6 같이 셀 숫자 조각이 없으면', () => {
+    const issues = run((p) => {
+      for (const t of p.lineTables) t.rows = t.rows.filter((r) => r.id !== 'vo_num_4');
+    });
+    expect(codes(issues, 'error')).toContain('F6');
+  });
+  it('F6 문제가 하나뿐이면 경고', () => {
+    const issues = run((p) => {
+      const m = thorns(p).missions[0];
+      if (m) m.problems = m.problems.slice(0, 1);
+    });
+    expect(codes(issues, 'warn')).toContain('F6');
   });
   it('F7 맨손 반응이 없으면 경고', () => {
     const issues = run((p) => {

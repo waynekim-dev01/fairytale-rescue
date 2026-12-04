@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { loadBundle } from '../../src/content/bundle';
 import { Bag } from '../../src/logic/bag';
 import { narrowTools } from '../../src/logic/hints';
-import { countTargets, MissionTry, missionAnswer, missionLayout } from '../../src/logic/mission';
+import {
+  countTargets,
+  MissionTry,
+  missionAnswer,
+  missionKey,
+  missionLayout,
+  pickQuestion,
+} from '../../src/logic/mission';
+import { pickIndex, seeded } from '../../src/logic/rng';
 
 describe('학습 미션 (숫자 돌, 틀려도 진행)', () => {
   const flowers = { kind: 'add', a: 2, b: 1 } as const;
@@ -30,6 +38,51 @@ describe('학습 미션 (숫자 돌, 틀려도 진행)', () => {
     const t2 = new MissionTry(4, 2);
     expect(t2.pick(1)).toBe('try_again');
     expect(t2.pick(2)).toBe('count_together');
+  });
+});
+
+describe('미션 셔플 (기획안 v0.13)', () => {
+  const m = {
+    kind: 'add' as const,
+    problems: [
+      { a: 2, b: 1, line: 'q_a' },
+      { a: 1, b: 2, line: 'q_b' },
+      { a: 2, b: 2, line: 'q_c' },
+      { a: 3, b: 1, line: 'q_d' },
+      { a: 2, b: 3, line: 'q_e' },
+    ],
+  };
+
+  it('바로 전 문제는 절대 다시 안 나오고, 나머지는 다 나온다', () => {
+    const rand = seeded(7);
+    const seen = new Set<number>();
+    let last: number | undefined;
+    for (let i = 0; i < 200; i++) {
+      const q = pickQuestion(m, last, rand);
+      expect(q.index).not.toBe(last);
+      seen.add(q.index);
+      last = q.index;
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('고른 문제의 숫자·대사·답', () => {
+    const q = pickQuestion(m, undefined, () => 0.99);
+    expect(q).toEqual({ kind: 'add', a: 2, b: 3, index: 4, line: 'q_e', answer: 5 });
+  });
+
+  it('문제가 하나뿐이면 그것만', () => {
+    expect(pickIndex(1, 0, Math.random)).toBe(0);
+  });
+
+  it('씨앗이 같으면 같은 순서 (브라우저 시험 빌드)', () => {
+    const a = seeded(42);
+    const b = seeded(42);
+    expect([a(), a(), a()]).toEqual([b(), b(), b()]);
+  });
+
+  it('저장 열쇠는 장면/미션', () => {
+    expect(missionKey('ch01_s2_thorns', 'm_flowers')).toBe('ch01_s2_thorns/m_flowers');
   });
 });
 

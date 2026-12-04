@@ -42,6 +42,11 @@ class DrawConnect implements InteractionPlugin {
   private readonly stageX0: number;
   private readonly stageX1: number;
 
+  /** 힌트 1단계: 받침 점선·이름이 희미하게 나타남 (형 결정 2026-12-04) */
+  onHintStage(stage: 1 | 2 | 3): void {
+    if (stage >= 1) this.ctx.view.revealAnchors();
+  }
+
   constructor(private readonly ctx: PlayContext) {
     const anchors: Anchor[] = [];
     for (const o of ctx.story.objects) {
