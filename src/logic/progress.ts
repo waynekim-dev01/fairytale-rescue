@@ -114,6 +114,24 @@ export function nextPlace(
   return best;
 }
 
+/**
+ * 이 장면을 이 답으로 깨고 나면 지도에서 다음에 반짝일 장소 (장면 끝 대사 고르기, PR-A2).
+ * 진행은 바꾸지 않는다 (복사본으로 계산).
+ */
+export function nextAfterSolve(
+  places: readonly Pick<MapPlace, 'scene_no'>[],
+  sceneFor: (no: number) => SceneLike | undefined,
+  pr: Progress,
+  scene: SceneLike,
+  answerId: string | undefined,
+  unlockInOrder: boolean,
+): number | null {
+  const copy: Progress = structuredClone(pr);
+  recordSolve(copy, scene, answerId);
+  const states = placeStates(places, sceneFor, copy, unlockInOrder);
+  return nextPlace(states, sceneFor, copy);
+}
+
 /** 구조대원이 서 있을 장소: 저장된 곳(갈 수 있는 곳이면) → 첫 번째 열린·깬 장소 → 첫 장소 */
 export function herePlace(states: Map<number, PlaceState>, saved: number | undefined): number {
   const ok = (n: number | undefined) => {

@@ -26,7 +26,8 @@ export class PlayLogger {
       if (e.ev === 'scene_end') void this.flush();
       else this.schedule();
     });
-    voice.onLine = (row, src) => events.emit({ ev: 'line', id: row.id, src });
+    voice.onLine = (row, src) =>
+      events.emit({ ev: 'line', id: row.id, src, speaker: row.speaker || undefined });
     window.setInterval(() => this.sampleFps(), 1000);
     window.addEventListener('pagehide', () => void this.flush());
     document.addEventListener('visibilitychange', () => {

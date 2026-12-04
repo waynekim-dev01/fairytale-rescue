@@ -23,6 +23,7 @@ import {
 import type { Cue } from '../../src/cues/catalog';
 import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
 import { type CardVariant, findValidPick } from '../../src/logic/cards';
+import { parseFlowItem } from '../../src/logic/flow';
 import { missionAnswer } from '../../src/logic/mission';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
@@ -429,6 +430,8 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
 function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   const refs: { id: string; what: string }[] = [];
   for (const [key, id] of Object.entries(s.lines)) refs.push({ id, what: `lines.${key}` });
+  for (const [no, id] of Object.entries(s.outro_next ?? {}))
+    refs.push({ id, what: `outro_next.${no}` });
   const hintSets = [
     s.hints,
     ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
@@ -599,6 +602,9 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
     for (const o of s.objects) {
       if (o.role === 'target') needAnim(o.bare_hand, `물체 ${o.id}의 맨손 반응`);
       if (o.role === 'prank' || o.role === 'deco') needAnim(o.anim, `물체 ${o.id}`);
+      if (o.role === 'clue') for (const a of o.anims) needAnim(a, `단서 ${o.id}`);
+      if (o.role === 'target' && o.voice && !(o.voice in p.config.voice.speakers))
+        err(`물체 ${o.id}의 voice "${o.voice}"는 config voice.speakers에 없어요.`);
     }
     const hintSets = [
       s.hints,
@@ -612,22 +618,42 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
     for (const [stepId, st] of Object.entries(s.steps)) needAnim(st.done_anim, `단계 ${stepId}`);
     if (s.fallback)
       for (const [kind, anim] of Object.entries(s.fallback)) needAnim(anim, `공통 반응 ${kind}`);
-    for (const item of s.flow) {
-      const [kind, name] = item.split(':');
-      if (kind === 'line' && name && !s.lines[name])
-        err(`flow "${item}": lines에 "${name}"이 없어요.`);
-      if (kind === 'play' && name && !s.steps[name])
-        err(`flow "${item}": steps에 "${name}"이 없어요.`);
-      if (kind === 'mission' && name && !s.missions.some((m) => m.id === name))
-        err(`flow "${item}": missions에 "${name}"이 없어요.`);
+    const flowItems = s.flow.map(parseFlowItem);
+    const inFlow = (kind: string, name = '') =>
+      flowItems.some((it) => it.kind === kind && it.name === name);
+    for (const [i, it] of flowItems.entries()) {
+      const item = s.flow[i];
+      if (it.kind === 'line' && it.name && !s.lines[it.name])
+        err(`flow "${item}": lines에 "${it.name}"이 없어요.`);
+      if (it.kind === 'play' && it.name && !s.steps[it.name])
+        err(`flow "${item}": steps에 "${it.name}"이 없어요.`);
+      if (it.kind === 'mission' && it.name && !s.missions.some((m) => m.id === it.name))
+        err(`flow "${item}": missions에 "${it.name}"이 없어요.`);
+      if (it.kind === 'anim' && it.name && !s.anims[it.name])
+        err(`flow "${item}": anims에 "${it.name}"이 없어요.`);
+      if (it.kind === 'outro_next' && !s.outro_next)
+        err(`flow "${item}": 장면 JSON에 outro_next(장소 번호 → 끝 대사)가 없어요.`);
     }
     for (const stepId of Object.keys(s.steps)) {
-      if (!s.flow.includes(`play:${stepId}`)) err(`단계 "${stepId}"가 flow에 없어요.`);
+      if (!inFlow('play', stepId)) err(`단계 "${stepId}"가 flow에 없어요.`);
     }
     for (const m of s.missions) {
-      if (!s.flow.includes(`mission:${m.id}`)) err(`미션 "${m.id}"가 flow에 없어요.`);
+      if (!inFlow('mission', m.id)) err(`미션 "${m.id}"가 flow에 없어요.`);
     }
-    if (!s.flow.includes('revive')) err('flow에 "revive"(색 복원)가 없어요.');
+    if (!inFlow('revive')) err('flow에 "revive"(색 복원)가 없어요.');
+    if (s.outro_next) {
+      const places = p.chapters.find((c) => c.data.id === s.chapter)?.data.map.places ?? [];
+      for (const no of Object.keys(s.outro_next)) {
+        if (!places.some((pl) => pl.scene_no === Number(no)))
+          err(`outro_next "${no}": 지도에 ${no}번 장소가 없어요.`);
+      }
+    }
+    for (const st of Object.values(s.steps)) {
+      for (const use of st.interactions) {
+        if (use.type === 'tap_go' && typeof use.target === 'string')
+          needObj(use.target, `콕 누르기 조작`);
+      }
+    }
     for (const { animId, cue } of allCues(s)) {
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;

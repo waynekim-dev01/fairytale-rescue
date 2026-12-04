@@ -219,6 +219,14 @@ export const GameConfigSchema = z.strictObject({
     next_glow_per_sec: pos,
     home_button_px: pos,
   }),
+  story: z.strictObject({
+    tap_nudge_sec: pos,
+    dark_alpha: z.number().min(0).max(1),
+    open_flash_sec: pos,
+    open_fade_sec: pos,
+    pass_sec: pos,
+    talk_bounce: z.number().min(1).max(1.3),
+  }),
   log: z.strictObject({
     keep_sessions: count.min(1),
     playtest_over_budget: pos,

@@ -1,5 +1,6 @@
 import { drawConnect } from './draw-connect';
 import { numberCards } from './number-cards';
+import { tapGo } from './tap-go';
 import { tapMash } from './tap-mash';
 import type { PluginFactory } from './types';
 
@@ -14,4 +15,5 @@ export const PLUGINS: Record<string, PluginFactory | 'core'> = {
   draw_connect: drawConnect,
   tap_mash: tapMash,
   number_cards: numberCards,
+  tap_go: tapGo,
 };

@@ -9,7 +9,7 @@ import { COMMON_LINES } from '../content/required';
 import type { Scene } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
 import { runFlow } from '../logic/flow';
-import { recordSolve } from '../logic/progress';
+import { nextAfterSolve, recordSolve } from '../logic/progress';
 import { PARTICLE_KINDS, particleAssetId } from '../motion/catalog';
 import { PlayController } from '../scene/controller';
 import { type Layers, makeLayers } from '../scene/layers';
@@ -82,6 +82,8 @@ export class SceneScreen extends Phaser.Scene {
         mission: (id) => this.play.mission(id),
         // 정답을 낸 대상 자리에서 번진다 (없으면 무대 가운데)
         revive: () => this.still.reviveAll(this.play.lastOrigin ?? this.stageCenter()),
+        anim: (id) => this.play.storyAnim(id),
+        outroNext: () => this.outroNext(),
         replayGreeting: async () => {
           await voice.say(COMMON_LINES.replay, 3);
         },
@@ -104,6 +106,29 @@ export class SceneScreen extends Phaser.Scene {
       });
       this.scene.start('end', { sceneId: this.story.id, ...got });
     });
+  }
+
+  /**
+   * 장면 끝 대사: 깨고 나서 지도에서 다음에 반짝일 장소에 맞춘 대사 (장면 JSON outro_next).
+   * 맞는 대사가 없으면 안 한다 — 아직 없는 장소를 가리키지 않게 (형 결정 2026-12-04)
+   */
+  private async outroNext(): Promise<void> {
+    const byNext = this.story.outro_next;
+    const ch = content.chapters.find((c) => c.id === this.story.chapter);
+    if (!byNext || !ch) return;
+    const sceneFor = (no: number) =>
+      content.scenes.find((s) => s.chapter === ch.id && s.scene_no === no);
+    const next = nextAfterSolve(
+      ch.map.places,
+      sceneFor,
+      progress(),
+      this.story,
+      this.play.solvedBy,
+      config.map.unlock_in_order,
+    );
+    const ref = next === null ? undefined : byNext[String(next)];
+    events.emit({ ev: 'outro_next', next, line: ref ?? null });
+    if (ref) await voice.say(ref, 3);
   }
 
   private stageCenter(): { x: number; y: number } {

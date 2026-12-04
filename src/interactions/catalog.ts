@@ -94,6 +94,15 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
     variants: ['run', 'sum', 'match'],
     params: NumberCardsParams,
   },
+  // 이야기 장면에서 아이가 한 번 콕 눌러 넘기기 (PR-A2, 1-4 초대장) — 퍼즐이 아니라 겹침 규칙 예외
+  tap_go: {
+    title: '콕 누르기',
+    ready: true,
+    needs: 'none',
+    variants: ['basic'],
+    params: z.strictObject({ target: z.string().min(1) }),
+    basic: true,
+  },
 
   // ── 나중 (기획안 4장 판정표) — 이름·장비·대체 사슬만 예약 ──
   draw_free: later('자유 그리기', { body: true }),

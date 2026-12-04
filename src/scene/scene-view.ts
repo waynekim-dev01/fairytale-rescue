@@ -290,7 +290,10 @@ export class SceneView {
     const out: { id: string; holder: Phaser.GameObjects.Container }[] = [];
     for (const [id, v] of this.objects) {
       const role = v.data.role;
-      if (v.holder && (role === 'target' || role === 'prank' || role === 'hide_spot')) {
+      if (
+        v.holder &&
+        (role === 'target' || role === 'prank' || role === 'hide_spot' || role === 'clue')
+      ) {
         out.push({ id, holder: v.holder });
       }
     }

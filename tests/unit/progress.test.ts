@@ -4,6 +4,7 @@ import {
   emptyProgress,
   herePlace,
   hopRoute,
+  nextAfterSolve,
   nextPlace,
   placeStates,
   recordSolve,
@@ -84,6 +85,24 @@ describe('지도 장소 상태와 다음 장소', () => {
     expect(herePlace(st, undefined)).toBe(2);
     expect(herePlace(st, 4)).toBe(4);
     expect(herePlace(st, 3)).toBe(2); // 3은 그리는 중
+  });
+});
+
+describe('장면 끝 대사: 깬 뒤 다음에 반짝일 장소 (PR-A2)', () => {
+  it('처음 1-2를 깨면 다음은 1-4 (1-3은 아직 그리는 중), 진행은 그대로', () => {
+    const pr = emptyProgress();
+    expect(nextAfterSolve(places, sceneFor, pr, thorns, 'ans_mole', false)).toBe(4);
+    expect(pr.scenes).toEqual({});
+  });
+  it('1-4를 이미 깼으면 도장이 덜 찬 곳 — 1-2가 1-4보다 적으면 1-2 자신', () => {
+    const pr = emptyProgress();
+    recordSolve(pr, dragon, 'ans_snow');
+    recordSolve(pr, dragon, 'ans_cake');
+    expect(nextAfterSolve(places, sceneFor, pr, thorns, 'ans_mole', false)).toBe(2);
+  });
+  it('1-4를 깨면 1-5는 그리는 중이라 다음은 1-2', () => {
+    const pr = emptyProgress();
+    expect(nextAfterSolve(places, sceneFor, pr, dragon, 'ans_snow', false)).toBe(2);
   });
 });
 

@@ -33,6 +33,8 @@ export const SceneObject = z.discriminatedUnion('role', [
     img: AssetId,
     ...Box,
     bare_hand: Id.optional(),
+    /** 이 물체가 말하는 화자 (대사표 화자 칸) — 그 화자의 대사가 나오면 이 물체가 들썩 (PR-A2) */
+    voice: z.string().min(1).optional(),
     alive: MotionSpec.optional(),
     hidden: z.literal(true).optional(),
   }),
@@ -49,6 +51,16 @@ export const SceneObject = z.discriminatedUnion('role', [
     name: z.string().min(1),
     img: AssetId,
     ...Box,
+  }),
+  /** 단서 물체 (PR-A2, 1-2 보라 리본): 누를 때마다 다음 연출, 끝까지 가면 마지막 것을 되풀이 */
+  z.strictObject({
+    id: Id,
+    role: z.literal('clue'),
+    name: z.string().min(1),
+    img: AssetId,
+    ...Box,
+    anims: z.array(Id).min(1),
+    alive: MotionSpec.optional(),
   }),
   z.strictObject({
     id: Id,
@@ -150,12 +162,15 @@ export const Mission = z.strictObject({
   right: z.record(z.string().regex(/^\d+$/), LineRef),
 });
 
-/** 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive */
+/**
+ * 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive / anim:<연출> / outro_next,
+ * 끝에 ?first(처음 할 때만) 또는 ?replay(다시 할 때만) — 설계안 6-2절 (PR-A2)
+ */
 export const FlowItem = z
   .string()
   .regex(
-    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|revive)$/,
-    'flow 칸은 line:이름, play:단계, mission:미션, revive 중 하나예요',
+    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next)(\?(first|replay))?$/,
+    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next 중 하나예요 (끝에 ?first·?replay 가능)',
   );
 
 export const SceneSchema = z.strictObject({
@@ -172,6 +187,8 @@ export const SceneSchema = z.strictObject({
   background: AssetId,
   actors: z.strictObject({ hero: Pos, boogi: Pos }),
   lines: z.record(Id, LineRef),
+  /** 지도에서 다음에 반짝일 장소 번호 → 끝 대사 (flow의 outro_next, PR-A2) */
+  outro_next: z.record(z.string().regex(/^\d$/), LineRef).optional(),
   tools: z.array(Tool).min(1),
   combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
   objects: z.array(SceneObject).min(1),
