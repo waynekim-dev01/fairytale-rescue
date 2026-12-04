@@ -155,6 +155,8 @@ export const SceneSchema = z.strictObject({
   scene_no: z.number().int().min(1).max(9),
   /** 시작 화면·지도에 보이는 장면 이름 (예: "가시덤불") */
   title: z.string().min(1),
+  /** 임시 그림 이름표 기본값 — 형 메뉴 라벨이 "장면대로"일 때 (형 결정 2026-12-04) */
+  labels: z.boolean(),
   beat: z.enum(BEATS),
   time_budget_sec: z.number().int().positive(),
   map_node: Pos.optional(),

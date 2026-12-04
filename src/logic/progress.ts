@@ -16,9 +16,11 @@ export interface Progress {
   scenes: Record<string, SceneProgress>;
   /** 챕터마다 구조대원이 서 있는 장면 번호 */
   map_here: Record<string, number>;
+  /** 미션마다 바로 전에 낸 문제 번호 ("장면ID/미션ID" → 번호) — 다음 판에 같은 문제를 빼려고 */
+  missions: Record<string, number>;
 }
 
-export const emptyProgress = (): Progress => ({ scenes: {}, map_here: {} });
+export const emptyProgress = (): Progress => ({ scenes: {}, map_here: {}, missions: {} });
 
 type SceneLike = Pick<Scene, 'id' | 'answers'>;
 

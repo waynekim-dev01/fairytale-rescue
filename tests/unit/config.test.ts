@@ -16,7 +16,7 @@ describe('config/game.json5', () => {
     expect(c.bag.side).toBe('right');
     expect(c.bag.width_px).toBe(280);
     expect(c.draw_connect.anchor_radius_px).toBe(180);
-    expect(c.dev.labels_default).toBe(true);
+    expect(c.dev.label_mode_default).toBe('scene');
     expect(c.hint.stage1_sec).toBe(15);
     expect(c.hint.stage2_sec).toBe(30);
     expect(c.hint.stage3_sec).toBe(45);

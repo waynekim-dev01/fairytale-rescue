@@ -33,7 +33,7 @@ test('그리는 중인 장소: 자물쇠 + "여긴 아직 그리는 중이야!",
   g.expectClean();
 });
 
-test('저장된 진행: 깬 장소·도장이 다시 켜도 남고, 옛 저장(버전 1)은 2로 바뀌며 백업', async ({
+test('저장된 진행: 깬 장소·도장이 다시 켜도 남고, 옛 저장(버전 1)은 3으로 바뀌며 백업', async ({
   g,
 }) => {
   await g.open();
@@ -61,12 +61,12 @@ test('저장된 진행: 깬 장소·도장이 다시 켜도 남고, 옛 저장(�
             resolve({
               v: a.result?.save_version,
               backup: b.result?.save_version,
-              labels: a.result?.settings?.dev_labels,
+              labels: a.result?.settings?.dev_label_mode,
             });
         };
       }),
   );
-  expect(migrated).toEqual({ v: 2, backup: 1, labels: false });
+  expect(migrated).toEqual({ v: 3, backup: 1, labels: 'off' });
 
   // 1-2를 깨고 도장 2개(정답 1 + 숨은 정답 1), 지금 장소 1-2
   await seedSave(g.page, {

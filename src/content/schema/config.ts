@@ -196,7 +196,7 @@ export const GameConfigSchema = z.strictObject({
   dev: z.strictObject({
     corner_px: pos,
     corner_hold_sec: pos,
-    labels_default: z.boolean(),
+    label_mode_default: z.enum(['scene', 'on', 'off']),
   }),
   map: z.strictObject({
     unlock_in_order: z.boolean(),

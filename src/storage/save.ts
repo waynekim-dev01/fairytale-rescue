@@ -1,5 +1,5 @@
 import { appVersion } from '../app/config';
-import { devState } from '../dev/dev-state';
+import { devState, LABEL_MODES, type LabelMode } from '../dev/dev-state';
 import { emptyProgress, type Progress } from '../logic/progress';
 import { getKv, setKv } from './db';
 import { isoLocal } from './log-format';
@@ -14,19 +14,22 @@ export interface SaveData {
   save_version: number;
   app_version: string;
   updated_at: string;
-  settings: { dev_labels: boolean; dev_fps: boolean };
+  settings: Settings;
   progress: Progress;
   /** 모르는 칸 (나중 버전이 넣은 것)도 지우지 않고 그대로 둔다 */
   [key: string]: unknown;
 }
 
+export interface Settings {
+  /** 임시 그림 라벨: 장면대로 · 켬 · 끔 (저장 3) */
+  dev_label_mode: LabelMode;
+  dev_fps: boolean;
+}
+
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** 읽은 데이터를 쓸 수 있게: 빠졌거나 모양이 틀린 칸은 기본값, 모르는 칸은 그대로 */
-export function normalize(
-  raw: Raw | null,
-  defaults: { dev_labels: boolean; dev_fps: boolean },
-): SaveData {
+export function normalize(raw: Raw | null, defaults: Settings): SaveData {
   const r = raw ?? {};
   const s = isObj(r.settings) ? r.settings : {};
   const p = isObj(r.progress) ? r.progress : {};
@@ -46,6 +49,13 @@ export function normalize(
       if (typeof n === 'number' && Number.isInteger(n)) mapHere[ch] = n;
     }
   }
+  const missions: Progress['missions'] = {};
+  if (isObj(p.missions)) {
+    for (const [key, n] of Object.entries(p.missions)) {
+      if (typeof n === 'number' && Number.isInteger(n) && n >= 0) missions[key] = n;
+    }
+  }
+  const mode = s.dev_label_mode;
   return {
     ...r,
     save_version:
@@ -53,27 +63,38 @@ export function normalize(
     app_version: typeof r.app_version === 'string' ? r.app_version : appVersion,
     updated_at: typeof r.updated_at === 'string' ? r.updated_at : '',
     settings: {
-      dev_labels: typeof s.dev_labels === 'boolean' ? s.dev_labels : defaults.dev_labels,
+      dev_label_mode: (LABEL_MODES as readonly unknown[]).includes(mode)
+        ? (mode as LabelMode)
+        : defaults.dev_label_mode,
       dev_fps: typeof s.dev_fps === 'boolean' ? s.dev_fps : defaults.dev_fps,
     },
-    progress: { ...p, scenes, map_here: mapHere },
+    progress: { ...p, scenes, map_here: mapHere, missions },
   };
 }
 
-let current: SaveData = normalize(null, { dev_labels: devState.labels, dev_fps: devState.fps });
+const settingsNow = (): Settings => ({
+  dev_label_mode: devState.labelMode,
+  dev_fps: devState.fps,
+});
+
+let current: SaveData = normalize(null, settingsNow());
 
 /** 켤 때 한 번: 읽고, 옛 버전이면 바꾸고(백업 남김), 형 메뉴 설정을 적용한다 */
 export async function loadSave(): Promise<void> {
   const raw = await getKv<unknown>('save');
   const r = migrate(raw);
   if (r.changed && r.from !== null) await setKv(`save_backup_v${r.from}`, raw);
-  current = normalize(r.data, { dev_labels: devState.labels, dev_fps: devState.fps });
+  current = normalize(r.data, settingsNow());
   if (r.data) {
-    devState.setLabels(current.settings.dev_labels);
+    devState.setLabelMode(current.settings.dev_label_mode);
     devState.setFps(current.settings.dev_fps);
   }
   devState.subscribe(() => {
-    current.settings = { dev_labels: devState.labels, dev_fps: devState.fps };
+    // 장면마다 바뀌는 이름표 기본값(sceneLabels)은 저장하지 않는다 — 형 메뉴 설정이 바뀔 때만 쓴다
+    const next = settingsNow();
+    const prev = current.settings;
+    if (next.dev_label_mode === prev.dev_label_mode && next.dev_fps === prev.dev_fps) return;
+    current.settings = next;
     void writeSave();
   });
   if (r.changed) await writeSave();
@@ -90,7 +111,7 @@ export async function writeSave(): Promise<void> {
   await setKv('save', current);
 }
 
-/** 형 메뉴 "진행 지우기": 깬 장면·도장·지금 장소를 처음으로 (설정은 그대로) */
+/** 형 메뉴 "진행 지우기": 깬 장면·도장·지금 장소·미션 직전 문제를 처음으로 (설정은 그대로) */
 export async function resetProgress(): Promise<void> {
   current.progress = emptyProgress();
   await writeSave();

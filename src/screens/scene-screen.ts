@@ -53,6 +53,8 @@ export class SceneScreen extends Phaser.Scene {
   }
 
   create(): void {
+    // 임시 그림 이름표: 형 메뉴가 "장면대로"면 이 장면 JSON의 labels를 따름 (형 결정 2026-12-04)
+    devState.setSceneLabels(this.story.labels);
     this.layers = makeLayers(this);
     this.view = new SceneView(this, this.story, this.layers);
     this.still = new StillAlive(this, this.layers, this.view);

@@ -3,6 +3,7 @@
   "chapter": "ch01",
   "scene_no": 2,
   "title": "가시덤불",
+  "labels": false,
   "beat": "explore",
   "time_budget_sec": 150,
   "background": "ch01_s2_bg",

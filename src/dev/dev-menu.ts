@@ -10,7 +10,7 @@ import { playLogger } from '../storage/play-log';
 import { resetProgress } from '../storage/save';
 import { theme } from '../ui/theme';
 import { textButton } from '../ui/widgets';
-import { devState } from './dev-state';
+import { devState, LABEL_MODE_NAMES } from './dev-state';
 
 /**
  * 형 메뉴 (형만 아는 숨은 버튼) — 시작 화면 왼쪽 위 구석을 3초 길게 누르면 열린다.
@@ -117,10 +117,10 @@ export function openDevMenu(scene: Phaser.Scene): void {
       row[0] ?? 0,
       bw,
       bh,
-      `라벨: ${devState.labels ? '켜짐' : '꺼짐'}`,
+      `라벨: ${LABEL_MODE_NAMES[devState.labelMode]}`,
       font,
       () => {
-        devState.setLabels(!devState.labels);
+        devState.nextLabelMode();
         reopen();
       },
     ),

@@ -247,7 +247,9 @@
   dev: {
     corner_px: 200, // 시작 화면 왼쪽 위 숨은 구석 크기 [추정]
     corner_hold_sec: 3, // 이만큼 길게 누르면 형 메뉴 [추정]
-    labels_default: true, // 임시 그림 라벨 처음 상태: 켬 (형 결정 ③)
+    // 임시 그림 라벨 처음 상태: 'scene' 장면대로(장면 JSON labels) · 'on' 켬 · 'off' 끔
+    // (형 결정 ③ 켬 → 2026-12-04 장면마다)
+    label_mode_default: 'scene',
   },
 
   // ── 챕터 지도 (기획안 v0.12, 설계안 5-1절) ──
