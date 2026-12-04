@@ -7,7 +7,7 @@ import { type CardVariant, findValidPick, isValidPick } from '../logic/cards';
 import { cardXs, stageSpan } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { theme } from '../ui/theme';
-import { ripple } from '../ui/widgets';
+import { ensureTexture, ripple } from '../ui/widgets';
 import type { InteractionPlugin, PlayContext, PluginFactory } from './types';
 
 /** 카드 깊이: 장면·그린 선·임시 라벨 위, 가방·자막 아래 */
@@ -62,9 +62,10 @@ class NumberCards implements InteractionPlugin {
     this.values.forEach((value, i) => {
       const x = span.x0 + (xs[i] ?? 0);
       const y = c.card_y_px;
+      // 카드 그림 ui_card (그림 3차, 210:290 그대로)
       const bg = scene.add
-        .rectangle(0, 0, c.card_w_px, c.card_h_px, 0xffffff)
-        .setStrokeStyle(8, theme.panelLine);
+        .image(0, 0, ensureTexture(scene, 'ui_card', c.card_w_px, c.card_h_px))
+        .setDisplaySize(c.card_w_px, c.card_h_px);
       const num = scene.add
         .text(0, 0, String(value), {
           fontFamily: theme.font,
@@ -73,7 +74,12 @@ class NumberCards implements InteractionPlugin {
           fontStyle: 'bold',
         })
         .setOrigin(0.5);
-      const box = scene.add.container(x, y, [bg, num]).setScale(0);
+      // 고른 카드 표시: 카드 그림 위 금색 테두리 (처음엔 안 보임)
+      const ring = scene.add
+        .rectangle(0, 0, c.card_w_px + 10, c.card_h_px + 10)
+        .setStrokeStyle(12, 0xffb000)
+        .setVisible(false);
+      const box = scene.add.container(x, y, [bg, ring, num]).setScale(0);
       this.root.add(box);
       this.cards.push({ box, value, x, y });
       scene.tweens.add({
@@ -160,8 +166,8 @@ class NumberCards implements InteractionPlugin {
   private lift(i: number, up: boolean): void {
     const card = this.cards[i];
     if (!card) return;
-    const bg = card.box.list[0] as Phaser.GameObjects.Rectangle;
-    bg.setStrokeStyle(up ? 12 : 8, up ? 0xffb000 : theme.panelLine);
+    const ring = card.box.list[1] as Phaser.GameObjects.Rectangle;
+    ring.setVisible(up);
     this.ctx.scene.tweens.add({
       targets: card.box,
       y: card.y - (up ? config.number_cards.lift_px : 0),

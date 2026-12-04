@@ -109,16 +109,26 @@ export class PlayController {
       }
     });
     scene.events.once('shutdown', offLine);
-    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const strip = bagStrip(config.bag.side, config.bag.width_px, config.screen.design_width);
-      this.presses.set(p.id, {
-        x: p.x,
-        y: p.y,
-        maxMove: 0,
-        inBag: p.x >= strip.x0 && p.x <= strip.x1,
-      });
-      for (const pl of this.plugins()) pl.onPointerDown?.(p);
-    });
+    const onButton = (over: Phaser.GameObjects.GameObject[]) =>
+      over.some((o) => o.getData('uiButton') === true);
+    scene.input.on(
+      'pointerdown',
+      (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        // 장면 버튼(다시 듣기·지도로)을 누른 손가락은 조작으로 치지 않는다
+        if (onButton(over)) {
+          this.presses.delete(p.id);
+          return;
+        }
+        const strip = bagStrip(config.bag.side, config.bag.width_px, config.screen.design_width);
+        this.presses.set(p.id, {
+          x: p.x,
+          y: p.y,
+          maxMove: 0,
+          inBag: p.x >= strip.x0 && p.x <= strip.x1,
+        });
+        for (const pl of this.plugins()) pl.onPointerDown?.(p);
+      },
+    );
     scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       const press = this.presses.get(p.id);
       if (!press || !p.isDown) return;
@@ -129,6 +139,7 @@ export class PlayController {
     scene.input.on(
       'pointerup',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        if (!this.presses.has(p.id) || onButton(over)) return;
         const tap = this.wasTap(p);
         let handled = false;
         for (const pl of this.plugins()) handled = pl.onPointerUp?.(p, tap) || handled;

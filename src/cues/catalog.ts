@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AssetId, Id, LineRef, numericParams } from '../content/schema/common';
+import { AssetId, Id, LineRef, numericParams, Pos } from '../content/schema/common';
 import { PARTICLE_KINDS } from '../motion/catalog';
 
 /**
@@ -38,6 +38,8 @@ export const Cue = z.union([
     z.strictObject({ do: z.literal('style_drawing'), style: z.enum(['rainbow']) }),
     z.strictObject({ do: z.literal('give_tool'), tool: Id }),
     z.strictObject({ do: z.literal('take_tool'), tool: Id }),
+    // 그리기 시범: 가리키는 손이 path를 따라 선을 그어 보이고 사라짐 (그림 3차). 정답 자리는 피해서
+    z.strictObject({ do: z.literal('hand_draw'), path: z.array(Pos).min(2) }),
   ]),
 ]);
 export type Cue = z.infer<typeof Cue>;
@@ -57,4 +59,5 @@ export const CUE_NAMES = [
   'style_drawing',
   'give_tool',
   'take_tool',
+  'hand_draw',
 ] as const;

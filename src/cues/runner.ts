@@ -5,9 +5,12 @@ import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
+import { tweenAsync } from '../motion/tween';
 import type { Layers } from '../scene/layers';
 import type { SceneView } from '../scene/scene-view';
 import type { StillAlive } from '../scene/still-alive';
+import { theme } from '../ui/theme';
+import { ensureTexture } from '../ui/widgets';
 import type { Cue } from './catalog';
 
 /**
@@ -61,6 +64,68 @@ function walkTo(ctx: CueContext, objId: string): Promise<void> {
       onComplete: () => resolve(),
     });
   });
+}
+
+/**
+ * 그리기 시범 (그림 3차): 가리키는 손(ui_hand_point, 손가락 끝 = 선 끝)이 path를 따라 붓 선을 긋고,
+ * 다 그으면 선과 손이 사라진다. 시간·크기는 config ui.hand_*.
+ */
+async function handDraw(ctx: CueContext, path: readonly { x: number; y: number }[]): Promise<void> {
+  const { scene, layers } = ctx;
+  const ui = config.ui;
+  const first = path[0];
+  if (!first) return;
+  const line = scene.add.graphics().setDepth(940);
+  const hand = scene.add
+    .image(first.x, first.y, ensureTexture(scene, 'ui_hand_point'))
+    .setOrigin(0.93, 0.1) // 손가락 끝
+    .setDisplaySize(ui.hand_px, ui.hand_px * (393 / 400))
+    .setDepth(941)
+    .setAlpha(0);
+  layers.ui.add([line, hand]);
+  await tweenAsync(scene, { targets: hand, alpha: 1, duration: 200 });
+  // 구간 길이에 비례해 나눠 그린다
+  const segs = path.slice(1).map((p, i) => {
+    const a = path[i] ?? first;
+    return { a, b: p, len: Math.hypot(p.x - a.x, p.y - a.y) };
+  });
+  const total = segs.reduce((s, g) => s + g.len, 0) || 1;
+  const drawn: { x: number; y: number }[] = [first];
+  const width = config.draw_connect.line_width_px;
+  const redraw = () => {
+    line.clear().lineStyle(width, theme.brush, 0.9);
+    line.beginPath();
+    drawn.forEach((p, i) => {
+      if (i === 0) line.moveTo(p.x, p.y);
+      else line.lineTo(p.x, p.y);
+    });
+    line.strokePath();
+  };
+  for (const g of segs) {
+    if (!scene.scene.isActive()) break;
+    const t = { k: 0 };
+    drawn.push({ ...g.a });
+    await tweenAsync(scene, {
+      targets: t,
+      k: 1,
+      duration: (ui.hand_draw_sec * 1000 * g.len) / total,
+      ease: 'Linear',
+      onUpdate: () => {
+        const x = g.a.x + (g.b.x - g.a.x) * t.k;
+        const y = g.a.y + (g.b.y - g.a.y) * t.k;
+        drawn[drawn.length - 1] = { x, y };
+        hand.setPosition(x, y);
+        redraw();
+      },
+    });
+  }
+  await tweenAsync(scene, {
+    targets: [line, hand],
+    alpha: 0,
+    duration: ui.hand_fade_sec * 1000,
+  });
+  line.destroy();
+  hand.destroy();
 }
 
 export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<void> {
@@ -135,6 +200,9 @@ export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<vo
         break;
       case 'take_tool':
         ctx.takeTool?.(cue.tool);
+        break;
+      case 'hand_draw':
+        await handDraw(ctx, cue.path);
         break;
     }
   }

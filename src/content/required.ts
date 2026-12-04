@@ -17,6 +17,18 @@ export const REQUIRED_ASSETS = [
   'ui_btn_home',
   // 지도: 이야기(프롤로그) 다시 보기 버튼 (PR-A2)
   'ui_btn_story',
+  // 그림 3차: 시작 화면(서재·제목 리본·시작), 끝 화면(종이·다시 하기·지도로), 장면(다시 듣기·가방 칸),
+  // 숫자 카드, 그리기 시범 손
+  'ui_library_bg',
+  'ui_title_ribbon',
+  'ui_btn_play',
+  'ui_page_bg',
+  'ui_btn_replay',
+  'ui_btn_map',
+  'ui_btn_listen',
+  'ui_bag_slot',
+  'ui_card',
+  'ui_hand_point',
 ] as const;
 
 /**
@@ -68,6 +80,9 @@ export const COMMON_LINES = {
   cardsHelp: 'vo_common_cards_help',
   /** 연타 게이지를 못 채웠을 때: 부기가 같이 두드림 (기획안 4장) */
   mashHelp: 'vo_common_mash_help',
+  /** 그림 버튼을 누르면 부기가 알려 줌 (그림 3차): 다시 하기 / 지도로 */
+  btnReplay: 'vo_common_btn_replay',
+  btnMap: 'vo_common_btn_map',
   /** 미션 같이 세기 시작 — 뒤에 숫자 조각을 하나씩 (기획안 v0.13) */
   countStart: 'vo_common_count_start',
 } as const;

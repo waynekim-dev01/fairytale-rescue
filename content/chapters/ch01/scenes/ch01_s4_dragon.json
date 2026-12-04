@@ -132,6 +132,8 @@
       { "do": "line", "id": "vo_ch01_s4_answer_hide" },
       { "do": "move_hero", "to": "dragon" },
       { "do": "motion", "obj": "dragon", "preset": "sway", "deg": 6, "period_sec": 1 },
+      { "do": "swap", "obj": "dragon", "img": "ch01_s4_obj_dragon_sleep" },
+      { "do": "hide", "obj": "dragon_mouth" },
       { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "note", "at": "dragon", "amount": "few" }
     ],
