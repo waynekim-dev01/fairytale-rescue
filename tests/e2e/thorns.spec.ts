@@ -110,12 +110,13 @@ test.describe('1-2 가시덤불', () => {
     await g.open();
     await g.startScene(0);
     await g.untilStep('solve');
+    // 받침: 앞쪽 길(744, 1168) → 성 아래 언덕길(748, 364) — design/story-ch01.md 3절
     await g.draw([
-      [720, 540],
-      [1000, 380],
-      [1350, 300],
-      [1700, 360],
-      [1980, 520],
+      [744, 1168],
+      [640, 980],
+      [600, 760],
+      [660, 540],
+      [748, 364],
     ]);
     await g.idle();
     const events = await g.events();
