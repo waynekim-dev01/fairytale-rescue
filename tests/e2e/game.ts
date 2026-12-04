@@ -112,12 +112,27 @@ export class Game {
     });
   }
 
-  /** 시작 화면 "시작!" → 챕터 지도 (기획안 v0.12) */
+  /**
+   * 처음 한 번 시범(가방·합치기·그리기, 기획안 v0.15)을 "봤음"으로 적는다 — 저장된 진행에 바로.
+   * GitHub 시험 컴퓨터는 그래픽을 소프트웨어로 그려서 게임 속 움직임이 수십 배 느리다:
+   * 가방 시범 하나에 1분 반이 걸려 답 경로 시험의 기다림 한도를 넘는다. 시범은 demo.spec.ts가 따로 시험.
+   */
+  async skipDemos(): Promise<void> {
+    await this.page.evaluate(() => {
+      const pr = (
+        window as unknown as { __ftr: { progress(): { seen: string[] } } }
+      ).__ftr.progress();
+      for (const k of ['demo:bag', 'demo:combine', 'demo:draw'])
+        if (!pr.seen.includes(k)) pr.seen.push(k);
+    });
+  }
+
   /**
    * 시작 화면 → 지도. 처음 켤 때 나오는 프롤로그(PR-A2)는 건너뛴다 — 프롤로그 자체는 story.spec.ts가 시험.
-   * (이야기 화면의 finish()는 "본 것"으로 적고 지도로 보낸다)
+   * (이야기 화면의 finish()는 "본 것"으로 적고 지도로 보낸다). 시범도 건너뛴다 ({ demos: true }면 그대로)
    */
-  async openMap(): Promise<void> {
+  async openMap(opts: { demos?: boolean } = {}): Promise<void> {
+    if (!opts.demos) await this.skipDemos();
     await this.tapAt(1280, 960);
     await this.page.waitForFunction(
       () => {
@@ -164,11 +179,14 @@ export class Game {
     }, sceneNo);
   }
 
-  /** 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용) */
-  async startScene(index: number): Promise<void> {
+  /**
+   * 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용).
+   * 시범은 건너뛴다 — 시범을 시험할 때는 { demos: true }
+   */
+  async startScene(index: number, opts: { demos?: boolean } = {}): Promise<void> {
     const no = [2, 4][index];
     if (no === undefined) throw new Error(`장면 ${index}가 없어요`);
-    await this.openMap();
+    await this.openMap(opts);
     await this.tapPlace(no);
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
@@ -207,9 +225,9 @@ export class Game {
    * 답 경로 시험이 흔들리지 않게 3분 좁히기와 시간·횟수로 나오는 시범(합치기·그리기)을 끈다 —
    * 시범을 시험할 때는 { demos: true }.
    */
-  async untilStep(stepId: string, opts: { demos?: boolean } = {}): Promise<void> {
+  async untilStep(stepId: string, opts: { demos?: boolean; waitMs?: number } = {}): Promise<void> {
     const spot = await this.emptySpot();
-    const deadline = Date.now() + WAIT_MS;
+    const deadline = Date.now() + (opts.waitMs ?? WAIT_MS);
     while (Date.now() < deadline) {
       if ((await this.step()) === stepId) {
         await this.noNarrowing();

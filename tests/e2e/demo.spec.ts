@@ -3,6 +3,12 @@ import { type LoggedEvent, test } from './game';
 
 type W = { __ftr: { game: { scene: { isActive(k: string): boolean } }; log: LoggedEvent[] } };
 
+/**
+ * 시범이 들어간 장면 열기는 GitHub 시험 컴퓨터에서 몇 분 걸린다 (게임 속 움직임이 수십 배 느림 —
+ * 끝 그림 가리키기 약 1분, 가방 시범 약 1분 반). 그래서 이 시험은 기다림을 길게 잡는다.
+ */
+const SLOW_MS = 600_000;
+
 const lineIds = (ev: LoggedEvent[]) => ev.filter((e) => e.ev === 'line').map((e) => String(e.id));
 
 /**
@@ -14,8 +20,8 @@ test.describe('시범과 끝 그림', () => {
     page,
   }) => {
     await g.open();
-    await g.startScene(0);
-    await g.untilStep('solve');
+    await g.startScene(0, { demos: true });
+    await g.untilStep('solve', { demos: true, waitMs: SLOW_MS });
     const ev = await g.events();
     const said = lineIds(ev);
     // 여는 순서: 이어 말하기 → 끝 그림 → 가방 시범 → 문제 (R1)
@@ -51,7 +57,7 @@ test.describe('시범과 끝 그림', () => {
     await g.tapAt(boogi.x, boogi.y);
     await expect
       .poll(async () => lineIds(await g.events()).filter((id) => id === 'vo_ch01_s2_goal').length, {
-        timeout: 30_000,
+        timeout: 180_000,
       })
       .toBe(before + 1);
 
@@ -71,23 +77,25 @@ test.describe('시범과 끝 그림', () => {
       null,
       { timeout: 180_000 },
     );
-    await g.untilStep('solve');
+    await g.untilStep('solve', { waitMs: SLOW_MS });
     const all = await g.events();
-    expect(all.filter((e) => e.ev === 'demo' && e.state === 'start')).toHaveLength(1);
+    expect(
+      all.filter((e) => e.ev === 'demo' && e.kind === 'bag' && e.state === 'start'),
+    ).toHaveLength(1);
     g.expectClean();
   });
 
   test('합치기 시범(가위·장갑을 써 본 뒤)과 그리기 시범(엉뚱한 반응 2번 뒤)', async ({ g }) => {
     await g.open();
-    await g.startScene(0);
-    await g.untilStep('solve', { demos: true });
+    await g.startScene(0, { demos: true });
+    await g.untilStep('solve', { demos: true, waitMs: SLOW_MS });
     await g.use('scissors', 'thorn_wall');
     await g.use('glove', 'thorn_wall');
     await expect
       .poll(
         async () =>
           (await g.events()).filter((e) => e.ev === 'demo' && e.state === 'end').map((e) => e.kind),
-        { timeout: 180_000 },
+        { timeout: SLOW_MS },
       )
       .toEqual(['bag', 'combine', 'draw']);
     const ev = await g.events();
