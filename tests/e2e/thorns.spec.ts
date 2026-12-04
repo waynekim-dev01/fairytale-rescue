@@ -70,11 +70,14 @@ test.describe('1-2 가시덤불', () => {
     expect(download.suggestedFilename()).toMatch(/^ftr-log-\d{4}-\d{2}-\d{2}\.json$/);
     const file = await download.path();
     const bundle = JSON.parse(readFileSync(file, 'utf8')) as {
-      logs: { events: { ev: string; answer?: string; dur_sec?: number }[] }[];
+      logs: { events: { ev: string; answer?: string; dur_sec?: number; solve_sec?: number }[] }[];
     };
     const end = bundle.logs.flatMap((l) => l.events).find((e) => e.ev === 'scene_end');
     expect(end?.answer).toBe('ans_mole');
     expect(end?.dur_sec).toBeGreaterThan(0);
+    // 푸는 시간(조작하는 단계만)은 전체 시간보다 짧다 — 대사·연출이 빠짐 (기획안 v0.13)
+    expect(end?.solve_sec).toBeGreaterThan(0);
+    expect(end?.solve_sec).toBeLessThan(end?.dur_sec ?? 0);
     g.expectClean();
   });
 

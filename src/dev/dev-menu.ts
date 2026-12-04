@@ -197,14 +197,14 @@ export function openDevMenu(scene: Phaser.Scene): void {
     const lines = [
       `보존 요청: ${keep === null ? '모름' : keep ? '됨' : '안 됨'}  ·  저장된 기록: ${logs.length}번 켠 것  ·  끝낸 장면: ${all.length}판`,
       // 기획안 11장 플레이테스트 통과 기준 중 기록으로 셀 수 있는 두 가지
-      `통과 기준: 목표 시간 ${over}배 넘은 판 ${st.overBudget}/${st.plays}  ·  힌트 3단계 간 판 ${st.hint3}/${st.plays} (${Math.round(st.hint3Share * 100)}%, ${Math.round(share * 100)}% 이하면 통과)`,
+      `통과 기준: 푸는 시간이 목표 ${over}배 넘은 판 ${st.overBudget}/${st.plays}  ·  힌트 3단계 간 판 ${st.hint3}/${st.plays} (${Math.round(st.hint3Share * 100)}%, ${Math.round(share * 100)}% 이하면 통과)`,
       '',
       rows.length
-        ? '최근 장면       시각   걸린 시간/목표  최대 힌트  답'
+        ? '최근 장면       시각   푸는 시간/목표 (전체)  최대 힌트  답'
         : '아직 끝낸 장면이 없어요.',
       ...rows.map(
         (r) =>
-          `${(titles.get(r.scene) ?? r.scene).padEnd(10)}  ${r.at.slice(11, 16)}  ${String(r.dur_sec).padStart(6)}/${budgets.get(r.scene) ?? '?'}초  ${String(r.hint_max).padStart(6)}단계  ${r.answer}`,
+          `${(titles.get(r.scene) ?? r.scene).padEnd(10)}  ${r.at.slice(11, 16)}  ${String(r.solve_sec).padStart(6)}/${budgets.get(r.scene) ?? '?'}초 (${r.dur_sec}초)  ${String(r.hint_max).padStart(6)}단계  ${r.answer}`,
       ),
     ];
     if (summary.active) summary.setText(lines.join('\n'));

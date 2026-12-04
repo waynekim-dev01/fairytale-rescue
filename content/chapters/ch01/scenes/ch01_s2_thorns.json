@@ -5,7 +5,7 @@
   "title": "가시덤불",
   "labels": false,
   "beat": "explore",
-  "time_budget_sec": 150,
+  "time_budget_sec": 120,
   "background": "ch01_s2_bg",
   "actors": { "hero": { "x": 190, "y": 950 }, "boogi": { "x": 330, "y": 700 } },
   "lines": {

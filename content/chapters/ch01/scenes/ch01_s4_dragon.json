@@ -5,7 +5,7 @@
   "title": "마녀와 용",
   "labels": true,
   "beat": "battle",
-  "time_budget_sec": 200,
+  "time_budget_sec": 180,
   "background": "ch01_s4_bg",
   "actors": { "hero": { "x": 190, "y": 1060 }, "boogi": { "x": 200, "y": 760 } },
   "lines": {
