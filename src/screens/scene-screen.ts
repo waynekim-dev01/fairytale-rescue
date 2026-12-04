@@ -87,9 +87,8 @@ export class SceneScreen extends Phaser.Scene {
         revive: () => this.still.reviveAll(this.play.lastOrigin ?? this.stageCenter()),
         anim: (id) => this.play.storyAnim(id),
         outroNext: () => this.outroNext(),
-        replayGreeting: async () => {
-          await voice.say(COMMON_LINES.replay, 3);
-        },
+        // 끝 그림: 목적지 대사 + 부기가 가리킴 (기획안 v0.15 R1) — 나레이션 순위
+        goal: () => this.play.goal(3),
       },
       { replay, stopped: () => this.stopped },
     ).then(() => {
@@ -136,7 +135,8 @@ export class SceneScreen extends Phaser.Scene {
 
   /**
    * 장면 왼쪽 위 버튼 2개 (그림 3차, 기획안 8장 "아이 화면 버튼" — 형 결정 2026-12-04):
-   * 귀 = 마지막 안내 대사 다시 듣기(2순위: 나레이션은 끊고 정답 대사는 안 끊음, 힌트 시계 그대로),
+   * 귀 = 다시 듣기(2순위: 나레이션은 끊고 정답 대사는 안 끊음, 힌트 시계 그대로) — 도구 쓰기 단계면
+   * 끝 그림(기획안 v0.15), 그 밖엔 마지막 안내 대사(카드·연타·미션 질문 등),
    * 지도 = 부기가 "지도로 가자!" 한 뒤 지도로 (이 장면 진행은 저장 안 함)
    */
   private sceneButtons(): void {
@@ -145,9 +145,8 @@ export class SceneScreen extends Phaser.Scene {
     const x0 = config.bag.side === 'left' ? config.bag.width_px : 0;
     const y = m + s / 2;
     const listen = imageButton(this, x0 + m + s / 2, y, s, 'ui_btn_listen', () => {
-      const ref = voice.lastGuide ?? this.story.lines.problem ?? this.story.lines.intro;
+      const ref = this.play.listen();
       events.emit({ ev: 'listen', id: ref ?? null });
-      if (ref) void voice.say(ref, 2);
     });
     const exit = imageButton(
       this,

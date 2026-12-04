@@ -111,7 +111,11 @@ test.describe('1-4 마녀와 용', () => {
     await g.untilEnd();
     const ev = await g.events();
     const said = ev.filter((e) => e.ev === 'line').map((e) => e.id);
-    expect(said).toContain('vo_common_replay');
+    // 다시 할 때는 끝 그림 + "뭘로 해 볼까?" (기획안 v0.15 R1) — 도착·마녀 시작 대사와 "어떻게 하지?"는 없음
+    expect(said).toContain('vo_ch01_s4_goal');
+    expect(said).toContain('vo_common_try');
+    expect(said).not.toContain('vo_ch01_s4_intro');
+    expect(said).not.toContain('vo_ch01_s4_ask');
     expect(said).not.toContain('vo_ch01_s4_witch_1');
     expect(said).not.toContain('vo_ch01_s4_witch_sad');
     expect(said).not.toContain('vo_ch01_s4_invite_tap');

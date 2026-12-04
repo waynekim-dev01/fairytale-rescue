@@ -371,7 +371,7 @@ stateDiagram-v2
 
 **② 장면 여는 순서와 끝 그림 (R1·R2)**
 
-- 장면 JSON `goal`: `{ "line": 대사, "at": {x, y} }` — 이 장면의 목적지. 1-2 성(707, 267) "저 성까지 가면 돼!", 1-4 둥근 문(1490, 690) "용이 비켜 주면 저 문으로 들어갈 수 있어!".
+- 장면 JSON `goal`: `{ "line": 대사, "at": {x, y} }` — 이 장면의 목적지. 1-2 성(707, 267) "저 성까지 가면 돼!", 1-4 둥근 문(1600, 720 — 7절의 "약 1490, 690"을 배경 그림에서 잰 문 가운데로) "용이 비켜 주면 저 문으로 들어갈 수 있어!". 반짝이는 색 빠진 세상 위(ui 층)에 그려서 금빛으로 보인다.
 - 흐름 칸 **`goal`**: 그 대사를 하면서 부기가 목적지를 가리키고(힌트 2단계와 같은 몸짓), 목적지에서 반짝 파티클이 한 번.
 - 흐름 칸 **`demo:bag`**: 가방 시범(③). 이미 봤으면 건너뜀.
 - 1-2 흐름: `line:intro?first → line:intro_why?first → goal → demo:bag → line:problem?first → line:try?replay → play:solve → revive → mission → line:praise → outro_next`

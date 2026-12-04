@@ -13,9 +13,11 @@
     "intro_why": "vo_ch01_s2_intro_why",
     "problem": "vo_ch01_s2_problem",
     "demo": "vo_ch01_s2_demo",
+    "try": "vo_common_try",
     "praise": "vo_ch01_s2_praise"
   },
   "outro_next": { "3": "vo_ch01_s2_outro", "4": "vo_ch01_s2_outro_s4" },
+  "goal": { "line": "vo_ch01_s2_goal", "at": { "x": 707, "y": 267 } },
   "tools": [
     { "id": "glove", "name": "장갑", "kind": "tool", "icon": "tool_glove" },
     { "id": "scissors", "name": "가위", "kind": "tool", "icon": "tool_scissors" },
@@ -43,7 +45,7 @@
       "until": "answer"
     }
   },
-  "flow": ["line:intro", "line:intro_why", "line:problem", "anim:demo_draw?first", "play:solve", "revive", "mission:m_flowers", "line:praise", "outro_next"],
+  "flow": ["line:intro?first", "line:intro_why?first", "goal", "line:problem?first", "line:try?replay", "anim:demo_draw?first", "play:solve", "revive", "mission:m_flowers", "line:praise", "outro_next"],
   "answers": [
     { "id": "ans_bridge", "kind": "correct", "via": "draw:sky_anchor", "type": "그리기", "method_key": "draw_rainbow_bridge", "anim": "a_rainbow_bridge" },
     { "id": "ans_mole", "kind": "correct", "tool": "carrot", "target": "mole_hole", "type": "동물 친구", "method_key": "mole_tunnel", "anim": "a_mole_tunnel" },

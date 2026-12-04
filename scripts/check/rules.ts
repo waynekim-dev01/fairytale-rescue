@@ -3,7 +3,13 @@
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
 import { LineBook } from '../../src/content/lines';
-import { COMMON_LINES, ENGINE_SFX, numberPiece, REQUIRED_ASSETS } from '../../src/content/required';
+import {
+  BOOGI_TAP_LINES,
+  COMMON_LINES,
+  ENGINE_SFX,
+  numberPiece,
+  REQUIRED_ASSETS,
+} from '../../src/content/required';
 import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
 import {
   COMMON_SCENE_LABELS,
@@ -432,6 +438,7 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   for (const [key, id] of Object.entries(s.lines)) refs.push({ id, what: `lines.${key}` });
   for (const [no, id] of Object.entries(s.outro_next ?? {}))
     refs.push({ id, what: `outro_next.${no}` });
+  if (s.goal) refs.push({ id: s.goal.line, what: '끝 그림(goal)' });
   for (const [stepId, st] of Object.entries(s.steps)) {
     for (const use of st.interactions) {
       if (use.type === 'tap_go' && typeof use.line === 'string')
@@ -488,7 +495,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
   // 엔진 공용
   for (const id of REQUIRED_ASSETS) missingAsset(id, '엔진 공용 그림', id);
   for (const id of Object.values(ENGINE_SFX)) missingAsset(id, '엔진 효과음', id);
-  for (const id of Object.values(COMMON_LINES))
+  for (const id of [...Object.values(COMMON_LINES), ...BOOGI_TAP_LINES])
     missingLine(id, '엔진 공용 대사', id, 'content/lines/common.csv');
   if (!p.fallbacks) {
     add({
@@ -639,6 +646,8 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         err(`flow "${item}": anims에 "${it.name}"이 없어요.`);
       if (it.kind === 'outro_next' && !s.outro_next)
         err(`flow "${item}": 장면 JSON에 outro_next(장소 번호 → 끝 대사)가 없어요.`);
+      if (it.kind === 'goal' && !s.goal)
+        err(`flow "${item}": 장면 JSON에 goal(끝 그림: 대사와 목적지 자리)이 없어요.`);
     }
     for (const stepId of Object.keys(s.steps)) {
       if (!inFlow('play', stepId)) err(`단계 "${stepId}"가 flow에 없어요.`);
@@ -827,7 +836,7 @@ function ruleD7(p: Project, add: Add, lines: LineBook): void {
     for (const r of lines.resolve(ref)) used.add(r.id);
     for (const r of lines.resolve(`${ref}_name`)) used.add(r.id);
   };
-  for (const id of Object.values(COMMON_LINES)) use(id);
+  for (const id of [...Object.values(COMMON_LINES), ...BOOGI_TAP_LINES]) use(id);
   for (const { data: s } of p.scenes) for (const r of sceneLineRefs(s)) use(r.id);
   for (const cues of Object.values(p.fallbacks?.data.anims ?? {}))
     for (const cue of cues) if (cue.do === 'line') use(cue.id);
@@ -1426,6 +1435,7 @@ function COMMON_REQUIRED_IDS(): string[] {
     ...REQUIRED_ASSETS,
     ...Object.values(ENGINE_SFX),
     ...Object.values(COMMON_LINES),
+    ...BOOGI_TAP_LINES,
     ...PARTICLE_KINDS.map((k) => particleAssetId(k)),
   ];
 }

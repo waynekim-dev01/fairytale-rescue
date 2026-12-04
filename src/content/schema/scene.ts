@@ -165,15 +165,18 @@ export const Mission = z.strictObject({
 });
 
 /**
- * 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive / anim:<연출> / outro_next,
- * 끝에 ?first(처음 할 때만) 또는 ?replay(다시 할 때만) — 설계안 6-2절 (PR-A2)
+ * 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive / anim:<연출> / outro_next /
+ * goal(끝 그림, v0.15), 끝에 ?first(처음 할 때만) 또는 ?replay(다시 할 때만) — 설계안 6-2절 (PR-A2)
  */
 export const FlowItem = z
   .string()
   .regex(
-    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next)(\?(first|replay))?$/,
-    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next 중 하나예요 (끝에 ?first·?replay 가능)',
+    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next|goal)(\?(first|replay))?$/,
+    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next, goal 중 하나예요 (끝에 ?first·?replay 가능)',
   );
+
+/** 끝 그림 (기획안 v0.15 R1): 목적지 대사와 자리 — 부기가 그 자리를 가리킨다 */
+export const Goal = z.strictObject({ line: LineRef, at: Pos });
 
 export const SceneSchema = z.strictObject({
   id: Id,
@@ -191,6 +194,8 @@ export const SceneSchema = z.strictObject({
   lines: z.record(Id, LineRef),
   /** 지도에서 다음에 반짝일 장소 번호 → 끝 대사 (flow의 outro_next, PR-A2) */
   outro_next: z.record(z.string().regex(/^\d$/), LineRef).optional(),
+  /** 끝 그림: 흐름 칸 goal, 귀 버튼, 부기 첫 누르기가 쓴다 (v0.15) */
+  goal: Goal.optional(),
   tools: z.array(Tool).min(1),
   combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
   objects: z.array(SceneObject).min(1),

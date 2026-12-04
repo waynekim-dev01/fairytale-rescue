@@ -74,8 +74,6 @@ export const COMMON_LINES = {
   mapWake2: 'vo_common_map_wake_2',
   /** 지도: 다시 들어옴 (시작 화면에서) */
   mapBack: 'vo_common_map_back',
-  /** 같은 장면을 다시 할 때 (기획안 4장) */
-  replay: 'vo_common_replay',
   /** 숫자 카드가 안 맞을 때: 부기가 같이 셈 (기획안 4장 "틀려도 진행") */
   cardsHelp: 'vo_common_cards_help',
   /** 연타 게이지를 못 채웠을 때: 부기가 같이 두드림 (기획안 4장) */
@@ -86,6 +84,17 @@ export const COMMON_LINES = {
   /** 미션 같이 세기 시작 — 뒤에 숫자 조각을 하나씩 (기획안 v0.13) */
   countStart: 'vo_common_count_start',
 } as const;
+
+/**
+ * 장면 중 부기를 두 번째부터 누르면 돌려 쓰는 대사 (기획안 v0.15 — 처음 누르면 끝 그림).
+ * 바로 전 것은 빼고 고른다. 장난처럼 5순위 (다른 대사 중이면 들썩만)
+ */
+export const BOOGI_TAP_LINES = [
+  'vo_common_boogi_tap_1',
+  'vo_common_boogi_tap_2',
+  'vo_common_boogi_tap_3',
+  'vo_common_boogi_tap_4',
+] as const;
 
 /** 같이 세기 숫자 조각 대사 ID: 1 → vo_num_1 (대사표 공용 파일, 설계안 6-5절) */
 export function numberPiece(n: number): string {

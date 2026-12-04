@@ -10,7 +10,7 @@ function recorder() {
     revive: async () => void calls.push('revive'),
     anim: async (n: string) => void calls.push(`anim:${n}`),
     outroNext: async () => void calls.push('outro_next'),
-    replayGreeting: async () => void calls.push('greet'),
+    goal: async () => void calls.push('goal'),
   };
   return { calls, h };
 }
@@ -33,18 +33,34 @@ describe('장면 순서 진행자', () => {
     expect(calls).toEqual(flow);
   });
 
-  it('다시 하기면 첫 놀이 전 대사를 건너뛰고 인사 한 번만', async () => {
+  it('다시 하기여도 표시 없는 칸은 그대로 — 줄이는 건 ?first·?replay로 (v0.15, 자동 인사 없앰)', async () => {
     const { calls, h } = recorder();
     await runFlow(flow, h, { replay: true });
-    expect(calls).toEqual([
-      'greet',
-      'play:shield',
-      'line:demo',
+    expect(calls).toEqual(flow);
+  });
+
+  it('1-2 여는 순서: 처음은 이어 말하기 → 끝 그림 → 문제, 다시는 끝 그림 → "뭘로 해 볼까?" (v0.15 R1)', async () => {
+    const open = [
+      'line:intro?first',
+      'line:intro_why?first',
+      'goal',
+      'line:problem?first',
+      'line:try?replay',
       'play:solve',
-      'revive',
-      'mission:m',
-      'line:outro',
+    ];
+    const first = recorder();
+    await runFlow(open, first.h, { replay: false });
+    expect(first.calls).toEqual([
+      'line:intro',
+      'line:intro_why',
+      'goal',
+      'line:problem',
+      'play:solve',
     ]);
+    const again = recorder();
+    await runFlow(open, again.h, { replay: true });
+    expect(again.calls).toEqual(['goal', 'line:try', 'play:solve']);
+    expect(parseFlowItem('goal')).toEqual({ kind: 'goal', name: '', when: 'always' });
   });
 
   it('?first는 처음만, ?replay는 다시 할 때만 — 1-4 초대장 흐름 (PR-A2)', async () => {
@@ -78,7 +94,8 @@ describe('장면 순서 진행자', () => {
     const again = recorder();
     await runFlow(story, again.h, { replay: true });
     expect(again.calls).toEqual([
-      'greet',
+      'line:intro',
+      'line:witch_1',
       'play:solve',
       'revive',
       'anim:witch_happy',

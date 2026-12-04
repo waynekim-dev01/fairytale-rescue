@@ -5,7 +5,7 @@ import { events } from '../app/events';
 import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
-import { COMMON_LINES, ENGINE_SFX } from '../content/required';
+import { BOOGI_TAP_LINES, COMMON_LINES, ENGINE_SFX } from '../content/required';
 import type { Answer, Scene, Step } from '../content/schema/scene';
 import type { Cue } from '../cues/catalog';
 import { runCues } from '../cues/runner';
@@ -18,7 +18,7 @@ import { PrankCounter } from '../logic/hints';
 import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
 import { missionKey, pickQuestion } from '../logic/mission';
-import { gameRandom } from '../logic/rng';
+import { gameRandom, pickIndex } from '../logic/rng';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
 import { cutTweens, takeTurn, tweenAsync } from '../motion/tween';
@@ -82,6 +82,9 @@ export class PlayController {
   /** 끌어다 놓기 (기획안 v0.15 R6): 손가락을 따라오는 도구 그림과 지금 끄는 도구 */
   private readonly dragView: ToolDrag;
   private dragging: { id: string; pointer: number } | null = null;
+  /** 장면 중 부기를 누른 횟수 (첫 번째 = 끝 그림, v0.15) / 바로 전 부기 누르기 대사 */
+  private boogiTaps = 0;
+  private lastBoogiLine = -1;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -461,6 +464,11 @@ export class PlayController {
     this.hints.bagTouched();
   }
 
+  /**
+   * 부기 누르기 (기획안 v0.15): 놀이 단계에서 처음 누르면 끝 그림(목적지 대사 + 가리키기),
+   * 두 번째부터는 부기 누르기 대사를 돌려 씀(바로 전 것 빼고, 장난 순위). 단계 밖에선 들썩만.
+   * 힌트 시계는 건드리지 않는다 (부기 찌르기는 의미 있는 입력이 아님 — 기획안 4장).
+   */
   private onBoogiTap(p: Phaser.Input.Pointer): void {
     if (this.isDragPress(p) || !this.wasTap(p)) return;
     void playOnce(this.scene, this.view.boogiSprite, 'pop');
@@ -471,6 +479,43 @@ export class PlayController {
       hit: 'boogi',
       tool: this.bag.selected,
     });
+    if (!this.active || this.plugins().some((pl) => pl.capturesTaps)) return;
+    this.boogiTaps += 1;
+    if (this.boogiTaps === 1 && this.active.toolUse && this.story.goal) {
+      void this.goal(2);
+      return;
+    }
+    const i = pickIndex(BOOGI_TAP_LINES.length, this.lastBoogiLine, gameRandom);
+    this.lastBoogiLine = i;
+    const line = BOOGI_TAP_LINES[i];
+    if (line) void voice.say(line, 5);
+  }
+
+  /**
+   * 끝 그림 (기획안 v0.15 R1): 목적지 대사를 하며 부기가 목적지를 가리키고, 목적지에서 반짝.
+   * 흐름 칸 goal(3순위), 귀 버튼·부기 첫 누르기(2순위). 판정을 막지 않는다.
+   */
+  async goal(priority: Priority): Promise<void> {
+    const g = this.story.goal;
+    if (!g) return;
+    const speech = voice.say(g.line, priority);
+    // 목적지에서 반짝 — 색 빠진 세상 위(ui 층)에 그려서 금빛 그대로 눈에 띄게
+    burst(this.scene, this.layers.ui, 'sparkle', g.at.x, g.at.y, 'some');
+    await Promise.all([speech, this.boogiPoint(g.at.x, g.at.y)]);
+  }
+
+  /**
+   * 귀 버튼 (그림 3차 + v0.15): 도구 쓰기 단계면 끝 그림, 그 밖엔 마지막 안내 대사
+   * (카드·연타·미션 질문, 콕 누르기 안내 …). 말한 대사 ID를 돌려준다 (기록용).
+   */
+  listen(): string | undefined {
+    if (this.active?.toolUse && this.story.goal && !this.overlay) {
+      void this.goal(2);
+      return this.story.goal.line;
+    }
+    const ref = voice.lastGuide ?? this.story.lines.problem ?? this.story.lines.intro;
+    if (ref) void voice.say(ref, 2);
+    return ref;
   }
 
   private onObjectTap(id: string, p: Phaser.Input.Pointer): void {
