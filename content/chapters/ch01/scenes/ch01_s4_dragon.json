@@ -86,9 +86,9 @@
       "a": 6,
       "b": 2,
       "item": "ch01_s4_obj_flame",
-      "line": "vo_ch01_s4_mission",
-      "right": "vo_ch01_s4_mission_right",
-      "again": "vo_ch01_s4_mission_again"
+      "line": "vo_ch01_s4_mission_a",
+      "right": "vo_ch01_s4_mission_right_4",
+      "again": "vo_common_count_start"
     }
   ],
   "anims": {

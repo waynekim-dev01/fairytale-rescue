@@ -52,13 +52,15 @@ export class VoicePlayer {
     const row = this.lines.pick(ref, { hasName: false });
     if (!row) return Promise.resolve('dropped');
     return this.queue.request(priority, () =>
-      this.speakerFor(row.id, row.text, row.subtitle, row.speed, row),
+      this.speakerFor(row.id, row.text, row.subtitle, row.speed, row.speaker, row),
     );
   }
 
   /** 대사표 밖의 글 (형 메뉴 "음성 확인"용) */
   sayText(text: string, subtitle: string): Promise<Outcome> {
-    return this.queue.request(1, () => this.speakerFor('', text, subtitle, '보통'));
+    return this.queue.request(1, () =>
+      this.speakerFor('', text, subtitle, '보통', this.config.voice.default_speaker),
+    );
   }
 
   private speakerFor(
@@ -66,6 +68,7 @@ export class VoicePlayer {
     text: string,
     subtitle: string,
     speed: string,
+    who: string,
     row?: LineRow,
   ): Speaker {
     const { subtitle: sub, audio, voice } = this.config;
@@ -96,9 +99,8 @@ export class VoicePlayer {
       return wrap(fileSpeaker(file.url, audio.vo_volume, () => onStart('file')));
     if (this.device.available) {
       const rate = voice.speed[speed] ?? 1;
-      return wrap(
-        this.device.speaker(text, rate, voice.pitch, estimate, () => onStart('device_voice')),
-      );
+      const pitch = (voice.speakers[who] ?? voice.speakers[voice.default_speaker])?.pitch ?? 1;
+      return wrap(this.device.speaker(text, rate, pitch, estimate, () => onStart('device_voice')));
     }
     return wrap(timerSpeaker(estimate, () => onStart('subtitle_only')));
   }

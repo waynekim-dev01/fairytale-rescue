@@ -6,13 +6,17 @@ import { LineBook } from '../../src/content/lines';
 import { COMMON_LINES, ENGINE_SFX, REQUIRED_ASSETS } from '../../src/content/required';
 import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
 import {
+  COMMON_SCENE_LABELS,
   LICENSE_COLUMNS,
   LICENSE_REQUIRED,
   LINE_COLUMNS,
   LINE_SITUATIONS,
   NAME_SLOT,
   NO_TOOL_NAME_SITUATIONS,
+  NUMBER_PIECE,
   QUESTION_SITUATIONS,
+  RECORD_PRIORITIES,
+  situationBase,
   visibleLength,
 } from '../../src/content/schema/tables';
 import type { Cue } from '../../src/cues/catalog';
@@ -686,6 +690,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
   // D4 대사표 형식
   const seenIds = new Map<string, string>();
   const speeds = Object.keys(p.config.voice.speed);
+  const speakers = Object.keys(p.config.voice.speakers);
   for (const t of p.lineTables) {
     const headerOk =
       t.header.length === LINE_COLUMNS.length &&
@@ -696,7 +701,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         level: 'error',
         where: t.file,
         file: t.file,
-        message: `대사표 첫 줄(칸 이름)이 assets-plan 5-2절과 달라요. 이 8칸이어야 해요: ${LINE_COLUMNS.join(', ')}`,
+        message: `대사표 첫 줄(칸 이름)이 설계안 6-5절과 달라요. 이 ${LINE_COLUMNS.length}칸이어야 해요: ${LINE_COLUMNS.join(', ')}`,
       });
     }
     for (const b of t.badRows) {
@@ -705,7 +710,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         level: 'error',
         where: `${t.file} ${b.line}번째 줄`,
         file: t.file,
-        message: `칸이 ${b.cellCount}개예요. 8칸이어야 해요 (쉼표가 든 대사는 큰따옴표로 감싸요).`,
+        message: `칸이 ${b.cellCount}개예요. ${LINE_COLUMNS.length}칸이어야 해요 (쉼표가 든 대사는 큰따옴표로 감싸요).`,
       });
     }
     const fileScope = t.file.match(/([^/]+)\.csv$/)?.[1] ?? '';
@@ -713,35 +718,115 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
       const at = `${t.file} ${r.line}번째 줄`;
       const e = (message: string) =>
         add({ code: 'D4', level: 'error', where: r.id || at, file: at, message });
-      if (!/^vo_(common|ch\d{2})_[a-z0-9_]+$/.test(r.id))
-        e('대사 ID는 vo_common_… 또는 vo_chNN_… 모양이에요.');
-      const scope = r.id.split('_')[1] ?? '';
+      const piece = NUMBER_PIECE.test(r.id);
+      if (!piece && !/^vo_(common|ch\d{2})_[a-z0-9_]+$/.test(r.id))
+        e('대사 ID는 vo_common_…, vo_chNN_…, 숫자 조각 vo_num_N 모양이에요.');
+      const scope = piece ? 'common' : (r.id.split('_')[1] ?? '');
       if (fileScope && scope !== fileScope) e(`이 대사 ID는 ${scope}.csv에 있어야 해요.`);
       const before = seenIds.get(r.id);
       if (before) e(`대사 ID가 ${before}에도 있어요.`);
       seenIds.set(r.id, at);
-      if (!(LINE_SITUATIONS as readonly string[]).includes(r.situation)) {
-        e(`상황 "${r.situation}"은 쓸 수 없어요. 쓸 수 있는 값: ${LINE_SITUATIONS.join(', ')}`);
+      if (!(LINE_SITUATIONS as readonly string[]).includes(situationBase(r.situation))) {
+        e(
+          `상황 "${r.situation}"은 쓸 수 없어요 (괄호 꼬리는 붙여도 돼요). 쓸 수 있는 값: ${LINE_SITUATIONS.join(', ')}`,
+        );
       }
+      if (!speakers.includes(r.speaker))
+        e(
+          `화자 "${r.speaker}"는 config voice.speakers에 없어요. 쓸 수 있는 값: ${speakers.join(', ')}`,
+        );
+      if (!(RECORD_PRIORITIES as readonly string[]).includes(r.priority))
+        e(
+          `녹음 순위 "${r.priority}"는 쓸 수 없어요. 쓸 수 있는 값: ${RECORD_PRIORITIES.join(', ')}`,
+        );
+      if (r.text.includes(NAME_SLOT) && r.priority !== '녹음 안 함')
+        e('이름이 든 대사는 녹음하지 않아요 — 녹음 순위를 "녹음 안 함"으로 해 주세요.');
       if (!speeds.includes(r.speed))
         e(`속도 "${r.speed}"은 쓸 수 없어요. 쓸 수 있는 값: ${speeds.join(', ')}`);
       if (!r.text) e('대사 칸이 비어 있어요.');
       if (!r.subtitle) e('자막 칸이 비어 있어요.');
       const m = r.id.match(/^vo_ch(\d{2})_s(\d)_/);
-      const expectScene = m
-        ? `${Number(m[1])}-${m[2]}`
-        : r.id.startsWith('vo_common_')
-          ? '공용'
-          : null;
-      if (expectScene && r.scene !== expectScene)
-        e(`장면 칸은 "${expectScene}"이어야 해요 (지금 "${r.scene}").`);
+      if (m) {
+        const no = `${Number(m[1])}-${m[2]}`;
+        if (r.scene !== no && !r.scene.startsWith(`${no} `))
+          e(`장면 칸은 "${no}" 또는 "${no} 장면 이름"이어야 해요 (지금 "${r.scene}").`);
+      } else if (piece) {
+        if (r.scene !== '숫자 조각')
+          e(`숫자 조각의 장면 칸은 "숫자 조각"이에요 (지금 "${r.scene}").`);
+      } else if (!(COMMON_SCENE_LABELS as readonly string[]).includes(r.scene)) {
+        e(
+          `공용 대사의 장면 칸은 ${COMMON_SCENE_LABELS.join(' · ')} 중 하나예요 (지금 "${r.scene}").`,
+        );
+      }
     }
+  }
+}
+
+/**
+ * D7 안 쓰는 대사 (설계안 6-5절, PR-A1): 장면 JSON·엔진 공용 목록 어디서도 안 부르는 대사는 경고.
+ * 장면 파일이 아직 없는 장면(1-1·1-3·1-5, 프롤로그)의 대사는 "아직 안 쓰는 대사"로 줄 수만 참고로 알린다.
+ * 숫자 조각(vo_num_N)은 엔진이 번호로 만들어 부르므로 쓰는 것으로 본다.
+ */
+/** 장면 파일이 있는 장면: "ch01_s2" 꼴 */
+function sceneKeys(p: Project): Set<string> {
+  return new Set(p.scenes.map(({ data: s }) => `${s.chapter}_s${s.scene_no}`));
+}
+
+/** 장면 파일이 아직 없는 장면의 대사인가 (vo_ch01_s3_… 인데 1-3 장면 파일이 없음) */
+function notYetLine(id: string, have: Set<string>): boolean {
+  const m = id.match(/^vo_(ch\d{2})_s(\d)_/);
+  return !!m && !have.has(`${m[1]}_s${m[2]}`);
+}
+
+function ruleD7(p: Project, add: Add, lines: LineBook): void {
+  const used = new Set<string>();
+  const use = (ref: string) => {
+    for (const r of lines.resolve(ref)) used.add(r.id);
+    for (const r of lines.resolve(`${ref}_name`)) used.add(r.id);
+  };
+  for (const id of Object.values(COMMON_LINES)) use(id);
+  for (const { data: s } of p.scenes) for (const r of sceneLineRefs(s)) use(r.id);
+  for (const cues of Object.values(p.fallbacks?.data.anims ?? {}))
+    for (const cue of cues) if (cue.do === 'line') use(cue.id);
+  const haveScene = sceneKeys(p);
+  const notYet = new Map<string, { label: string; ids: string[] }>();
+  const unused = new Map<string, string[]>();
+  for (const r of lines.rows) {
+    if (used.has(r.id) || NUMBER_PIECE.test(r.id)) continue;
+    const m = r.id.match(/^vo_(ch\d{2})_s(\d)_/);
+    if (m && notYetLine(r.id, haveScene)) {
+      const key = `${m[1]}_s${m[2]}`;
+      const b = notYet.get(key) ?? { label: r.scene, ids: [] };
+      b.ids.push(r.id);
+      notYet.set(key, b);
+      continue;
+    }
+    unused.set(r.file, [...(unused.get(r.file) ?? []), r.id]);
+  }
+  for (const [file, ids] of unused) {
+    add({
+      code: 'D7',
+      level: 'warn',
+      where: file,
+      file,
+      message: `아무 데서도 안 부르는 대사 ${ids.length}줄: ${ids.join(', ')}`,
+      fix: '장면 JSON에서 부르거나, 필요 없는 대사면 지워 주세요. (다시 하기 장치 대사는 PR-B1에서 씀)',
+    });
+  }
+  for (const [key, b] of [...notYet].sort()) {
+    add({
+      code: 'D7',
+      level: 'info',
+      where: b.label,
+      message: `장면 파일(${key})이 아직 없어서 안 쓰는 대사 ${b.ids.length}줄 — 장면이 생기면 씀`,
+    });
   }
 }
 
 // ───────────────────────── E. 대사·자막 원칙 ─────────────────────────
 
 function ruleE(p: Project, add: Add, lines: LineBook): void {
+  const haveScene = sceneKeys(p);
   const { subtitle, check } = p.config;
   // E1: 문제·둘러보기·시범·힌트 대사에 정답 도구 이름 금지
   const allToolNames = new Map<string, Set<string>>(); // 장면 접두 → 이름들
@@ -772,11 +857,14 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
     const at = `${r.file} ${r.line}번째 줄`;
     let names: Set<string> | undefined;
     if (r.id.startsWith('vo_common_')) {
-      if (NO_TOOL_NAME_SITUATIONS.has(r.situation)) names = everyName;
+      if (NO_TOOL_NAME_SITUATIONS.has(situationBase(r.situation))) names = everyName;
     } else {
       for (const [prefix, n] of allToolNames) {
         if (!r.id.startsWith(prefix)) continue;
-        if (NO_TOOL_NAME_SITUATIONS.has(r.situation) || sceneLineIds.get(prefix)?.has(r.id))
+        if (
+          NO_TOOL_NAME_SITUATIONS.has(situationBase(r.situation)) ||
+          sceneLineIds.get(prefix)?.has(r.id)
+        )
           names = n;
       }
     }
@@ -797,15 +885,16 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
   const rowIds = new Set(lines.rows.map((r) => r.id));
   for (const r of lines.rows) {
     const at = `${r.file} ${r.line}번째 줄`;
-    // E2 자막 길이
+    // E2 자막 길이 — 장면 파일이 아직 없는 장면의 대사는 경고로만 (장면이 생기면 오류로 돌아옴)
     const subLen = visibleLength(r.subtitle);
     if (subLen > subtitle.max_chars) {
+      const later = notYetLine(r.id, haveScene);
       add({
         code: 'E2',
-        level: 'error',
+        level: later ? 'warn' : 'error',
         where: r.id,
         file: at,
-        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.max_chars}자를 넘으면 안 돼요.`,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.max_chars}자를 넘으면 안 돼요.${later ? ' (장면 파일이 아직 없어서 지금은 경고 — 장면을 만들 때 고쳐야 해요)' : ''}`,
       });
     } else if (subLen > subtitle.warn_chars) {
       add({
@@ -893,7 +982,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
       }
     }
     // E6 물음표
-    if (QUESTION_SITUATIONS.has(r.situation) && !/[?？][\s"”…]*$/.test(r.text)) {
+    if (QUESTION_SITUATIONS.has(situationBase(r.situation)) && !/[?？][\s"”…]*$/.test(r.text)) {
       add({
         code: 'E6',
         level: 'warn',
@@ -1368,6 +1457,7 @@ export function runChecks(p: Project): Issue[] {
   ruleA(p, add);
   ruleC(p, add);
   ruleD(p, add, lines);
+  ruleD7(p, add, lines);
   ruleE(p, add, lines);
   ruleF(p, add);
   ruleG(p, add, lines);

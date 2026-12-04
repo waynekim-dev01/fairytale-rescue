@@ -2,17 +2,36 @@
  * 대사표(content/lines/*.csv)와 라이선스 장부(assets/LICENSES.csv)의 칸 약속.
  */
 
-/** 대사표 열 — assets-plan 5-2절 그대로 8개 (형 결정: 열을 더하지 않는다) */
+/**
+ * 대사표 열 10개 — assets-plan 5-2절 8개 + 화자·녹음 순위 (형 결정 2026-12-04, 설계안 6-5절).
+ * 게임은 녹음 순위를 읽지 않는다(녹음할 때 순서).
+ */
 export const LINE_COLUMNS = [
   '대사 ID',
   '장면',
   '상황',
+  '화자',
   '대사',
   '자막',
   '감정',
   '속도',
+  '녹음 순위',
   '메모',
 ] as const;
+
+/** 녹음 순위 칸에 쓸 수 있는 값 */
+export const RECORD_PRIORITIES = ['1', '2', '3', '녹음 안 함'] as const;
+
+/** 공용 파일(common.csv)의 장면 칸 값 */
+export const COMMON_SCENE_LABELS = ['공용', '지도', '숫자 조각'] as const;
+
+/** 같이 세기용 숫자 조각 대사 ID (엔진이 vo_num_1, vo_num_2 …로 부른다) */
+export const NUMBER_PIECE = /^vo_num_(\d+)$/;
+
+/** 상황 칸의 괄호 꼬리를 뗀 값: "마무리(다음: 1-3)" → "마무리" */
+export function situationBase(situation: string): string {
+  return situation.replace(/\s*\(.*\)\s*$/, '');
+}
 
 /**
  * 상황 칸에 쓸 수 있는 값.
@@ -42,6 +61,40 @@ export const LINE_SITUATIONS = [
   '칭찬',
   '이름',
   '마무리',
+  // 엔진 반응·도움 (PR3~PR5)
+  '좁히기',
+  '숫자 카드',
+  '연타',
+  '다시 하기',
+  '세기',
+  '막음',
+  // 지도 (PR5, 대사표 v2)
+  '처음',
+  '고르기',
+  '성이 깨어남',
+  '다시 옴',
+  '그리는 중',
+  '잠김',
+  // 이야기·다시 하기 (대사표 v2, design/story-ch01.md)
+  '책 누르기',
+  '책이 열림',
+  '마녀 그림자',
+  '목표',
+  '지도로',
+  '마녀 흔적',
+  '마녀 마음',
+  '초대장',
+  '마녀 누르기',
+  '부기 누르기',
+  '깜짝 손님',
+  '방법별 끝',
+  '남은 방법',
+  '도장',
+  '엉뚱 도감',
+  // 1-5 이후 (대사표 v2)
+  '꿈 꾸미기',
+  '영어 듣기',
+  '결말',
 ] as const;
 
 /** 정답 도구 이름을 말하면 안 되는 상황 (CLAUDE.md, 형 결정 1) */
@@ -65,10 +118,14 @@ export interface LineRow {
   id: string;
   scene: string;
   situation: string;
+  /** 화자: 부기·마녀·공주 (config voice.speakers) */
+  speaker: string;
   text: string;
   subtitle: string;
   emotion: string;
   speed: string;
+  /** 녹음 순위 (게임은 안 씀) */
+  priority: string;
   memo: string;
   file: string;
   line: number;

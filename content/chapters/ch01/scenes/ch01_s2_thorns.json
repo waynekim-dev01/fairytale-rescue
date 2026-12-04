@@ -13,7 +13,7 @@
     "look": "vo_ch01_s2_look",
     "demo": "vo_ch01_s2_demo",
     "praise": "vo_ch01_s2_praise",
-    "outro": "vo_ch01_s2_outro"
+    "outro": "vo_ch01_s2_outro_s4"
   },
   "tools": [
     { "id": "glove", "name": "장갑", "kind": "tool", "icon": "tool_glove" },
@@ -64,9 +64,9 @@
       "a": 2,
       "b": 1,
       "item": "ch01_s2_obj_flower",
-      "line": "vo_ch01_s2_mission",
-      "right": "vo_ch01_s2_mission_right",
-      "again": "vo_ch01_s2_mission_again"
+      "line": "vo_ch01_s2_mission_a",
+      "right": "vo_ch01_s2_mission_right_3",
+      "again": "vo_common_count_start"
     }
   ],
   "anims": {
