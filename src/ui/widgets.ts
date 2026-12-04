@@ -68,6 +68,47 @@ export function textButton(
   return c;
 }
 
+/**
+ * 그림 버튼 (그림 3차): 둥근 그림 + (있으면) 아래 작은 글자. 터치 영역은 그림보다 넓게(config touch).
+ * 누르면 살짝 눌렸다 돌아오고 onTap.
+ */
+export function imageButton(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  size: number,
+  key: string,
+  onTap: () => void,
+  caption?: { text: string; fontPx: number },
+): Phaser.GameObjects.Container {
+  const img = scene.add
+    .image(0, 0, ensureTexture(scene, key, size, size))
+    .setDisplaySize(size, size);
+  const parts: Phaser.GameObjects.GameObject[] = [img];
+  if (caption) {
+    parts.push(
+      scene.add
+        .text(0, size / 2 + 8, caption.text, {
+          fontFamily: theme.font,
+          fontSize: `${caption.fontPx}px`,
+          fontStyle: 'bold',
+          color: theme.ink,
+          stroke: '#ffffff',
+          strokeThickness: 8,
+        })
+        .setOrigin(0.5, 0),
+    );
+  }
+  const hit = Math.max(size * config.touch.hit_scale, config.touch.min_hit_px);
+  const c = scene.add.container(x, y, parts).setSize(hit, hit);
+  c.setInteractive(new Phaser.Geom.Rectangle(0, 0, hit, hit), Phaser.Geom.Rectangle.Contains);
+  c.on('pointerup', () => {
+    scene.tweens.add({ targets: c, scale: 0.9, duration: 90, yoyo: true });
+    onTap();
+  });
+  return c;
+}
+
 /** 그림 파일이 없을 때 (check-content가 막지만 혹시 몰라) 회색 네모로 대신한다. */
 export function ensureTexture(scene: Phaser.Scene, key: string, w = 200, h = 200): string {
   if (scene.textures.exists(key)) return key;
