@@ -45,7 +45,8 @@ export class SceneView {
   private pulseTimer?: number;
   private readonly actorLabels: Phaser.GameObjects.Text[] = [];
   /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만 — 진짜 그림에서는 배경이 받침을 보여 준다) */
-  private readonly anchorMarks: Phaser.GameObjects.GameObject[] = [];
+  private readonly anchorMarks: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Text)[] = [];
+  private anchorsShown = false;
   private readonly bagSlots: number[];
   private readonly bagX: number;
 
@@ -101,6 +102,9 @@ export class SceneView {
         const label = labelText(scene, (o.a.x + o.b.x) / 2, (o.a.y + o.b.y) / 2, o.name).setDepth(
           DEPTH.labels,
         );
+        // 받침은 처음엔 숨김 → 힌트 1단계 때 희미하게 (revealAnchors, 형 결정 2026-12-04)
+        g.setAlpha(0);
+        label.setAlpha(0);
         this.anchorMarks.push(g, label);
         ui.add([g, label]);
       }
@@ -352,6 +356,19 @@ export class SceneView {
     view.label?.setVisible(visible && devState.labels);
   }
 
+  /** 그리기 받침 점선·이름을 희미하게 보이기 (힌트 1단계, 한 번 나타나면 계속). 이름표 설정과 상관없음 */
+  revealAnchors(): void {
+    if (this.anchorsShown || this.anchorMarks.length === 0) return;
+    this.anchorsShown = true;
+    const c = config.draw_connect;
+    this.scene.tweens.add({
+      targets: this.anchorMarks,
+      alpha: c.anchor_reveal_alpha,
+      duration: c.anchor_reveal_sec * 1000,
+      ease: 'Sine.easeOut',
+    });
+  }
+
   /** 물체의 가운데 (그리기 받침은 두 받침의 가운데) */
   centerOf(id: string): { x: number; y: number } | undefined {
     const o = this.objects.get(id)?.data;
@@ -366,7 +383,6 @@ export class SceneView {
       if (v.label) v.label.setVisible(on && (v.holder?.visible ?? true));
     }
     for (const l of [...this.bagLabels, ...this.actorLabels]) l.setVisible(on);
-    for (const m of this.anchorMarks) (m as Phaser.GameObjects.Graphics).setVisible(on);
   }
 }
 

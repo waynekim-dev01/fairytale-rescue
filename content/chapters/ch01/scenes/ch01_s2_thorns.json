@@ -54,7 +54,7 @@
     { "id": "sil_bandage_mole", "kind": "silly", "tool": "bandage", "target": "mole_hole", "anim": "s_mole_doctor" }
   ],
   "hints": [
-    { "look": "mole_hole" },
+    { "look": "mole_hole", "line": "vo_ch01_s2_hint_1" },
     { "point": "mole_hole", "line": "vo_ch01_s2_hint_2" },
     { "glow": "carrot" }
   ],

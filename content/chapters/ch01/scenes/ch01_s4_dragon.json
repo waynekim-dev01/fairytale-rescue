@@ -76,7 +76,7 @@
     { "id": "sil_witch_flowers", "kind": "silly", "tool": "blindfold", "target": "witch", "anim": "s_witch_flowers" }
   ],
   "hints": [
-    { "look": "dragon_mouth" },
+    { "look": "dragon_mouth", "line": "vo_ch01_s4_hint_1" },
     { "point": "dragon_mouth", "line": "vo_ch01_s4_hint_2" },
     { "glow": "ice_candy" }
   ],

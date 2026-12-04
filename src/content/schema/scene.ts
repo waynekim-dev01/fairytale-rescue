@@ -76,7 +76,7 @@ export const InteractionUse = z
   .object({ type: z.string(), variant: z.string().optional() })
   .catchall(z.unknown());
 
-const HintLook = z.strictObject({ look: Id });
+const HintLook = z.strictObject({ look: Id, line: LineRef.optional() });
 const HintPoint = z.strictObject({ point: Id, line: LineRef });
 const HintGlow = z.strictObject({ glow: Id, line: LineRef.optional() });
 /** 힌트 3단계: ① 쳐다보기 ② 가리키며 혼잣말 ③ 가방 속 정답 도구 반짝 (기획안 4장) */

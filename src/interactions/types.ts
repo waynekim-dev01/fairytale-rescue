@@ -39,8 +39,10 @@ export interface InteractionPlugin {
   onPointerMove?(p: Phaser.Input.Pointer, stroke: boolean): void;
   /** tap: 탭이었나. 이 조작이 처리했으면 true (빈 곳 동그라미를 띄우지 않음) */
   onPointerUp?(p: Phaser.Input.Pointer, tap: boolean): boolean;
-  /** 힌트 2·3단계를 조작마다 다르게 보여 줄 때 */
+  /** 힌트 2·3단계를 조작마다 다르게 보여 줄 때 (장면 힌트 데이터가 없을 때만 불림) */
   hint?(stage: 1 | 2 | 3): boolean;
+  /** 힌트 단계가 나올 때마다 알림 (장면 힌트 데이터가 있어도). 예: 그리기 받침 보이기 */
+  onHintStage?(stage: 1 | 2 | 3): void;
   /** 연출의 style_drawing (그린 선을 무지개로 등) */
   style?(style: string): void;
   /** 단계가 끝날 때: 듣기를 멈추고, 답이 된 것만 화면에 남긴다 */

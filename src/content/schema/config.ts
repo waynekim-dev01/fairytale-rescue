@@ -65,6 +65,8 @@ export const GameConfigSchema = z.strictObject({
     rainbow_width_px: pos,
     drop_px: nonneg,
     drop_sec: pos,
+    anchor_reveal_alpha: z.number().gt(0).max(1),
+    anchor_reveal_sec: nonneg,
   }),
   tap_mash: z.strictObject({
     min_rate_per_sec: pos,

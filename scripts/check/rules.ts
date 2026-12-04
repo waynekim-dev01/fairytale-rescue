@@ -433,6 +433,7 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
     ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
   ];
   for (const h of hintSets) {
+    if (h[0].line) refs.push({ id: h[0].line, what: '힌트 1단계' });
     refs.push({ id: h[1].line, what: '힌트 2단계' });
     if (h[2].line) refs.push({ id: h[2].line, what: '힌트 3단계' });
   }
@@ -851,6 +852,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
       s.hints,
       ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
     ]) {
+      if (h[0].line) for (const r of lines.resolve(h[0].line)) set.add(r.id);
       for (const r of lines.resolve(h[1].line)) set.add(r.id);
       if (h[2].line) for (const r of lines.resolve(h[2].line)) set.add(r.id);
     }
