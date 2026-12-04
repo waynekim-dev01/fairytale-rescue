@@ -3,7 +3,7 @@
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
 import { LineBook } from '../../src/content/lines';
-import { COMMON_LINES, ENGINE_SFX, REQUIRED_ASSETS } from '../../src/content/required';
+import { COMMON_LINES, ENGINE_SFX, numberPiece, REQUIRED_ASSETS } from '../../src/content/required';
 import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
 import {
   COMMON_SCENE_LABELS,
@@ -22,6 +22,7 @@ import {
 import type { Cue } from '../../src/cues/catalog';
 import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
 import { type CardVariant, findValidPick } from '../../src/logic/cards';
+import { missionAnswer } from '../../src/logic/mission';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
 import type { Issue, Located, Project } from './types';
@@ -436,9 +437,11 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
     if (h[2].line) refs.push({ id: h[2].line, what: '힌트 3단계' });
   }
   for (const m of s.missions) {
-    refs.push({ id: m.line, what: `미션 ${m.id}` });
-    refs.push({ id: m.right, what: `미션 ${m.id} 정답` });
-    refs.push({ id: m.again, what: `미션 ${m.id} 다시` });
+    m.problems.forEach((q, i) => {
+      refs.push({ id: q.line, what: `미션 ${m.id} 문제 ${i + 1}` });
+    });
+    for (const [n, id] of Object.entries(m.right))
+      refs.push({ id, what: `미션 ${m.id} 정답 ${n}` });
   }
   for (const { animId, cue } of allCues(s)) {
     if (cue.do === 'line') refs.push({ id: cue.id, what: `연출 ${animId}` });
@@ -996,7 +999,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
 
 // ───────────────────────── F. 장면 구성 ─────────────────────────
 
-function ruleF(p: Project, add: Add): void {
+function ruleF(p: Project, add: Add, lines: LineBook): void {
   const { check, mission } = p.config;
   for (const { file, data: s } of p.scenes) {
     const e = (code: string, message: string, level: 'error' | 'warn' = 'error') =>
@@ -1079,15 +1082,32 @@ function ruleF(p: Project, add: Add): void {
         e('F5', `힌트 3단계에서 반짝일 "${glow}"는 처음부터 가방에 있는 정답 도구여야 해요.`);
       }
     }
-    // F6 미션 답은 숫자 돌 범위 안
+    // F6 미션: 문제마다 답이 숫자 돌 범위 안, 답 숫자의 정답 대사, 같이 셀 숫자 조각 (기획안 v0.13)
     for (const m of s.missions) {
-      const answer = m.kind === 'add' ? m.a + m.b : m.a - m.b;
-      if (answer < mission.stone_min || answer > mission.stone_max) {
+      if (m.problems.length < 2) {
         e(
           'F6',
-          `미션 "${m.id}"의 답 ${answer}이 숫자 돌 ${mission.stone_min}~${mission.stone_max} 밖이에요.`,
+          `미션 "${m.id}"의 문제가 ${m.problems.length}개라 섞을 수 없어요 (5개 권장).`,
+          'warn',
         );
       }
+      m.problems.forEach((q, i) => {
+        const answer = missionAnswer({ kind: m.kind, a: q.a, b: q.b });
+        const what = `미션 "${m.id}" 문제 ${i + 1}(${q.a}${m.kind === 'add' ? '+' : '-'}${q.b})`;
+        if (answer < mission.stone_min || answer > mission.stone_max) {
+          e(
+            'F6',
+            `${what}의 답 ${answer}이 숫자 돌 ${mission.stone_min}~${mission.stone_max} 밖이에요.`,
+          );
+          return;
+        }
+        if (!m.right[String(answer)])
+          e('F6', `${what}의 답 ${answer}에 맞는 정답 대사(right."${answer}")가 없어요.`);
+        for (let n = 1; n <= answer; n++) {
+          if (lines.resolve(numberPiece(n)).length === 0)
+            e('F6', `${what}을 같이 셀 숫자 조각 "${numberPiece(n)}"이 대사표에 없어요.`);
+        }
+      });
     }
     // F7 맨손 반응
     const handTargets = new Set(s.answers.filter((a) => a.tool === 'hand').map((a) => a.target));
@@ -1459,7 +1479,7 @@ export function runChecks(p: Project): Issue[] {
   ruleD(p, add, lines);
   ruleD7(p, add, lines);
   ruleE(p, add, lines);
-  ruleF(p, add);
+  ruleF(p, add, lines);
   ruleG(p, add, lines);
   ruleH(p, add, lines);
   ruleM(p, add);

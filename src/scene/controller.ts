@@ -16,9 +16,12 @@ import { isTap } from '../logic/gestures';
 import { PrankCounter } from '../logic/hints';
 import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
+import { missionKey, pickQuestion } from '../logic/mission';
+import { gameRandom } from '../logic/rng';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
 import { cutTweens, takeTurn, tweenAsync } from '../motion/tween';
+import { progress, writeSave } from '../storage/save';
 import { ripple } from '../ui/widgets';
 import { HintDirector } from './hint-director';
 import type { Layers } from './layers';
@@ -364,10 +367,26 @@ export class PlayController {
     }
   }
 
-  /** 학습 미션 (flow의 mission:<미션>). 숫자 돌을 고르거나 같이 세고 나면 resolve */
+  /**
+   * 학습 미션 (flow의 mission:<미션>). 숫자 돌을 고르거나 같이 세고 나면 resolve.
+   * 문제는 무작위로, 바로 전 판에 낸 문제는 빼고 고른다 (기획안 v0.13 미션 셔플, 저장 progress.missions)
+   */
   mission(id: string): Promise<void> {
     const m = this.story.missions.find((x) => x.id === id);
     if (!m) return Promise.resolve();
+    const key = missionKey(this.story.id, m.id);
+    const pr = progress();
+    const q = pickQuestion(m, pr.missions[key], gameRandom);
+    pr.missions[key] = q.index;
+    void writeSave();
+    events.emit({
+      ev: 'mission_start',
+      id: m.id,
+      problem: q.index,
+      a: q.a,
+      b: q.b,
+      answer: q.answer,
+    });
     return new Promise<void>((resolve) => {
       const board = new MissionBoard(
         {
@@ -377,9 +396,11 @@ export class PlayController {
           say: (r, pr) => voice.say(r, pr),
         },
         m,
+        q,
         () => {
           board.stop();
           this.overlay = null;
+          events.emit({ ev: 'mission_end', id: m.id });
           resolve();
         },
       );

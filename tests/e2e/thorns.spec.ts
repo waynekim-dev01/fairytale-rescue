@@ -32,11 +32,13 @@ test.describe('1-2 가시덤불', () => {
     ]);
 
     await g.waitMission();
-    await g.tapStone(3);
+    const answer = await g.missionAnswer();
+    await g.tapStone(answer);
     await g.untilEnd();
     const events = await g.events();
     expect(events.find((e) => e.ev === 'pickup')).toMatchObject({ tool: 'bandage' });
-    expect(events.find((e) => e.ev === 'mission')).toMatchObject({ picked: 3, right: true });
+    expect(events.find((e) => e.ev === 'mission')).toMatchObject({ picked: answer, right: true });
+    expect(events.find((e) => e.ev === 'mission_end')).toBeTruthy();
     expect(events.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_mole' });
 
     // 끝 화면 "지도로" → 1-2가 깸 + 도장 1개 → 지도 "처음으로" → 형 메뉴(왼쪽 위 3초) → 기록 내려받기
@@ -91,10 +93,15 @@ test.describe('1-2 가시덤불', () => {
     expect((await g.attempts()).at(-1)).toEqual({ result: 'correct', answer: 'ans_cut' });
 
     await g.waitMission();
-    await g.tapStone(5);
+    // 틀린 돌을 골라도 부기가 같이 세고(숫자 조각) 그대로 진행
+    const right = await g.missionAnswer();
+    const wrong = right === 9 ? 1 : right + 1;
+    await g.tapStone(wrong);
     await g.untilEnd();
     const after = await g.events();
-    expect(after.find((e) => e.ev === 'mission')).toMatchObject({ picked: 5, right: false });
+    expect(after.find((e) => e.ev === 'mission')).toMatchObject({ picked: wrong, right: false });
+    expect(after.some((e) => e.ev === 'line' && e.id === 'vo_common_count_start')).toBe(true);
+    expect(after.some((e) => e.ev === 'line' && e.id === 'vo_num_1')).toBe(true);
     expect(after.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_cut' });
     g.expectClean();
   });
@@ -115,7 +122,7 @@ test.describe('1-2 가시덤불', () => {
     expect(events.find((e) => e.ev === 'draw')).toMatchObject({ connected: 'sky_anchor' });
     expect((await g.attempts()).at(-1)).toEqual({ result: 'correct', answer: 'ans_bridge' });
     await g.waitMission();
-    await g.tapStone(3);
+    await g.tapStone(await g.missionAnswer());
     await g.untilEnd();
     expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
       answer: 'ans_bridge',
@@ -137,7 +144,7 @@ test.describe('1-2 가시덤불', () => {
     await g.use('bandage', 'thorn_wall');
     expect((await g.attempts()).at(-1)).toEqual({ result: 'hidden', answer: 'ans_bandage' });
     await g.waitMission();
-    await g.tapStone(3);
+    await g.tapStone(await g.missionAnswer());
     await g.untilEnd();
     expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
       answer: 'ans_bandage',

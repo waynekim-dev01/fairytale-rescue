@@ -18,7 +18,9 @@ export type GameEvent =
   | { ev: 'mash'; fill: number; helped: boolean }
   | { ev: 'hint'; stage: 1 | 2 | 3 | 'narrow' | 'narrow_tap' }
   | { ev: 'prank'; id: string; full: boolean }
+  | { ev: 'mission_start'; id: string; problem: number; a: number; b: number; answer: number }
   | { ev: 'mission'; id: string; picked: number; right: boolean }
+  | { ev: 'mission_end'; id: string }
   | { ev: 'line'; id: string; src: string };
 
 type Listener = (e: GameEvent) => void;

@@ -3,11 +3,11 @@ import { config } from '../app/config';
 import { events } from '../app/events';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
-import { ENGINE_SFX } from '../content/required';
+import { COMMON_LINES, ENGINE_SFX, numberPiece } from '../content/required';
 import type { Mission } from '../content/schema/scene';
 import type { InteractionPlugin } from '../interactions/types';
 import { cardXs, stageSpan } from '../logic/layout';
-import { countTargets, MissionTry, missionAnswer, missionLayout } from '../logic/mission';
+import { countTargets, type MissionQuestion, MissionTry, missionLayout } from '../logic/mission';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
 import { theme } from '../ui/theme';
@@ -33,8 +33,10 @@ interface Spot {
 /**
  * 학습 미션 판 (지시서 "숫자 돌 1~9. 틀려도 진행되고 부기가 같이 센다", 기획안 7장).
  * - 물건을 보여 주고(덧셈은 두 무리, 뺄셈은 앞쪽 몇 개를 흐리게) 미션 대사로 묻는다
- * - 숫자 돌을 톡: 맞으면 반짝 + 정답 대사. 틀리면 "틀렸어" 없이 돌이 살짝 흔들리고,
- *   부기가 "같이 세어볼까?" 하며 물건을 하나씩 짚어(숫자가 뜸) 센 뒤 맞는 돌을 반짝 → 그대로 진행
+ * - 숫자 돌을 톡: 맞으면 반짝 + 답 숫자의 정답 대사. 틀리면 "틀렸어" 없이 돌이 살짝 흔들리고,
+ *   부기가 "같이 세어 볼까?" 하며 물건을 하나씩 짚어(숫자가 뜨고 "하나, 둘…" 숫자 조각을 말함)
+ *   센 뒤 맞는 돌을 반짝 → 그대로 진행
+ * - 문제(물건 수·묻는 대사)는 부르는 쪽이 고른 것 (미션 셔플, logic/mission.ts pickQuestion)
  * - 물건을 눌러도 작은 반응만 (숫자 돌만 판정)
  * 장면 위를 덮는 판이라, 그동안 장면 물체는 판정하지 않는다 (capturesTaps).
  */
@@ -55,11 +57,12 @@ export class MissionBoard implements InteractionPlugin {
   constructor(
     private readonly host: MissionHost,
     private readonly m: Mission,
+    private readonly q: MissionQuestion,
     private readonly done: () => void,
   ) {
     const { scene, layers } = host;
     const c = config.mission;
-    this.judge = new MissionTry(missionAnswer(m), c.wrong_before_count_together);
+    this.judge = new MissionTry(q.answer, c.wrong_before_count_together);
     const stageH = config.screen.design_height * (1 - config.screen.subtitle_band);
     this.root = scene.add.container(0, 0).setDepth(BOARD_DEPTH);
     layers.ui.add(this.root);
@@ -70,7 +73,7 @@ export class MissionBoard implements InteractionPlugin {
     );
 
     // 물건: 무리마다 가로로, 무리 사이는 더 띄움
-    const { groups, faded } = missionLayout(m);
+    const { groups, faded } = missionLayout(q);
     const step = c.item_px + c.item_gap_px;
     const total = groups.reduce((s, n) => s + n, 0);
     const width = total * step - c.item_gap_px + (groups.length - 1) * c.group_gap_px;
@@ -118,7 +121,7 @@ export class MissionBoard implements InteractionPlugin {
       this.root.add(stone);
       this.stones.push({ obj: stone, x: sxp, y: c.stones_y_px, n: value });
     }
-    void host.say(m.line, 1);
+    void host.say(q.line, 1);
   }
 
   onPointerUp(p: Phaser.Input.Pointer): boolean {
@@ -158,7 +161,8 @@ export class MissionBoard implements InteractionPlugin {
       burst(scene, layers.ui, 'sparkle', stone.x, stone.y, 'some');
       void playOnce(scene, stone.obj, 'pop');
       for (const it of this.items) void playOnce(scene, it.obj, 'pop');
-      await this.host.say(this.m.right, 1);
+      const right = this.m.right[String(this.q.answer)];
+      if (right) await this.host.say(right, 1);
       return this.finish();
     }
     // 틀렸다고 하지 않는다: 돌이 살짝 흔들림
@@ -168,15 +172,16 @@ export class MissionBoard implements InteractionPlugin {
     await this.countTogether();
   }
 
-  /** 부기와 같이 세기: 물건을 하나씩 짚으며 숫자를 띄우고, 맞는 돌을 반짝 */
+  /** 부기와 같이 세기: "같이 세어 볼까?" 뒤 물건을 하나씩 짚으며 숫자를 띄우고 말하고, 맞는 돌을 반짝 */
   private async countTogether(): Promise<void> {
     const { scene, layers, view } = this.host;
-    const speech = this.host.say(this.m.again, 1);
+    await this.host.say(COMMON_LINES.countStart, 1);
+    if (this.stopped) return;
     const boogi = view.boogi;
     const home = { x: boogi.x, y: boogi.y };
     const stepMs = config.mission.count_step_sec * 1000;
     let count = 0;
-    for (const i of countTargets(this.m)) {
+    for (const i of countTargets(this.q)) {
       const it = this.items[i];
       if (!it || this.stopped) return;
       count++;
@@ -197,14 +202,14 @@ export class MissionBoard implements InteractionPlugin {
         })
         .setOrigin(0.5);
       this.root.add(num);
-      await this.wait(stepMs);
+      // 숫자 조각("하나", "둘" …)이 세는 간격보다 길면 다 말할 때까지 기다린다
+      await Promise.all([this.host.say(numberPiece(count), 1), this.wait(stepMs)]);
     }
     const right = this.stones.find((s) => s.n === this.judge.answer);
     if (right && !this.stopped) {
       burst(scene, layers.ui, 'sparkle', right.x, right.y, 'some');
       void playOnce(scene, right.obj, 'pop');
     }
-    await speech;
     void this.tween(boogi, { ...home, duration: 500 });
     await this.wait(400);
     this.finish();

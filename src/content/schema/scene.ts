@@ -129,16 +129,25 @@ export const Answer = z
     }
   });
 
+/** 미션 문제 하나: 숫자 a·b와 묻는 대사 */
+export const MissionProblem = z.strictObject({
+  a: z.number().int().min(0),
+  b: z.number().int().min(0),
+  line: LineRef,
+});
+
+/**
+ * 학습 미션 (기획안 v0.13 미션 셔플): 나올 때마다 problems 중 하나를 무작위로, 바로 전 문제는 빼고.
+ * 맞히면 right에서 답 숫자의 대사. 같이 세기는 엔진 공용(같이 세어 볼까? + 숫자 조각).
+ */
 export const Mission = z.strictObject({
   id: Id,
   kind: z.enum(['add', 'sub']),
-  a: z.number().int().min(0),
-  b: z.number().int().min(0),
   /** 세는 물건 그림 */
   item: AssetId,
-  line: LineRef,
-  right: LineRef,
-  again: LineRef,
+  problems: z.array(MissionProblem).min(1),
+  /** 답 숫자("3") → 정답 대사 */
+  right: z.record(z.string().regex(/^\d+$/), LineRef),
 });
 
 /** 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive */

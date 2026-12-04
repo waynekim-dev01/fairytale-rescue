@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { config } from './app/config';
 import { events, type GameEvent } from './app/events';
+import { setRandomSeed } from './logic/rng';
 import { BootScreen } from './screens/boot-screen';
 import { EndScreen } from './screens/end-screen';
 import { MapScreen } from './screens/map-screen';
@@ -35,6 +36,8 @@ const logger = startLogging(game);
 
 // 시험 손잡이: `vite build --mode test`로 만든 시험 빌드에서만 생긴다 (배포 빌드에는 없음, 설계안 12절)
 if (import.meta.env.MODE === 'test') {
+  // 무작위(미션 문제 등)를 늘 같은 순서로 — 시험이 매번 같은 길로 가게 (설계안 6-2절)
+  setRandomSeed(1);
   // 사건마다 일어난 순간(페이지 시계 ms)을 붙여 둔다 — 시험이 늦게 알아채도 시각은 정확하게
   const log: (GameEvent & { _ms: number })[] = [];
   events.on((e) => log.push({ ...e, _ms: Math.round(performance.now()) }));

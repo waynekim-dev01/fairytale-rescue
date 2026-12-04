@@ -84,12 +84,15 @@
     {
       "id": "m_flames",
       "kind": "sub",
-      "a": 6,
-      "b": 2,
       "item": "ch01_s4_obj_flame",
-      "line": "vo_ch01_s4_mission_a",
-      "right": "vo_ch01_s4_mission_right_4",
-      "again": "vo_common_count_start"
+      "problems": [
+        { "a": 6, "b": 2, "line": "vo_ch01_s4_mission_a" },
+        { "a": 5, "b": 1, "line": "vo_ch01_s4_mission_b" },
+        { "a": 4, "b": 2, "line": "vo_ch01_s4_mission_c" },
+        { "a": 5, "b": 2, "line": "vo_ch01_s4_mission_d" },
+        { "a": 3, "b": 1, "line": "vo_ch01_s4_mission_e" }
+      ],
+      "right": { "2": "vo_ch01_s4_mission_right_2", "3": "vo_ch01_s4_mission_right_3", "4": "vo_ch01_s4_mission_right_4" }
     }
   ],
   "anims": {

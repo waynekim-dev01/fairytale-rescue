@@ -444,15 +444,35 @@ describe('F. 장면 구성', () => {
     });
     expect(codes(issues, 'error')).toContain('F5');
   });
-  it('F6 미션 답이 9를 넘으면', () => {
+  it('F6 미션 문제의 답이 9를 넘으면', () => {
     const issues = run((p) => {
-      const m = thorns(p).missions[0];
-      if (m) {
-        m.a = 8;
-        m.b = 5;
+      const q = thorns(p).missions[0]?.problems[0];
+      if (q) {
+        q.a = 8;
+        q.b = 5;
       }
     });
     expect(codes(issues, 'error')).toContain('F6');
+  });
+  it('F6 답 숫자의 정답 대사가 없으면', () => {
+    const issues = run((p) => {
+      const m = thorns(p).missions[0];
+      if (m) delete m.right['5'];
+    });
+    expect(codes(issues, 'error')).toContain('F6');
+  });
+  it('F6 같이 셀 숫자 조각이 없으면', () => {
+    const issues = run((p) => {
+      for (const t of p.lineTables) t.rows = t.rows.filter((r) => r.id !== 'vo_num_4');
+    });
+    expect(codes(issues, 'error')).toContain('F6');
+  });
+  it('F6 문제가 하나뿐이면 경고', () => {
+    const issues = run((p) => {
+      const m = thorns(p).missions[0];
+      if (m) m.problems = m.problems.slice(0, 1);
+    });
+    expect(codes(issues, 'warn')).toContain('F6');
   });
   it('F7 맨손 반응이 없으면 경고', () => {
     const issues = run((p) => {
