@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { config } from '../app/config';
 import { events } from '../app/events';
+import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
 import { COMMON_LINES, ENGINE_SFX, numberPiece } from '../content/required';
@@ -121,6 +122,7 @@ export class MissionBoard implements InteractionPlugin {
       this.root.add(stone);
       this.stones.push({ obj: stone, x: sxp, y: c.stones_y_px, n: value });
     }
+    voice.markGuide(q.line); // 다시 듣기(귀)가 미션 질문을 다시 말하게
     void host.say(q.line, 1);
   }
 

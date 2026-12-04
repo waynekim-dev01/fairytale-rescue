@@ -25,6 +25,8 @@ export type GameEvent =
   | { ev: 'clue'; id: string; n: number }
   | { ev: 'tap_go'; target: string }
   | { ev: 'story_start'; id: string }
+  | { ev: 'listen'; id: string | null }
+  | { ev: 'scene_exit'; scene: string }
   | { ev: 'story_end'; id: string }
   | { ev: 'outro_next'; next: number | null; line: string | null };
 

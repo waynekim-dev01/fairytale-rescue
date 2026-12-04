@@ -23,6 +23,8 @@ export type VoiceSource = 'file' | 'device_voice' | 'subtitle_only';
 export class VoicePlayer {
   readonly queue = new VoiceQueue();
   private sink: SubtitleSink | null = null;
+  /** 마지막 안내 대사 — 다시 듣기(귀) 버튼이 다시 말함 (그림 3차, 설계안 8절) */
+  private guide?: string;
   /** 대사가 시작될 때 알림 (플레이 기록이 받아 적음) */
   /** lagMs: 대사 차례가 와서 시작하라고 한 때부터 실제로 소리(자막)가 나온 때까지 (기록용) */
   onLine: (row: LineRow, source: VoiceSource, lagMs: number) => void = () => {};
@@ -42,6 +44,16 @@ export class VoicePlayer {
   detach(): void {
     this.queue.clear();
     this.sink = null;
+    this.guide = undefined;
+  }
+
+  /** 다시 듣기가 다시 말할 안내 대사 (나레이션·힌트는 저절로, 미션 질문은 부르는 쪽이 표시) */
+  markGuide(ref: string): void {
+    this.guide = ref;
+  }
+
+  get lastGuide(): string | undefined {
+    return this.guide;
   }
 
   unlock(): void {
@@ -50,6 +62,8 @@ export class VoicePlayer {
 
   /** 대사표의 대사를 말한다 (번호 없이 불러도 변형 중 하나를 고름) */
   say(ref: string, priority: Priority): Promise<Outcome> {
+    // 나레이션(3)·힌트(4)는 안내 대사 — 다시 듣기 대상. 반응·장난·정답 대사는 아님
+    if (priority === 3 || priority === 4) this.guide = ref;
     const row = this.lines.pick(ref, { hasName: false });
     if (!row) return Promise.resolve('dropped');
     return this.queue.request(priority, () =>

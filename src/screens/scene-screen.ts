@@ -16,7 +16,9 @@ import { type Layers, makeLayers } from '../scene/layers';
 import { SceneView } from '../scene/scene-view';
 import { StillAlive } from '../scene/still-alive';
 import { progress, writeSave } from '../storage/save';
+import { sayThenGo } from '../ui/say-then';
 import { theme } from '../ui/theme';
+import { imageButton } from '../ui/widgets';
 
 /**
  * 장면 화면 (설계안 5절). 장면 JSON을 그리고, flow 목록대로 진행한다.
@@ -62,6 +64,7 @@ export class SceneScreen extends Phaser.Scene {
     // 나레이션은 화면을 탭하면 넘긴다 (기획안 5장 "기다릴 때")
     this.input.on('pointerdown', () => voice.queue.skip());
     voice.attach(new SubtitleView(this, 5000, this.layers.ui));
+    this.sceneButtons();
     this.fpsReadout();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.stopped = true;
@@ -129,6 +132,41 @@ export class SceneScreen extends Phaser.Scene {
     const ref = next === null ? undefined : byNext[String(next)];
     events.emit({ ev: 'outro_next', next, line: ref ?? null });
     if (ref) await voice.say(ref, 3);
+  }
+
+  /**
+   * 장면 왼쪽 위 버튼 2개 (그림 3차, 기획안 8장 "아이 화면 버튼" — 형 결정 2026-12-04):
+   * 귀 = 마지막 안내 대사 다시 듣기(2순위: 나레이션은 끊고 정답 대사는 안 끊음, 힌트 시계 그대로),
+   * 지도 = 부기가 "지도로 가자!" 한 뒤 지도로 (이 장면 진행은 저장 안 함)
+   */
+  private sceneButtons(): void {
+    const s = config.ui.scene_button_px;
+    const m = config.ui.margin_px;
+    const x0 = config.bag.side === 'left' ? config.bag.width_px : 0;
+    const y = m + s / 2;
+    const listen = imageButton(this, x0 + m + s / 2, y, s, 'ui_btn_listen', () => {
+      const ref = voice.lastGuide ?? this.story.lines.problem ?? this.story.lines.intro;
+      events.emit({ ev: 'listen', id: ref ?? null });
+      if (ref) void voice.say(ref, 2);
+    });
+    const exit = imageButton(
+      this,
+      x0 + m * 2 + s * 1.5,
+      y,
+      s,
+      'ui_btn_map',
+      sayThenGo(this, COMMON_LINES.btnMap, () => {
+        events.emit({ ev: 'scene_exit', scene: this.story.id });
+        this.scene.start('map', {
+          chapterId: this.story.chapter,
+          from: { sceneId: this.story.id, firstClear: false, newStamp: false },
+        });
+      }),
+    );
+    for (const b of [listen, exit]) {
+      b.setDepth(990);
+      this.layers.ui.add(b);
+    }
   }
 
   private stageCenter(): { x: number; y: number } {
