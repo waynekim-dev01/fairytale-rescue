@@ -8,6 +8,7 @@ import { loadProject, schemaIssues } from '../../scripts/check/load';
 import { chainProblem, runChecks } from '../../scripts/check/rules';
 import type { Issue, Project } from '../../scripts/check/types';
 import { SceneSchema } from '../../src/content/schema/scene';
+import { subtitleLength } from '../../src/content/schema/tables';
 import { firstReadyFallback, INTERACTIONS } from '../../src/interactions/catalog';
 
 let base: Project;
@@ -201,6 +202,15 @@ describe('C. 자산과 장부', () => {
     });
     expect(codes(issues, 'error')).toContain('C4');
   });
+  it('C4 공용 음성 폴더: vo_common_ 과 숫자 조각 vo_num_N은 되고, 다른 이름은 안 됨', async () => {
+    const { nameProblems } = await import('../../scripts/check/asset-rules');
+    const at = (file: string) =>
+      nameProblems({ path: `audio/vo/common/${file}`, file, id: file.slice(0, -4), bytes: 1 });
+    expect(at('vo_common_hint_3.ogg')).toEqual([]);
+    expect(at('vo_num_7.ogg')).toEqual([]);
+    expect(at('vo_ch01_s2_intro.ogg').length).toBeGreaterThan(0);
+    expect(at('num_7.ogg').length).toBeGreaterThan(0);
+  });
   it('C5 도구 아이콘 크기', () => {
     const issues = run((p) => {
       const a = p.assets.find((x) => x.id === 'tool_carrot');
@@ -240,6 +250,35 @@ describe('D. 연결·형식', () => {
       if (a) a.target = 'no_such_target';
     });
     expect(codes(issues, 'error')).toContain('D3');
+  });
+  it('D3 흐름의 anim:·outro_next·?first가 가리키는 것이 있어야 (PR-A2)', () => {
+    const anim = run((p) => {
+      thorns(p).flow.push('anim:no_such_anim?first');
+    });
+    expect(codes(anim, 'error')).toContain('D3');
+    const outro = run((p) => {
+      const s = thorns(p);
+      s.flow.push('outro_next');
+      delete s.outro_next;
+    });
+    expect(codes(outro, 'error')).toContain('D3');
+    const place = run((p) => {
+      thorns(p).outro_next = { '7': 'vo_ch01_s2_outro' };
+    });
+    expect(codes(place, 'error')).toContain('D3');
+  });
+  it('D3 콕 누르기 대상·단서 연출이 있어야 (PR-A2)', () => {
+    const tap = run((p) => {
+      const st = dragon(p).steps.invite;
+      const use = st?.interactions[0];
+      if (use) use.target = 'no_such_obj';
+    });
+    expect(codes(tap, 'error')).toContain('D3');
+    const clue = run((p) => {
+      const o = thorns(p).objects.find((x) => x.role === 'clue');
+      if (o?.role === 'clue') o.anims = ['no_such_anim'];
+    });
+    expect(codes(clue, 'error')).toContain('D3');
   });
   it('D4 쓸 수 없는 상황 값', () => {
     const issues = run((p) => {
@@ -356,6 +395,24 @@ describe('E. 대사·자막 원칙', () => {
       row(p, 'vo_ch01_s2_intro').subtitle = '가시덤불이 길을 아주 꽉 막아 버렸어!';
     });
     expect(codes(issues, 'error')).toContain('E2');
+  });
+  it('E2 자막 셈법: 띄어쓰기 빼고, 영어 알파벳·숫자·영어 문장부호는 0.5자 (형 결정 2026-12-04)', () => {
+    expect(subtitleLength('Wake up, castle!')).toBe(7);
+    expect(subtitleLength('노란 실! Yellow!')).toBe(7);
+    expect(subtitleLength('Shuffle, shuffle, smile!')).toBe(11);
+    // 한글·한글 쪽 문장부호는 그대로 1자
+    expect(subtitleLength('길이 꽉 막혔어!')).toBe(6.5);
+    expect(subtitleLength('휘잉~')).toBe(3);
+    expect(subtitleLength('{이름}아, 해냈어!')).toBe(8); // 이름 자리 3 + 아 + , + 해냈어 + !
+  });
+  it('E2 영어 자막: 7자는 통과, 11자는 경고, 13자는 오류', () => {
+    const at = (subtitle: string) =>
+      run((p) => {
+        row(p, 'vo_ch01_s2_intro').subtitle = subtitle;
+      }).filter((i) => i.code === 'E2' && i.where === 'vo_ch01_s2_intro');
+    expect(at('Wake up, castle!')).toEqual([]);
+    expect(at('Shuffle, shuffle, smile!').map((i) => i.level)).toEqual(['warn']);
+    expect(at('Shuffle, shuffle, smile, wiggle!').map((i) => i.level)).toEqual(['error']);
   });
   it('E2 장면 파일이 아직 없는 장면의 대사는 긴 자막도 경고까지만', () => {
     const issues = run((p) => {

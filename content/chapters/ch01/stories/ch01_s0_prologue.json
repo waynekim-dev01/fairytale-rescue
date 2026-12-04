@@ -1,0 +1,28 @@
+{
+  "id": "ch01_s0_prologue",
+  "chapter": "ch01",
+  "title": "프롤로그",
+  "background": "ch01_s0_bg",
+  "boogi": { "x": 2010, "y": 520 },
+  "objects": [
+    { "id": "book", "img": "ch01_s0_obj_book", "x": 1110, "y": 880, "w": 860, "h": 752, "above_dark": true, "alive": { "preset": "breathe" } },
+    { "id": "witch_shadow", "img": "ch01_s4_obj_witch", "x": 2900, "y": 330, "w": 340, "h": 460, "hidden": true, "silhouette": true }
+  ],
+  "flow": [
+    { "do": "dark", "on": true },
+    { "do": "fly_in", "from": { "x": 2700, "y": -200 } },
+    { "do": "say", "id": "vo_ch01_s0_hello" },
+    { "do": "say", "id": "vo_ch01_s0_tap_book" },
+    { "do": "tap", "obj": "book" },
+    { "do": "open", "obj": "book" },
+    { "do": "say", "id": "vo_ch01_s0_title" },
+    { "do": "say", "id": "vo_ch01_s0_stopped" },
+    { "do": "say", "id": "vo_ch01_s0_sleep" },
+    { "do": "pass", "obj": "witch_shadow", "to": { "x": -400, "y": 330 }, "with_next": true },
+    { "do": "say", "id": "vo_ch01_s0_witch" },
+    { "do": "say", "id": "vo_ch01_s0_who" },
+    { "do": "say", "id": "vo_ch01_s0_goal" },
+    { "do": "say", "id": "vo_ch01_s0_ask" },
+    { "do": "say", "id": "vo_ch01_s0_go" }
+  ]
+}

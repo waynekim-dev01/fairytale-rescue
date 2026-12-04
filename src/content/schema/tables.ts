@@ -155,7 +155,23 @@ export const LICENSE_REQUIRED = [
   '확인일',
 ] as const;
 
-/** 띄어쓰기를 뺀 글자 수 (자막 "10자 안팎" 검사에 씀). 이름 자리는 3글자로 셈. */
+/** 띄어쓰기를 뺀 글자 수 (대사 길이 검사·자막 표시 시간 어림에 씀). 이름 자리는 3글자로 셈. */
 export function visibleLength(text: string): number {
   return text.replaceAll(NAME_SLOT, '○○○').replace(/\s/g, '').length;
+}
+
+/** 자막에서 반 칸으로 세는 글자: 영어 알파벳·숫자·영어 문장부호 , ! ? . ' (형 결정 2026-12-04) */
+const HALF_WIDTH = /[A-Za-z0-9,!?.']/;
+
+/**
+ * 자막 글자 수 (설계안 6-5절, 검사 E2): 띄어쓰기는 빼고, 영어 알파벳·숫자·영어 문장부호는 0.5자,
+ * 한글과 한글 문장부호(… ~ 등)는 1자, 이름 자리는 3자.
+ * 예: "Wake up, castle!" = 7, "노란 실! Yellow!" = 7, "Shuffle, shuffle, smile!" = 11
+ */
+export function subtitleLength(text: string): number {
+  let n = 0;
+  for (const ch of text.replaceAll(NAME_SLOT, '○○○').replace(/\s/g, '')) {
+    n += HALF_WIDTH.test(ch) ? 0.5 : 1;
+  }
+  return n;
 }

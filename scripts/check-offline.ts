@@ -18,6 +18,10 @@ const ALLOWED: { pattern: RegExp; why: string }[] = [
   { pattern: /^http:\/\/www\.w3\.org\//, why: 'SVG·HTML 이름표(namespace)' },
   { pattern: /^https?:\/\/json-schema\.org\//, why: 'Zod 형식 이름표' },
   { pattern: /^https:\/\/phaser\.io\/?$/, why: 'Phaser 안내 문구' },
+  {
+    pattern: /^https:\/\/typecast\.ai\/?$/,
+    why: '시작 화면 출처 표시 글자 (타입캐스트 무료 플랜 필수, README와 같은 문구) — 링크 아님, 접속 안 함',
+  },
 ];
 
 const URL_RE = /https?:\/\/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]+/g;

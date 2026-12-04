@@ -113,8 +113,25 @@ export class Game {
   }
 
   /** 시작 화면 "시작!" → 챕터 지도 (기획안 v0.12) */
+  /**
+   * 시작 화면 → 지도. 처음 켤 때 나오는 프롤로그(PR-A2)는 건너뛴다 — 프롤로그 자체는 story.spec.ts가 시험.
+   * (이야기 화면의 finish()는 "본 것"으로 적고 지도로 보낸다)
+   */
   async openMap(): Promise<void> {
     await this.tapAt(1280, 960);
+    await this.page.waitForFunction(
+      () => {
+        const g = (window as unknown as W).__ftr.game;
+        return g.scene.isActive('map') || g.scene.isActive('story');
+      },
+      null,
+      { timeout: WAIT_MS },
+    );
+    await this.page.evaluate(() => {
+      const g = (window as unknown as W).__ftr.game;
+      if (g.scene.isActive('story'))
+        (g.scene.getScene('story') as unknown as { finish(): void }).finish();
+    });
     await this.page.waitForFunction(
       () => (window as unknown as W).__ftr.game.scene.isActive('map'),
       null,
@@ -336,10 +353,42 @@ export class Game {
         return s.isActive('end') ? 'end' : s.isActive('scene') ? 'scene' : 'other';
       });
       if (where === 'end') return;
-      if (where === 'scene') await this.tapAt(spot.x, spot.y);
+      // 콕 누르기 단계(1-4 초대장)면 그 물체를, 아니면 빈 곳을 눌러 대사를 넘긴다
+      const go = where === 'scene' ? await this.tapGoTarget() : null;
+      if (go) await this.tapAt(go.x, go.y);
+      else if (where === 'scene') await this.tapAt(spot.x, spot.y);
       await this.page.waitForTimeout(300);
     }
     throw new Error('장면 끝 화면이 나오지 않았어요');
+  }
+
+  /** 기기 저장소의 "save" 칸에 직접 넣기 (시험용 — 다음에 켤 때 읽힘) */
+  async seedSave(save: unknown): Promise<void> {
+    await this.page.evaluate(
+      (data) =>
+        new Promise<void>((resolve) => {
+          const req = indexedDB.open('fairytale-rescue', 1);
+          req.onsuccess = () => {
+            const tx = req.result.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(data, 'save');
+            tx.oncomplete = () => resolve();
+          };
+        }),
+      save,
+    );
+  }
+
+  /** 지금 단계가 콕 누르기(tap_go)면 눌러야 할 물체 자리 */
+  async tapGoTarget(): Promise<{ x: number; y: number } | null> {
+    return this.page.evaluate(() => {
+      const sc = (window as unknown as W).__ftr.game.scene.getScene('scene') as unknown as {
+        play?: { active?: { data: { interactions: { type: string; target?: string }[] } } | null };
+        view?: { objects: Map<string, { data: { x: number; y: number } }> };
+      } | null;
+      const use = sc?.play?.active?.data.interactions.find((u) => u.type === 'tap_go');
+      const o = use?.target ? sc?.view?.objects.get(use.target) : undefined;
+      return o ? { x: o.data.x, y: o.data.y } : null;
+    });
   }
 
   async events(): Promise<LoggedEvent[]> {

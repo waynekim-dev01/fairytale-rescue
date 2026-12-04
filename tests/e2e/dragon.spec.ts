@@ -45,9 +45,77 @@ test.describe('1-4 마녀와 용', () => {
       { result: 'correct', answer: 'ans_snow' },
     ]);
     await g.untilEnd();
-    expect((await g.events()).find((e) => e.ev === 'scene_end')).toMatchObject({
-      answer: 'ans_snow',
+    const after = await g.events();
+    expect(after.find((e) => e.ev === 'scene_end')).toMatchObject({ answer: 'ans_snow' });
+    // 이야기 (PR-A2): 마녀 시작 대사(마녀 목소리) → … → 초대장 콕 → 기쁜 마녀 대사, 끝 대사는 다음 장소에 맞춤
+    const said = after.filter((e) => e.ev === 'line').map((e) => e.id);
+    expect(after.find((e) => e.ev === 'line' && e.id === 'vo_ch01_s4_witch_1')).toMatchObject({
+      speaker: '마녀',
     });
+    expect(after.find((e) => e.ev === 'tap_go')).toMatchObject({ target: 'invite' });
+    expect(said.indexOf('vo_ch01_s4_witch_happy')).toBeGreaterThan(
+      said.indexOf('vo_ch01_s4_witch_sad'),
+    );
+    // 1-5는 아직 그리는 중이라 "공주님 깨우러"는 안 나옴 (다음 반짝 장소 = 1-2)
+    expect(after.find((e) => e.ev === 'outro_next')).toMatchObject({ next: 2, line: null });
+    expect(said).not.toContain('vo_ch01_s4_outro_s5');
+    g.expectClean();
+  });
+
+  test('다시 할 때: 이야기 대사와 초대장 흐름을 건너뛰고 마녀는 말없이 기쁜 얼굴', async ({
+    g,
+  }) => {
+    await g.open();
+    await g.seedSave({
+      save_version: 4,
+      settings: { dev_label_mode: 'scene', dev_fps: false },
+      progress: {
+        scenes: { ch01_s4_dragon: { cleared: true, found: ['ans_snow'] } },
+        map_here: { ch01: 4 },
+        missions: {},
+        seen: ['ch01_s0_prologue', 'map:ch01'],
+      },
+    });
+    await g.page.reload();
+    await g.startScene(1);
+    await throughBattle(g);
+    await g.use(null, 'fountain_lever');
+    // 정답 뒤 칭찬 대사가 나올 때 마녀 그림이 기쁜 얼굴로 바뀌어 있어야
+    await g.page.waitForFunction(
+      () =>
+        (window as unknown as { __ftr: { log: { ev: string; id?: string }[] } }).__ftr.log.some(
+          (e) => e.ev === 'line' && e.id === 'vo_ch01_s4_praise',
+        ),
+      null,
+      { timeout: 180_000 },
+    );
+    const face = await g.page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __ftr: {
+              game: {
+                scene: {
+                  getScene(k: string): {
+                    view: { objects: Map<string, { sprite: { texture: { key: string } } }> };
+                  };
+                };
+              };
+            };
+          }
+        ).__ftr.game.scene
+          .getScene('scene')
+          .view.objects.get('witch')?.sprite.texture.key,
+    );
+    expect(face).toBe('ch01_s4_obj_witch_happy');
+    await g.untilEnd();
+    const ev = await g.events();
+    const said = ev.filter((e) => e.ev === 'line').map((e) => e.id);
+    expect(said).toContain('vo_common_replay');
+    expect(said).not.toContain('vo_ch01_s4_witch_1');
+    expect(said).not.toContain('vo_ch01_s4_witch_sad');
+    expect(said).not.toContain('vo_ch01_s4_invite_tap');
+    expect(ev.find((e) => e.ev === 'tap_go')).toBeUndefined();
     g.expectClean();
   });
 

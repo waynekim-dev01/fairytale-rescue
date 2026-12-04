@@ -10,6 +10,7 @@ import { csvRecords, parseCsv } from '../../src/content/csv';
 import { parseLineTable } from '../../src/content/lines';
 import { GameConfigSchema } from '../../src/content/schema/config';
 import { ChapterSchema, FallbacksSchema, SceneSchema } from '../../src/content/schema/scene';
+import { StorySchema } from '../../src/content/schema/story';
 import type { AssetEntry, ImageInfo, Issue, LineTable, Located, Project } from './types';
 
 function walk(dir: string): string[] {
@@ -138,6 +139,7 @@ export async function loadProject(root = '.'): Promise<Project> {
     : [];
   const chapters: Project['chapters'] = [];
   const scenes: Project['scenes'] = [];
+  const stories: Project['stories'] = [];
   for (const dir of chapterDirs) {
     const chapterFile = p('content', 'chapters', dir, 'chapter.json');
     if (existsSync(chapterFile)) {
@@ -149,6 +151,12 @@ export async function loadProject(root = '.'): Promise<Project> {
     )) {
       const s = parseLocated(SceneSchema, f, root, loadIssues);
       if (s) scenes.push(s);
+    }
+    for (const f of walk(p('content', 'chapters', dir, 'stories')).filter((f) =>
+      f.endsWith('.json'),
+    )) {
+      const s = parseLocated(StorySchema, f, root, loadIssues);
+      if (s) stories.push(s);
     }
   }
 
@@ -197,6 +205,7 @@ export async function loadProject(root = '.'): Promise<Project> {
     config,
     chapters,
     scenes,
+    stories,
     lineTables,
     fallbacks,
     assets,

@@ -54,7 +54,16 @@ export const PRESETS: Record<string, PresetInfo> = {
 };
 
 /** 파티클 종류 (기획안 9장). 그림은 assets/img/common/fx_<종류>_01.webp */
-export const PARTICLE_KINDS = ['sparkle', 'petal', 'droplet', 'smoke', 'feather', 'note'] as const;
+export const PARTICLE_KINDS = [
+  'sparkle',
+  'petal',
+  'droplet',
+  'smoke',
+  'feather',
+  'note',
+  // 1-4 얼음사탕 정답 — 불 대신 눈송이 (그림 2차, 형 결정 2026-12-04)
+  'snowflake',
+] as const;
 export type ParticleKind = (typeof PARTICLE_KINDS)[number];
 
 export function particleAssetId(kind: ParticleKind): string {

@@ -66,6 +66,8 @@ export class PlayController {
   private overlay: InteractionPlugin | null = null;
   private readonly hints: HintDirector;
   private readonly pranks = new PrankCounter(config.prank.same_limit);
+  /** 단서 물체를 누른 횟수 (PR-A2, 1-2 보라 리본) */
+  private readonly clueTaps = new Map<string, number>();
   /** 좁힌 뒤 흐린 도구 안내를 했나 (장면마다 한 번) */
   private narrowTapSaid = false;
   /** 부기의 제자리 (힌트·도움 뒤 돌아올 곳) */
@@ -97,6 +99,16 @@ export class PlayController {
     view.onToolTap = (id, p) => this.onToolTap(id, p);
     view.onPotTap = (p) => this.onPotTap(p);
     view.onBoogiTap = (p) => this.onBoogiTap(p);
+    // 말하는 물체: 그 화자의 대사가 나오면 살짝 들썩 (PR-A2 — 1-4 마녀. 부기는 따로 안 움직임)
+    const offLine = events.on((e) => {
+      if (e.ev !== 'line' || !e.speaker) return;
+      for (const v of this.view.objects.values()) {
+        const o = v.data;
+        if (o.role === 'target' && o.voice === e.speaker && v.holder?.visible)
+          void playOnce(this.scene, v.holder, 'pop', { overshoot: config.story.talk_bounce });
+      }
+    });
+    scene.events.once('shutdown', offLine);
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const strip = bagStrip(config.bag.side, config.bag.width_px, config.screen.design_width);
       this.presses.set(p.id, {
@@ -339,6 +351,15 @@ export class PlayController {
       case 'prank':
         void this.prank(id);
         return;
+      case 'clue': {
+        // 단서: 누를 때마다 다음 연출, 끝까지 가면 마지막 것 (장난 횟수·힌트 시계와 상관없음)
+        const n = this.clueTaps.get(id) ?? 0;
+        this.clueTaps.set(id, n + 1);
+        events.emit({ ev: 'clue', id, n: n + 1 });
+        const anim = o.anims[Math.min(n, o.anims.length - 1)];
+        if (anim) void this.perform(anim, id, 2, false);
+        return;
+      }
       default:
         if (o.role === 'deco' && o.anim) void this.perform(o.anim, id, 5);
         else void playOnce(this.scene, v.sprite, 'squash');
@@ -468,6 +489,11 @@ export class PlayController {
   // ───────────── 연출 ─────────────
 
   /** 연출 하나. 장면 JSON에 없으면 공통 반응(fallbacks.json)에서 찾는다 */
+  /** 흐름의 anim:<연출> (PR-A2) — 이야기 연출이라 대사는 나레이션 순위 */
+  storyAnim(animId: string): Promise<void> {
+    return this.perform(animId, undefined, 3);
+  }
+
   perform(
     animId: string,
     target: string | undefined,

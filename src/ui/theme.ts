@@ -26,4 +26,9 @@ export const theme = {
   gaugeMark: 0x4a4640,
   /** 그리기 받침 표시 (임시 그림 라벨을 켰을 때만) */
   anchor: 0x6a4bc4,
+  /** 이야기: 어두운 서재 덮개 / 마녀 그림자 / 책을 열 때 빛 (PR-A2) */
+  night: 0x141024,
+  shadow: 0x2b2238,
+  glowLight: 0xfff3c4,
+  lampLight: 0xffc46b,
 } as const;

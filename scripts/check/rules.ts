@@ -17,11 +17,13 @@ import {
   QUESTION_SITUATIONS,
   RECORD_PRIORITIES,
   situationBase,
+  subtitleLength,
   visibleLength,
 } from '../../src/content/schema/tables';
 import type { Cue } from '../../src/cues/catalog';
 import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
 import { type CardVariant, findValidPick } from '../../src/logic/cards';
+import { parseFlowItem } from '../../src/logic/flow';
 import { missionAnswer } from '../../src/logic/mission';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
@@ -428,6 +430,14 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
 function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   const refs: { id: string; what: string }[] = [];
   for (const [key, id] of Object.entries(s.lines)) refs.push({ id, what: `lines.${key}` });
+  for (const [no, id] of Object.entries(s.outro_next ?? {}))
+    refs.push({ id, what: `outro_next.${no}` });
+  for (const [stepId, st] of Object.entries(s.steps)) {
+    for (const use of st.interactions) {
+      if (use.type === 'tap_go' && typeof use.line === 'string')
+        refs.push({ id: use.line, what: `단계 ${stepId} 콕 누르기 대사` });
+    }
+  }
   const hintSets = [
     s.hints,
     ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
@@ -598,6 +608,9 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
     for (const o of s.objects) {
       if (o.role === 'target') needAnim(o.bare_hand, `물체 ${o.id}의 맨손 반응`);
       if (o.role === 'prank' || o.role === 'deco') needAnim(o.anim, `물체 ${o.id}`);
+      if (o.role === 'clue') for (const a of o.anims) needAnim(a, `단서 ${o.id}`);
+      if (o.role === 'target' && o.voice && !(o.voice in p.config.voice.speakers))
+        err(`물체 ${o.id}의 voice "${o.voice}"는 config voice.speakers에 없어요.`);
     }
     const hintSets = [
       s.hints,
@@ -611,22 +624,42 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
     for (const [stepId, st] of Object.entries(s.steps)) needAnim(st.done_anim, `단계 ${stepId}`);
     if (s.fallback)
       for (const [kind, anim] of Object.entries(s.fallback)) needAnim(anim, `공통 반응 ${kind}`);
-    for (const item of s.flow) {
-      const [kind, name] = item.split(':');
-      if (kind === 'line' && name && !s.lines[name])
-        err(`flow "${item}": lines에 "${name}"이 없어요.`);
-      if (kind === 'play' && name && !s.steps[name])
-        err(`flow "${item}": steps에 "${name}"이 없어요.`);
-      if (kind === 'mission' && name && !s.missions.some((m) => m.id === name))
-        err(`flow "${item}": missions에 "${name}"이 없어요.`);
+    const flowItems = s.flow.map(parseFlowItem);
+    const inFlow = (kind: string, name = '') =>
+      flowItems.some((it) => it.kind === kind && it.name === name);
+    for (const [i, it] of flowItems.entries()) {
+      const item = s.flow[i];
+      if (it.kind === 'line' && it.name && !s.lines[it.name])
+        err(`flow "${item}": lines에 "${it.name}"이 없어요.`);
+      if (it.kind === 'play' && it.name && !s.steps[it.name])
+        err(`flow "${item}": steps에 "${it.name}"이 없어요.`);
+      if (it.kind === 'mission' && it.name && !s.missions.some((m) => m.id === it.name))
+        err(`flow "${item}": missions에 "${it.name}"이 없어요.`);
+      if (it.kind === 'anim' && it.name && !s.anims[it.name])
+        err(`flow "${item}": anims에 "${it.name}"이 없어요.`);
+      if (it.kind === 'outro_next' && !s.outro_next)
+        err(`flow "${item}": 장면 JSON에 outro_next(장소 번호 → 끝 대사)가 없어요.`);
     }
     for (const stepId of Object.keys(s.steps)) {
-      if (!s.flow.includes(`play:${stepId}`)) err(`단계 "${stepId}"가 flow에 없어요.`);
+      if (!inFlow('play', stepId)) err(`단계 "${stepId}"가 flow에 없어요.`);
     }
     for (const m of s.missions) {
-      if (!s.flow.includes(`mission:${m.id}`)) err(`미션 "${m.id}"가 flow에 없어요.`);
+      if (!inFlow('mission', m.id)) err(`미션 "${m.id}"가 flow에 없어요.`);
     }
-    if (!s.flow.includes('revive')) err('flow에 "revive"(색 복원)가 없어요.');
+    if (!inFlow('revive')) err('flow에 "revive"(색 복원)가 없어요.');
+    if (s.outro_next) {
+      const places = p.chapters.find((c) => c.data.id === s.chapter)?.data.map.places ?? [];
+      for (const no of Object.keys(s.outro_next)) {
+        if (!places.some((pl) => pl.scene_no === Number(no)))
+          err(`outro_next "${no}": 지도에 ${no}번 장소가 없어요.`);
+      }
+    }
+    for (const st of Object.values(s.steps)) {
+      for (const use of st.interactions) {
+        if (use.type === 'tap_go' && typeof use.target === 'string')
+          needObj(use.target, `콕 누르기 조작`);
+      }
+    }
     for (const { animId, cue } of allCues(s)) {
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
@@ -773,7 +806,13 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
  */
 /** 장면 파일이 있는 장면: "ch01_s2" 꼴 */
 function sceneKeys(p: Project): Set<string> {
-  return new Set(p.scenes.map(({ data: s }) => `${s.chapter}_s${s.scene_no}`));
+  const keys = new Set(p.scenes.map(({ data: s }) => `${s.chapter}_s${s.scene_no}`));
+  // 이야기(프롤로그 ch01_s0_prologue)도 그 번호의 장면이 있는 것으로 본다
+  for (const { data: st } of p.stories) {
+    const m = st.id.match(/^(ch\d{2})_s(\d)_/);
+    if (m) keys.add(`${m[1]}_s${m[2]}`);
+  }
+  return keys;
 }
 
 /** 장면 파일이 아직 없는 장면의 대사인가 (vo_ch01_s3_… 인데 1-3 장면 파일이 없음) */
@@ -792,6 +831,8 @@ function ruleD7(p: Project, add: Add, lines: LineBook): void {
   for (const { data: s } of p.scenes) for (const r of sceneLineRefs(s)) use(r.id);
   for (const cues of Object.values(p.fallbacks?.data.anims ?? {}))
     for (const cue of cues) if (cue.do === 'line') use(cue.id);
+  for (const { data: st } of p.stories)
+    for (const cue of st.flow) if (cue.do === 'say') use(cue.id);
   const haveScene = sceneKeys(p);
   const notYet = new Map<string, { label: string; ids: string[] }>();
   const unused = new Map<string, string[]>();
@@ -891,7 +932,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
   for (const r of lines.rows) {
     const at = `${r.file} ${r.line}번째 줄`;
     // E2 자막 길이 — 장면 파일이 아직 없는 장면의 대사는 경고로만 (장면이 생기면 오류로 돌아옴)
-    const subLen = visibleLength(r.subtitle);
+    const subLen = subtitleLength(r.subtitle);
     if (subLen > subtitle.max_chars) {
       const later = notYetLine(r.id, haveScene);
       add({
@@ -899,7 +940,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
         level: later ? 'warn' : 'error',
         where: r.id,
         file: at,
-        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.max_chars}자를 넘으면 안 돼요.${later ? ' (장면 파일이 아직 없어서 지금은 경고 — 장면을 만들 때 고쳐야 해요)' : ''}`,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고, 영어·숫자는 반 칸). ${subtitle.max_chars}자를 넘으면 안 돼요.${later ? ' (장면 파일이 아직 없어서 지금은 경고 — 장면을 만들 때 고쳐야 해요)' : ''}`,
       });
     } else if (subLen > subtitle.warn_chars) {
       add({
@@ -907,7 +948,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
         level: 'warn',
         where: r.id,
         file: at,
-        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고). ${subtitle.warn_chars}자 안팎이 좋아요.`,
+        message: `자막이 ${subLen}자예요 (띄어쓰기 빼고, 영어·숫자는 반 칸). ${subtitle.warn_chars}자 안팎이 좋아요.`,
       });
     }
     // E3 대사 길이
@@ -1389,6 +1430,65 @@ function COMMON_REQUIRED_IDS(): string[] {
   ];
 }
 
+// ───────────────────────── S. 이야기 JSON (PR-A2, 설계안 6-7절) ─────────────────────────
+
+function ruleS(p: Project, add: Add, lines: LineBook): void {
+  const assetIds = new Set(p.assets.map((a) => a.id));
+  for (const { file, data: s } of p.stories) {
+    const err = (message: string) =>
+      add({ code: 'S1', level: 'error', where: s.id, file, message });
+    const objIds = new Set(s.objects.map((o) => o.id));
+    const needAsset = (id: string, what: string) => {
+      if (!assetIds.has(id)) err(`${what}의 자산 "${id}" 파일이 assets/에 없어요.`);
+    };
+    const needObj = (id: string, what: string) => {
+      if (!objIds.has(id)) err(`${what}: 물체 "${id}"가 objects에 없어요.`);
+    };
+    needAsset(s.background, '배경');
+    for (const o of s.objects) {
+      needAsset(o.img, `물체 ${o.id}`);
+      if (o.alive) {
+        const { preset, ...rest } = o.alive as Record<string, unknown> & { preset: string };
+        for (const m of motionProblems(rest, preset)) err(`물체 ${o.id}의 움직임: ${m}`);
+      }
+    }
+    if (p.chapters.every((c) => c.data.id !== s.chapter)) err(`챕터 "${s.chapter}"가 없어요.`);
+    s.flow.forEach((cue, i) => {
+      const what = `flow ${i + 1}번째 (${cue.do})`;
+      if (cue.do === 'say' && lines.resolve(cue.id).length === 0)
+        err(`${what}: 대사 "${cue.id}"가 대사표에 없어요.`);
+      if ('obj' in cue && typeof cue.obj === 'string') needObj(cue.obj, what);
+      if (cue.do === 'particles') {
+        needAsset(particleAssetId(cue.kind), what);
+        if (cue.at) needObj(cue.at, what);
+      }
+      if (cue.do === 'sfx') needAsset(cue.id, what);
+      if (cue.do === 'motion') {
+        const {
+          do: _d,
+          obj: _o,
+          preset,
+          ...rest
+        } = cue as Record<string, unknown> & {
+          preset: string;
+        };
+        for (const m of motionProblems(rest, preset)) err(`${what}: ${m}`);
+      }
+    });
+  }
+  for (const { file, data: c } of p.chapters) {
+    if (c.prologue && !p.stories.some((s) => s.data.id === c.prologue)) {
+      add({
+        code: 'S1',
+        level: 'error',
+        where: c.id,
+        file,
+        message: `프롤로그 "${c.prologue}" 이야기 파일이 content/chapters/${c.id}/stories/에 없어요.`,
+      });
+    }
+  }
+}
+
 // ───────────────────────── M. 챕터 지도 (PR5, 기획안 v0.12) ─────────────────────────
 
 function ruleM(p: Project, add: Add): void {
@@ -1485,6 +1585,7 @@ export function runChecks(p: Project): Issue[] {
   ruleG(p, add, lines);
   ruleH(p, add, lines);
   ruleM(p, add);
+  ruleS(p, add, lines);
   return issues;
 }
 

@@ -5,7 +5,7 @@
  * - 지금 앱보다 새 번호의 저장은 바꾸지 않는다 (나중 버전이 저장한 것 — 아는 칸만 읽음).
  * 변환마다 옛 데이터 예시로 시험한다 (tests/unit/save.test.ts).
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export type Raw = Record<string, unknown>;
 
@@ -33,6 +33,15 @@ export const MIGRATIONS: Record<number, (d: Raw) => Raw> = {
       save_version: 3,
       settings: s,
       progress: { ...p, missions: isObj(p.missions) ? p.missions : {} },
+    };
+  },
+  // 3 → 4 (PR-A2): 한 번 본 이야기·화면 progress.seen (프롤로그는 처음 한 번만, 지도 첫 대사)
+  3: (d) => {
+    const p = isObj(d.progress) ? d.progress : {};
+    return {
+      ...d,
+      save_version: 4,
+      progress: { ...p, seen: Array.isArray(p.seen) ? p.seen : [] },
     };
   },
 };

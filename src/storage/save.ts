@@ -55,6 +55,9 @@ export function normalize(raw: Raw | null, defaults: Settings): SaveData {
       if (typeof n === 'number' && Number.isInteger(n) && n >= 0) missions[key] = n;
     }
   }
+  const seen = Array.isArray(p.seen)
+    ? [...new Set(p.seen.filter((x): x is string => typeof x === 'string'))]
+    : [];
   const mode = s.dev_label_mode;
   return {
     ...r,
@@ -68,7 +71,7 @@ export function normalize(raw: Raw | null, defaults: Settings): SaveData {
         : defaults.dev_label_mode,
       dev_fps: typeof s.dev_fps === 'boolean' ? s.dev_fps : defaults.dev_fps,
     },
-    progress: { ...p, scenes, map_here: mapHere, missions },
+    progress: { ...p, scenes, map_here: mapHere, missions, seen },
   };
 }
 
@@ -111,7 +114,7 @@ export async function writeSave(): Promise<void> {
   await setKv('save', current);
 }
 
-/** 형 메뉴 "진행 지우기": 깬 장면·도장·지금 장소·미션 직전 문제를 처음으로 (설정은 그대로) */
+/** 형 메뉴 "진행 지우기": 깬 장면·도장·지금 장소·미션 직전 문제·본 이야기를 처음으로 (설정은 그대로) */
 export async function resetProgress(): Promise<void> {
   current.progress = emptyProgress();
   await writeSave();

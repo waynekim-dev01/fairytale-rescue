@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundle } from '../../src/content/bundle';
 import {
+  clearDistance,
   emptyProgress,
   herePlace,
   hopRoute,
+  nextAfterSolve,
   nextPlace,
   placeStates,
   recordSolve,
@@ -11,6 +13,7 @@ import {
   stamps,
   standPoint,
   stonePath,
+  trailPoints,
 } from '../../src/logic/progress';
 
 const bundle = loadBundle();
@@ -87,8 +90,38 @@ describe('지도 장소 상태와 다음 장소', () => {
   });
 });
 
+describe('장면 끝 대사: 깬 뒤 다음에 반짝일 장소 (PR-A2)', () => {
+  it('처음 1-2를 깨면 다음은 1-4 (1-3은 아직 그리는 중), 진행은 그대로', () => {
+    const pr = emptyProgress();
+    expect(nextAfterSolve(places, sceneFor, pr, thorns, 'ans_mole', false)).toBe(4);
+    expect(pr.scenes).toEqual({});
+  });
+  it('1-4를 이미 깼으면 도장이 덜 찬 곳 — 1-2가 1-4보다 적으면 1-2 자신', () => {
+    const pr = emptyProgress();
+    recordSolve(pr, dragon, 'ans_snow');
+    recordSolve(pr, dragon, 'ans_cake');
+    expect(nextAfterSolve(places, sceneFor, pr, thorns, 'ans_mole', false)).toBe(2);
+  });
+  it('1-4를 깨면 1-5는 그리는 중이라 다음은 1-2', () => {
+    const pr = emptyProgress();
+    expect(nextAfterSolve(places, sceneFor, pr, dragon, 'ans_snow', false)).toBe(2);
+  });
+});
+
+describe('성 쪽 물감 길 (PR-A2)', () => {
+  it('깬 비율만큼만 성 쪽으로, 장소 자리는 비움', () => {
+    const from = { x: 0, y: 1000 };
+    const castle = { x: 0, y: 0 };
+    expect(trailPoints(from, castle, 0, 100)).toEqual([]);
+    const half = trailPoints(from, castle, 0.5, 100, 150);
+    expect(half.map((p) => p.y)).toEqual([850, 750, 650, 550]);
+    expect(trailPoints(from, castle, 1, 250).at(-1)).toEqual({ x: 0, y: 0 });
+  });
+});
+
 describe('징검돌과 깡충깡충 길', () => {
-  const stones = stonePath(places, 130, 18);
+  const clear = { top: 70, bottom: 95, side: 20, stone: 30 };
+  const stones = stonePath(places, 85, 18, clear);
 
   it('이웃한 장소 사이마다 징검돌이 있고, 장소 그림 위에는 없다', () => {
     expect(stones).toHaveLength(4);
@@ -97,6 +130,27 @@ describe('징검돌과 깡충깡충 길', () => {
     const first = stones[0]?.[0];
     if (!a || !first) throw new Error('없음');
     expect(Math.hypot(first.x - a.x, first.y - a.y)).toBeGreaterThan(Math.min(a.w, a.h) / 2);
+  });
+
+  it('돌은 장소 상자 + 이름표(위)·도장 칸(아래)을 피한다 (PR-A2)', () => {
+    for (const [i, seg] of stones.entries()) {
+      for (const st of seg) {
+        for (const pl of places) {
+          const inside =
+            Math.abs(st.x - pl.x) < pl.w / 2 + clear.side &&
+            st.y > pl.y - pl.h / 2 - clear.top &&
+            st.y < pl.y + pl.h / 2 + clear.bottom;
+          expect(inside, `${i}번째 길의 돌 (${st.x}, ${st.y})이 장소 ${pl.scene_no} 위`).toBe(
+            false,
+          );
+        }
+      }
+    }
+    // 아래로 가면 도장 칸까지, 위로 가면 이름표까지
+    const box = { w: 300, h: 250 };
+    expect(clearDistance(box, 0, 1, clear)).toBe(125 + 95 + 30);
+    expect(clearDistance(box, 0, -1, clear)).toBe(125 + 70 + 30);
+    expect(clearDistance(box, 1, 0, clear)).toBe(150 + 20 + 30);
   });
 
   it('1-2 → 1-4: 지나는 돌만 밟고(1-3은 건너뜀) 1-4 앞에서 끝, 최대 횟수로 줄임', () => {

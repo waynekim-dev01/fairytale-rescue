@@ -1,5 +1,6 @@
 import type { GameConfig } from '../../src/content/schema/config';
 import type { Chapter, Fallbacks, Scene } from '../../src/content/schema/scene';
+import type { Story } from '../../src/content/schema/story';
 import type { LineRow } from '../../src/content/schema/tables';
 
 /** info = 참고 (오류·경고 수에 안 셈) */
@@ -56,6 +57,8 @@ export interface Project {
   config: GameConfig;
   chapters: Located<Chapter>[];
   scenes: Located<Scene>[];
+  /** 이야기 (프롤로그, 설계안 6-7절) */
+  stories: Located<Story>[];
   lineTables: LineTable[];
   fallbacks: Located<Fallbacks> | null;
   assets: AssetEntry[];

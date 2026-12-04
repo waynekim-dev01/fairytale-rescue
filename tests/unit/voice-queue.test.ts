@@ -35,6 +35,30 @@ describe('대사 우선순위 (설계안 8절)', () => {
     expect(await pb).toBe('played');
   });
 
+  it('지도에서 잠긴 장소 반응(2)은 지도 첫 말(3)을 바로 끊고, 남은 나레이션은 그 뒤에', async () => {
+    const log: string[] = [];
+    const q = new VoiceQueue();
+    const first = fake(log, 'map_first');
+    const pick = fake(log, 'map_pick');
+    const drawing = fake(log, 'map_drawing');
+    const pFirst = q.request(3, () => first.speaker);
+    await tick();
+    const pDrawing = q.request(2, () => drawing.speaker);
+    await tick();
+    // 첫 말이 끝나길 기다리지 않고 바로 시작
+    expect(log).toEqual(['start map_first', 'end map_first', 'start map_drawing']);
+    expect(await pFirst).toBe('interrupted');
+    const pPick = q.request(3, () => pick.speaker);
+    await tick();
+    expect(log.at(-1)).toBe('start map_drawing');
+    drawing.done();
+    expect(await pDrawing).toBe('played');
+    await tick();
+    expect(log.at(-1)).toBe('start map_pick');
+    pick.done();
+    expect(await pPick).toBe('played');
+  });
+
   it('엉뚱한 답(2)은 정답(1) 중이면 빠진다', async () => {
     const log: string[] = [];
     const q = new VoiceQueue();
