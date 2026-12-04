@@ -429,7 +429,7 @@ describe('E. 대사·자막 원칙', () => {
   });
   it('E4 금지 낱말', () => {
     const issues = run((p) => {
-      row(p, 'vo_ch01_s2_silly_crunch').text = '틀렸어!';
+      row(p, 'vo_ch01_s2_silly_bounce').text = '틀렸어!';
     });
     expect(codes(issues, 'error')).toContain('E4');
   });

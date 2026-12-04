@@ -12,7 +12,6 @@
     "intro": "vo_ch01_s2_intro",
     "intro_why": "vo_ch01_s2_intro_why",
     "problem": "vo_ch01_s2_problem",
-    "look": "vo_ch01_s2_look",
     "demo": "vo_ch01_s2_demo",
     "praise": "vo_ch01_s2_praise"
   },
@@ -44,7 +43,7 @@
       "until": "answer"
     }
   },
-  "flow": ["line:intro", "line:intro_why", "line:problem", "line:look", "anim:demo_draw?first", "play:solve", "revive", "mission:m_flowers", "line:praise", "outro_next"],
+  "flow": ["line:intro", "line:intro_why", "line:problem", "anim:demo_draw?first", "play:solve", "revive", "mission:m_flowers", "line:praise", "outro_next"],
   "answers": [
     { "id": "ans_bridge", "kind": "correct", "via": "draw:sky_anchor", "type": "그리기", "method_key": "draw_rainbow_bridge", "anim": "a_rainbow_bridge" },
     { "id": "ans_mole", "kind": "correct", "tool": "carrot", "target": "mole_hole", "type": "동물 친구", "method_key": "mole_tunnel", "anim": "a_mole_tunnel" },
@@ -121,13 +120,13 @@
       { "do": "particles", "kind": "sparkle", "at": "thorn_wall", "amount": "many" }
     ],
     "s_thorn_crunch": [
-      { "do": "line", "id": "vo_ch01_s2_silly_crunch" },
+      { "do": "line", "id": "vo_ch01_s2_silly_bounce" },
       { "do": "move_hero", "to": "thorn_wall" },
       { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.25 }
     ],
     "s_thorn_beard": [
-      { "do": "line", "id": "vo_ch01_s2_silly_beard" },
+      { "do": "line", "id": "vo_ch01_s2_silly_grow" },
       { "do": "move_hero", "to": "thorn_wall" },
       { "do": "sfx", "id": "sfx_silly_boing_01" },
       { "do": "particles", "kind": "droplet", "at": "thorn_wall", "amount": "some" },
