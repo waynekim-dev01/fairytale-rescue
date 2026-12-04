@@ -80,6 +80,8 @@ export const SceneObject = z.discriminatedUnion('role', [
     anim: Id.optional(),
     alive: MotionSpec.optional(),
     hidden: z.literal(true).optional(),
+    /** false면 위에 그려져도 누르기·끌어다 놓기를 가로막지 않음 (1-2 굴 위 두더지, v0.15) */
+    touch: z.literal(false).optional(),
   }),
 ]);
 

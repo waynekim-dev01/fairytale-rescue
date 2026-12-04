@@ -55,6 +55,13 @@ export const GameConfigSchema = z.strictObject({
     pot_w: pos,
     pot_h: pos,
   }),
+  drag: z.strictObject({
+    start_px: pos,
+    ghost_scale: pos,
+    ghost_offset_px: nonneg,
+    return_sec: pos,
+    hover_brighten: z.number().min(0).max(1),
+  }),
   pot: z.strictObject({
     capacity: count.min(2),
   }),

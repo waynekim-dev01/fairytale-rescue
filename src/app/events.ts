@@ -9,14 +9,34 @@ export type GameEvent =
   | { ev: 'map_tap'; place: number; state: string }
   | { ev: 'tap'; x: number; y: number; hit: string | null; tool: string | null }
   | { ev: 'tool_select'; tool: string | null }
-  | { ev: 'attempt'; tool: string | null; target: string; result: string; answer?: string }
-  | { ev: 'pot'; result: string; tools: string[] }
+  | {
+      ev: 'attempt';
+      tool: string | null;
+      target: string;
+      result: string;
+      answer?: string;
+      /** 끌어다 놓아서 썼으면 "drag" (기획안 v0.15). 탭-탭이면 없음 */
+      via?: 'drag';
+    }
+  | { ev: 'pot'; result: string; tools: string[]; via?: 'drag' }
+  /** 가방 도구를 끌어다 놓음 (v0.15): 놓은 결과와 놓은 곳(물체·도구 ID, 냄비는 "pot", 빈 곳은 null) */
+  | {
+      ev: 'drag';
+      tool: string;
+      to: 'use' | 'combine' | 'pot' | 'tap' | 'return';
+      on: string | null;
+    }
   | { ev: 'pickup'; tool: string; spot: string }
   | { ev: 'draw'; connected: string | null; points: number }
   | { ev: 'step'; step: string; state: 'start' | 'done'; helped?: boolean }
   | { ev: 'cards'; picked: number[]; right: boolean; helped: boolean }
   | { ev: 'mash'; fill: number; helped: boolean }
-  | { ev: 'hint'; stage: 1 | 2 | 3 | 'narrow' | 'narrow_tap' }
+  /** 0 = 8초 조작 힌트 (v0.15), 1·2·3 = 정답 힌트 */
+  | { ev: 'hint'; stage: 0 | 1 | 2 | 3 | 'narrow' | 'narrow_tap' }
+  /** 처음 한 번 시범 (v0.15): 가방·합치기·그리기 */
+  | { ev: 'demo'; kind: string; state: 'start' | 'end' }
+  /** 가만히 있으면 나오는 단서 (v0.15, 1-4 꼬르륵) */
+  | { ev: 'idle_clue'; anim: string }
   | { ev: 'prank'; id: string; full: boolean }
   | { ev: 'mission_start'; id: string; problem: number; a: number; b: number; answer: number }
   | { ev: 'mission'; id: string; picked: number; right: boolean }

@@ -254,6 +254,42 @@ export class Game {
     await this.page.waitForTimeout(150);
   }
 
+  /** 가방 도구 자리 (게임 좌표) */
+  async toolPos(id: string): Promise<Pos> {
+    const pos = await this.page.evaluate((tool) => {
+      const icon = (window as unknown as W).__ftr.game.scene
+        .getScene('scene')
+        ?.view?.toolIcon(tool);
+      const m = icon?.getWorldTransformMatrix();
+      return m ? { x: m.tx, y: m.ty } : null;
+    }, id);
+    if (!pos) throw new Error(`가방에 ${id}가 없어요`);
+    return pos;
+  }
+
+  async objPos(id: string): Promise<Pos> {
+    const pos = await this.page.evaluate(
+      (obj) =>
+        (window as unknown as W).__ftr.game.scene.getScene('scene')?.view?.centerOf(obj) ?? null,
+      id,
+    );
+    if (!pos) throw new Error(`물체 ${id}가 없어요`);
+    return pos;
+  }
+
+  /** 가방 도구를 손가락으로 끌어다 놓기 (기획안 v0.15): to = 게임 좌표 */
+  async dragTool(tool: string, to: Pos): Promise<void> {
+    const from = await this.toolPos(tool);
+    const { mouse } = this.page;
+    await mouse.move(...(await this.toScreen(from.x, from.y)));
+    await mouse.down();
+    await mouse.move(...(await this.toScreen(from.x - 30, from.y)), { steps: 3 });
+    await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.page.waitForTimeout(120);
+    await mouse.up();
+    await this.page.waitForTimeout(200);
+  }
+
   async tapObj(id: string): Promise<void> {
     const pos = await this.page.evaluate(
       (obj) =>

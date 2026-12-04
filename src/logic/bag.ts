@@ -97,12 +97,36 @@ export class Bag {
     return { kind: 'empty' };
   }
 
+  /** 끌어다 놓기로 도구를 냄비에 (기획안 v0.15) = 그 도구를 고르고 냄비를 톡 한 것과 같다 */
+  putInPot(id: string): PotResult {
+    if (!this.has(id)) return { kind: 'empty' };
+    this.selected = id;
+    return this.tapPot();
+  }
+
+  /**
+   * 끌어다 놓기로 도구를 다른 도구 위에 (기획안 v0.15): 냄비를 거치지 않고 바로 합친다.
+   * 조합이 있으면 두 도구가 빠지고 결과 도구가 생김, 없으면 "퐁" — 둘 다 가방에 그대로.
+   */
+  combine(a: string, b: string): PotResult {
+    if (a === b || !this.has(a) || !this.has(b)) return { kind: 'empty' };
+    if (this.selected === a || this.selected === b) this.selected = null;
+    const combo = this.findCombo(a, b);
+    if (!combo) return { kind: 'pong', returned: [a, b] };
+    this.remove(a);
+    this.remove(b);
+    this.add(combo.result);
+    return { kind: 'made', result: combo.result, used: [a, b], anim: combo.anim };
+  }
+
+  private findCombo(a: string, b: string) {
+    return this.scene.combos.find((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+  }
+
   private cook(): PotResult {
     const [a, b] = this.pot;
     if (!a || !b) return { kind: 'empty' };
-    const combo = this.scene.combos.find(
-      (c) => (c.a === a && c.b === b) || (c.a === b && c.b === a),
-    );
+    const combo = this.findCombo(a, b);
     this.pot.splice(0);
     if (!combo) {
       this.inBag.push(a, b);

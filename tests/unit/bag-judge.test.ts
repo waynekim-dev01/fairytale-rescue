@@ -70,6 +70,37 @@ describe('가방과 뚝딱 냄비 (형 결정 4·5)', () => {
     expect(bag.layout()[2]).toBeNull();
   });
 
+  it('끌어서 도구 위에 놓으면 냄비 없이 바로 합친다 (기획안 v0.15)', () => {
+    const bag = new Bag(thorns, 2);
+    bag.select('glove');
+    expect(bag.combine('glove', 'scissors')).toMatchObject({
+      kind: 'made',
+      result: 'big_scissors',
+    });
+    expect(bag.selected).toBeNull();
+    expect(bag.has('glove') || bag.has('scissors')).toBe(false);
+    expect(bag.has('big_scissors')).toBe(true);
+    // 칸은 그대로: 큰 가위는 다음 빈 칸, 장갑·가위 칸은 빈 칸
+    expect(bag.layout()).toEqual([null, null, 'carrot', 'watering_can', 'big_scissors']);
+  });
+
+  it('끌어서 안 맞는 도구 위에 놓으면 "퐁", 둘 다 가방에 그대로', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.combine('carrot', 'watering_can')).toEqual({
+      kind: 'pong',
+      returned: ['carrot', 'watering_can'],
+    });
+    expect(bag.inBag).toEqual(['glove', 'scissors', 'carrot', 'watering_can']);
+    expect(bag.combine('carrot', 'carrot')).toEqual({ kind: 'empty' });
+  });
+
+  it('끌어서 냄비에 놓으면 고르고 냄비를 톡 한 것과 같다', () => {
+    const bag = new Bag(thorns, 2);
+    expect(bag.putInPot('glove')).toEqual({ kind: 'added', tool: 'glove' });
+    expect(bag.putInPot('scissors')).toMatchObject({ kind: 'made', result: 'big_scissors' });
+    expect(bag.putInPot('bandage')).toEqual({ kind: 'empty' });
+  });
+
   it('숨은 도구(반창고)는 풀숲에서 한 번만 줍는다', () => {
     const bag = new Bag(thorns, 2);
     expect(bag.hiddenAt('grass_tuft')).toBe('bandage');

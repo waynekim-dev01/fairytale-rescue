@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { config } from '../app/config';
 import type { Scene, SceneObject } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
+import type { DropHit } from '../logic/drag';
 import { bagSlotYs, bagStrip, fitScale, hitRect } from '../logic/layout';
 import { theme } from '../ui/theme';
 import { ensureTexture, labelText } from '../ui/widgets';
@@ -49,6 +50,8 @@ export class SceneView {
   private anchorsShown = false;
   private readonly bagSlots: number[];
   private readonly bagX: number;
+  /** 끄는 중인 도구 (v0.15) */
+  private draggingId: string | null = null;
 
   onObjectTap: (id: string, pointer: Phaser.Input.Pointer) => void = () => {};
   onToolTap: (toolId: string, pointer: Phaser.Input.Pointer) => void = () => {};
@@ -91,6 +94,10 @@ export class SceneView {
           Phaser.Geom.Rectangle.Contains,
         );
         sprite.on('pointerup', (p: Phaser.Input.Pointer) => this.onObjectTap(o.id, p));
+        // 끌어다 놓기가 손가락 아래 물체를 찾을 때 (v0.15)
+        sprite.setData('objId', o.id);
+        // 장식의 "touch": false — 위에 그려져도 아래 물체 누르기·놓기를 가로막지 않음 (1-2 두더지, v0.15)
+        if (o.role === 'deco' && o.touch === false) sprite.disableInteractive();
         view.holder = holder;
         view.sprite = sprite;
         view.label = labelText(scene, o.x, o.y - o.h / 2, o.name).setDepth(DEPTH.labels);
@@ -170,6 +177,7 @@ export class SceneView {
       .setDepth(DEPTH.bag + 1);
     ui.add(this.pot);
     this.pot.setInteractive();
+    this.pot.setData('pot', true);
     this.pot.on('pointerup', (p: Phaser.Input.Pointer) => this.onPotTap(p));
     this.actorLabels.push(
       labelText(scene, strip.cx, this.pot.y - bag.pot_h / 2, '뚝딱 냄비').setDepth(DEPTH.bag + 2),
@@ -220,12 +228,15 @@ export class SceneView {
         this.bagExtras.push(ring);
         this.layers.ui.add(ring);
       }
+      // 끄는 중인 도구는 칸에 흐리게 남는다 (v0.15)
+      const alpha = id === this.draggingId ? 0.3 : dimmed && !dimmed.has(id) ? 0.25 : 1;
       const icon = this.scene.add
         .image(this.bagX, y, ensureTexture(this.scene, tool.icon, 256, 256))
         .setDisplaySize(size, size)
         .setDepth(DEPTH.bag + 2)
-        .setAlpha(dimmed && !dimmed.has(id) ? 0.25 : 1);
+        .setAlpha(alpha);
       icon.setInteractive();
+      icon.setData('toolId', id);
       icon.on('pointerup', (p: Phaser.Input.Pointer) => this.onToolTap(id, p));
       this.bagIcons.set(id, icon);
       const label = labelText(this.scene, this.bagX, y + bag.icon_px / 2, tool.name).setDepth(
@@ -269,6 +280,42 @@ export class SceneView {
       this.layers.ui.add(img);
     });
     this.applyLabels();
+  }
+
+  /** 끄는 중인 도구 (칸에 흐리게). null이면 끝 */
+  setDragging(id: string | null): void {
+    if (this.draggingId === id) return;
+    this.draggingId = id;
+    this.redrawBag?.();
+  }
+
+  /** 가방 칸 자리 (도구 그림 가운데). 가방에 없으면 undefined */
+  slotOf(id: string): { x: number; y: number } | undefined {
+    const icon = this.bagIcons.get(id);
+    return icon ? { x: icon.x, y: icon.y } : undefined;
+  }
+
+  /**
+   * 손가락 아래 맨 위 물체 (끌어다 놓기, v0.15): 장면 물체·가방 도구·냄비.
+   * 장면 버튼·부기·빈 곳은 "none". image는 밝힐 그림.
+   */
+  hitAt(p: Phaser.Input.Pointer): { hit: DropHit; image?: Phaser.GameObjects.Image } {
+    const input = this.scene.input;
+    const over = input.hitTestPointer(p);
+    const sorted = input.sortGameObjects([...over], p);
+    for (const g of sorted) {
+      if (g.getData('uiButton') === true) return { hit: { kind: 'none' } };
+      const image = g instanceof Phaser.GameObjects.Image ? g : undefined;
+      const objId = g.getData('objId') as string | undefined;
+      if (objId) {
+        const role = this.objects.get(objId)?.data.role ?? 'deco';
+        return { hit: { kind: 'object', id: objId, role }, image };
+      }
+      const toolId = g.getData('toolId') as string | undefined;
+      if (toolId) return { hit: { kind: 'tool', id: toolId }, image };
+      if (g.getData('pot') === true) return { hit: { kind: 'pot' }, image };
+    }
+    return { hit: { kind: 'none' } };
   }
 
   /** 도구 몇 개를 sec초 동안 은은하게 반짝 (3분 좁히기 때 남긴 두 도구) */
@@ -354,6 +401,10 @@ export class SceneView {
   setObjectVisible(id: string, visible: boolean, view = this.objects.get(id)): void {
     if (!view?.holder) return;
     view.holder.setVisible(visible);
+    // 숨은 물체는 누를 수 없다 (Phaser도 숨은 받침 아래는 안 잡지만 확실히)
+    const o = view.data;
+    const touchable = !(o.role === 'deco' && o.touch === false);
+    if (view.sprite?.input) view.sprite.input.enabled = visible && touchable;
     view.label?.setVisible(visible && devState.labels);
   }
 

@@ -36,6 +36,8 @@ export class HintDirector {
   private hints?: Hints;
   private toolUse = false;
   private last = 0;
+  /** 이 단계에서 가방 도구를 집어 봤나 (8초 조작 힌트, v0.15) */
+  private bagUsed = false;
   private readonly tick = () => this.update();
 
   constructor(private readonly host: HintHost) {
@@ -62,6 +64,11 @@ export class HintDirector {
       this.host.bag.narrowed = null;
       this.host.renderBag();
     }
+  }
+
+  /** 아이가 가방 도구를 집었다 (탭으로 고르기·끌기, v0.15) */
+  bagTouched(): void {
+    this.bagUsed = true;
   }
 
   /** 의미 있는 입력 → 시계 처음부터, 반짝임도 멈춤 */
