@@ -7,7 +7,7 @@ import { type CardVariant, findValidPick, isValidPick } from '../logic/cards';
 import { cardXs, stageSpan } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { theme } from '../ui/theme';
-import { ripple } from '../ui/widgets';
+import { ensureTexture, ripple } from '../ui/widgets';
 import type { InteractionPlugin, PlayContext, PluginFactory } from './types';
 
 /** 카드 깊이: 장면·그린 선·임시 라벨 위, 가방·자막 아래 */
@@ -62,9 +62,10 @@ class NumberCards implements InteractionPlugin {
     this.values.forEach((value, i) => {
       const x = span.x0 + (xs[i] ?? 0);
       const y = c.card_y_px;
+      // 카드 그림 ui_card (그림 3차, 210:290 그대로)
       const bg = scene.add
-        .rectangle(0, 0, c.card_w_px, c.card_h_px, 0xffffff)
-        .setStrokeStyle(8, theme.panelLine);
+        .image(0, 0, ensureTexture(scene, 'ui_card', c.card_w_px, c.card_h_px))
+        .setDisplaySize(c.card_w_px, c.card_h_px);
       const num = scene.add
         .text(0, 0, String(value), {
           fontFamily: theme.font,
