@@ -24,7 +24,8 @@ export class VoicePlayer {
   readonly queue = new VoiceQueue();
   private sink: SubtitleSink | null = null;
   /** 대사가 시작될 때 알림 (플레이 기록이 받아 적음) */
-  onLine: (row: LineRow, source: VoiceSource) => void = () => {};
+  /** lagMs: 대사 차례가 와서 시작하라고 한 때부터 실제로 소리(자막)가 나온 때까지 (기록용) */
+  onLine: (row: LineRow, source: VoiceSource, lagMs: number) => void = () => {};
 
   constructor(
     private readonly lines: LineBook,
@@ -75,10 +76,11 @@ export class VoicePlayer {
     const estimate = Math.max(sub.min_show_sec, visibleLength(text) * sub.sec_per_char);
     let token = -1;
     let shownAt = 0;
+    const askedAt = performance.now();
     const onStart = (source: VoiceSource) => {
       token = this.sink?.show(subtitle) ?? -1;
       shownAt = performance.now();
-      if (row) this.onLine(row, source);
+      if (row) this.onLine(row, source, Math.round(shownAt - askedAt));
     };
     const onEnd = () => {
       const shown = performance.now() - shownAt;

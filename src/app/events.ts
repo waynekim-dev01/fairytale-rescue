@@ -21,7 +21,7 @@ export type GameEvent =
   | { ev: 'mission_start'; id: string; problem: number; a: number; b: number; answer: number }
   | { ev: 'mission'; id: string; picked: number; right: boolean }
   | { ev: 'mission_end'; id: string }
-  | { ev: 'line'; id: string; src: string; speaker?: string }
+  | { ev: 'line'; id: string; src: string; speaker?: string; lag_ms?: number }
   | { ev: 'clue'; id: string; n: number }
   | { ev: 'tap_go'; target: string }
   | { ev: 'story_start'; id: string }
