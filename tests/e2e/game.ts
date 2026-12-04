@@ -353,10 +353,26 @@ export class Game {
         return s.isActive('end') ? 'end' : s.isActive('scene') ? 'scene' : 'other';
       });
       if (where === 'end') return;
-      if (where === 'scene') await this.tapAt(spot.x, spot.y);
+      // 콕 누르기 단계(1-4 초대장)면 그 물체를, 아니면 빈 곳을 눌러 대사를 넘긴다
+      const go = where === 'scene' ? await this.tapGoTarget() : null;
+      if (go) await this.tapAt(go.x, go.y);
+      else if (where === 'scene') await this.tapAt(spot.x, spot.y);
       await this.page.waitForTimeout(300);
     }
     throw new Error('장면 끝 화면이 나오지 않았어요');
+  }
+
+  /** 지금 단계가 콕 누르기(tap_go)면 눌러야 할 물체 자리 */
+  async tapGoTarget(): Promise<{ x: number; y: number } | null> {
+    return this.page.evaluate(() => {
+      const sc = (window as unknown as W).__ftr.game.scene.getScene('scene') as unknown as {
+        play?: { active?: { data: { interactions: { type: string; target?: string }[] } } | null };
+        view?: { objects: Map<string, { data: { x: number; y: number } }> };
+      } | null;
+      const use = sc?.play?.active?.data.interactions.find((u) => u.type === 'tap_go');
+      const o = use?.target ? sc?.view?.objects.get(use.target) : undefined;
+      return o ? { x: o.data.x, y: o.data.y } : null;
+    });
   }
 
   async events(): Promise<LoggedEvent[]> {

@@ -432,6 +432,12 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   for (const [key, id] of Object.entries(s.lines)) refs.push({ id, what: `lines.${key}` });
   for (const [no, id] of Object.entries(s.outro_next ?? {}))
     refs.push({ id, what: `outro_next.${no}` });
+  for (const [stepId, st] of Object.entries(s.steps)) {
+    for (const use of st.interactions) {
+      if (use.type === 'tap_go' && typeof use.line === 'string')
+        refs.push({ id: use.line, what: `단계 ${stepId} 콕 누르기 대사` });
+    }
+  }
   const hintSets = [
     s.hints,
     ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),

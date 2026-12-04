@@ -10,12 +10,13 @@
   "actors": { "hero": { "x": 190, "y": 950 }, "boogi": { "x": 330, "y": 700 } },
   "lines": {
     "intro": "vo_ch01_s2_intro",
+    "intro_why": "vo_ch01_s2_intro_why",
     "problem": "vo_ch01_s2_problem",
     "look": "vo_ch01_s2_look",
     "demo": "vo_ch01_s2_demo",
-    "praise": "vo_ch01_s2_praise",
-    "outro": "vo_ch01_s2_outro_s4"
+    "praise": "vo_ch01_s2_praise"
   },
+  "outro_next": { "3": "vo_ch01_s2_outro", "4": "vo_ch01_s2_outro_s4" },
   "tools": [
     { "id": "glove", "name": "장갑", "kind": "tool", "icon": "tool_glove" },
     { "id": "scissors", "name": "가위", "kind": "tool", "icon": "tool_scissors" },
@@ -30,6 +31,7 @@
     { "id": "cloud_2", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_02", "x": 1500, "y": 140, "w": 380, "h": 150, "alive": { "preset": "bob", "amp_px": 8, "period_sec": 3 } },
     { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1300, "y": 680, "w": 1000, "h": 470, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
     { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 920, "y": 1030, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
+    { "id": "witch_ribbon", "role": "clue", "name": "보라 리본", "img": "ch01_s2_obj_ribbon", "x": 1880, "y": 990, "w": 140, "h": 136, "anims": ["c_ribbon_1", "c_ribbon_2"] },
     { "id": "sky_anchor", "role": "draw_target", "name": "하늘 받침", "a": { "x": 744, "y": 1168 }, "b": { "x": 748, "y": 364 } },
     { "id": "grass_tuft", "role": "hide_spot", "name": "풀숲", "img": "ch01_s2_obj_grass_tuft", "x": 2020, "y": 1110, "w": 300, "h": 200 },
     { "id": "sleepy_snail", "role": "prank", "name": "졸린 달팽이", "img": "ch01_s2_obj_snail", "x": 120, "y": 1205, "w": 180, "h": 130, "anim": "k_snail" },
@@ -42,7 +44,7 @@
       "until": "answer"
     }
   },
-  "flow": ["line:intro", "line:problem", "line:look", "line:demo", "play:solve", "revive", "mission:m_flowers", "line:praise", "line:outro"],
+  "flow": ["line:intro", "line:intro_why", "line:problem", "line:look", "line:demo", "play:solve", "revive", "mission:m_flowers", "line:praise", "outro_next"],
   "answers": [
     { "id": "ans_bridge", "kind": "correct", "via": "draw:sky_anchor", "type": "그리기", "method_key": "draw_rainbow_bridge", "anim": "a_rainbow_bridge" },
     { "id": "ans_mole", "kind": "correct", "tool": "carrot", "target": "mole_hole", "type": "동물 친구", "method_key": "mole_tunnel", "anim": "a_mole_tunnel" },
@@ -74,6 +76,15 @@
     }
   ],
   "anims": {
+    "c_ribbon_1": [
+      { "do": "motion", "obj": "witch_ribbon", "preset": "pop" },
+      { "do": "line", "id": "vo_ch01_s2_clue_ribbon" }
+    ],
+    "c_ribbon_2": [
+      { "do": "motion", "obj": "witch_ribbon", "preset": "sway", "deg": 10, "period_sec": 0.6 },
+      { "do": "particles", "kind": "sparkle", "at": "witch_ribbon", "amount": "few" },
+      { "do": "line", "id": "vo_ch01_s2_clue_ribbon_2" }
+    ],
     "a_rainbow_bridge": [
       { "do": "style_drawing", "style": "rainbow" },
       { "do": "line", "id": "vo_ch01_s2_answer_bridge" },

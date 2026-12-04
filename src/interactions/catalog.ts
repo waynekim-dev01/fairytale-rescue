@@ -100,7 +100,8 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
     ready: true,
     needs: 'none',
     variants: ['basic'],
-    params: z.strictObject({ target: z.string().min(1) }),
+    // line: 단계를 시작하며 부기가 말할 대사 (말하는 동안에도 누르면 바로 넘어감)
+    params: z.strictObject({ target: z.string().min(1), line: z.string().min(1).optional() }),
     basic: true,
   },
 

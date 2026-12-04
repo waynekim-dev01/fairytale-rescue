@@ -242,6 +242,35 @@ describe('D. 연결·형식', () => {
     });
     expect(codes(issues, 'error')).toContain('D3');
   });
+  it('D3 흐름의 anim:·outro_next·?first가 가리키는 것이 있어야 (PR-A2)', () => {
+    const anim = run((p) => {
+      thorns(p).flow.push('anim:no_such_anim?first');
+    });
+    expect(codes(anim, 'error')).toContain('D3');
+    const outro = run((p) => {
+      const s = thorns(p);
+      s.flow.push('outro_next');
+      delete s.outro_next;
+    });
+    expect(codes(outro, 'error')).toContain('D3');
+    const place = run((p) => {
+      thorns(p).outro_next = { '7': 'vo_ch01_s2_outro' };
+    });
+    expect(codes(place, 'error')).toContain('D3');
+  });
+  it('D3 콕 누르기 대상·단서 연출이 있어야 (PR-A2)', () => {
+    const tap = run((p) => {
+      const st = dragon(p).steps.invite;
+      const use = st?.interactions[0];
+      if (use) use.target = 'no_such_obj';
+    });
+    expect(codes(tap, 'error')).toContain('D3');
+    const clue = run((p) => {
+      const o = thorns(p).objects.find((x) => x.role === 'clue');
+      if (o?.role === 'clue') o.anims = ['no_such_anim'];
+    });
+    expect(codes(clue, 'error')).toContain('D3');
+  });
   it('D4 쓸 수 없는 상황 값', () => {
     const issues = run((p) => {
       row(p, 'vo_ch01_s2_intro').situation = '아무거나';
