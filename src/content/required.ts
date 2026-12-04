@@ -54,6 +54,14 @@ export const COMMON_LINES = {
   mapDrawing: 'vo_common_map_drawing',
   /** 지도: 순서대로 열기에서 잠긴 장소를 누름 (기획안 4장) */
   mapLocked: 'vo_common_map_locked',
+  /** 지도: 처음 볼 때 → 고르기 (PR-A2) */
+  mapFirst: 'vo_common_map_first',
+  mapPick: 'vo_common_map_pick',
+  /** 지도: 장소를 처음 깨고 돌아옴 — 첫 장소 / 두 번째부터 (성이 깨어남) */
+  mapWake1: 'vo_common_map_wake_1',
+  mapWake2: 'vo_common_map_wake_2',
+  /** 지도: 다시 들어옴 (시작 화면에서) */
+  mapBack: 'vo_common_map_back',
   /** 같은 장면을 다시 할 때 (기획안 4장) */
   replay: 'vo_common_replay',
   /** 숫자 카드가 안 맞을 때: 부기가 같이 셈 (기획안 4장 "틀려도 진행") */

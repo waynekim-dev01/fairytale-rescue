@@ -218,6 +218,10 @@ export const GameConfigSchema = z.strictObject({
     lock_px: pos,
     next_glow_per_sec: pos,
     home_button_px: pos,
+    stone_clear_px: z.strictObject({ top: nonneg, bottom: nonneg, side: nonneg }),
+    trail_px: pos,
+    castle_px: pos,
+    trail_sec: pos,
   }),
   story: z.strictObject({
     tap_nudge_sec: pos,

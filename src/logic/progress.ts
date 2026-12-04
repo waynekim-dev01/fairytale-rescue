@@ -156,13 +156,56 @@ export function standPoint(pl: Pick<MapPlace, 'x' | 'y' | 'w' | 'h'>): Pt {
 }
 
 /**
+ * 성 쪽 물감 길 (PR-A2, 기획안 v0.14 "장소를 깰 때마다 성이 조금씩 깨어난다"):
+ * from에서 to 쪽으로, 거리의 fraction만큼까지 spacing 간격의 점들. from 둘레 skip만큼은 비움(장소 자리).
+ */
+export function trailPoints(from: Pt, to: Pt, fraction: number, spacing: number, skip = 0): Pt[] {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  const reach = len * Math.max(0, Math.min(1, fraction));
+  if (len === 0 || spacing <= 0 || reach <= skip) return [];
+  const pts: Pt[] = [];
+  for (let d = skip; d <= reach + 1e-6; d += spacing) {
+    pts.push({ x: from.x + (dx * d) / len, y: from.y + (dy * d) / len });
+  }
+  return pts;
+}
+
+/** 장소 둘레에서 비울 거리: 위(이름표)·아래(도장 칸)·옆, 그리고 돌 반 크기 */
+export interface StoneClear {
+  top: number;
+  bottom: number;
+  side: number;
+  stone: number;
+}
+
+/**
+ * 장소 가운데에서 (ux, uy) 쪽으로 갈 때 장소 상자(이름표·도장 칸까지 넓힌 것)를 빠져나가는 거리.
+ * 위로 가면 이름표 칸, 아래로 가면 도장 칸까지 비운다 (PR-A2 — 도장 칸이 돌을 가리던 것).
+ */
+export function clearDistance(
+  pl: Pick<MapPlace, 'w' | 'h'>,
+  ux: number,
+  uy: number,
+  c: StoneClear,
+): number {
+  const hx = pl.w / 2 + c.side;
+  const hy = uy < 0 ? pl.h / 2 + c.top : pl.h / 2 + c.bottom;
+  const tx = Math.abs(ux) > 1e-6 ? hx / Math.abs(ux) : Number.POSITIVE_INFINITY;
+  const ty = Math.abs(uy) > 1e-6 ? hy / Math.abs(uy) : Number.POSITIVE_INFINITY;
+  return Math.min(tx, ty) + c.stone;
+}
+
+/**
  * 징검돌: 이웃한 장소 사이(i → i+1)마다 gap 간격으로, 길 양옆으로 살짝 엇갈리게.
- * 장소 그림 위에는 놓지 않는다(양 끝에서 장소 그림 대각선의 반쯤 비움).
+ * 장소 그림·이름표·도장 칸 위에는 놓지 않는다 (clearDistance).
  */
 export function stonePath(
   places: readonly Pick<MapPlace, 'scene_no' | 'x' | 'y' | 'w' | 'h'>[],
   gap: number,
   zigzag: number,
+  clear: StoneClear = { top: 0, bottom: 0, side: 0, stone: 0 },
 ): Pt[][] {
   const sorted = [...places].sort((a, b) => a.scene_no - b.scene_no);
   const segs: Pt[][] = [];
@@ -175,8 +218,8 @@ export function stonePath(
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
-    const startGap = (Math.hypot(a.w, a.h) / 2) * 0.85;
-    const endGap = (Math.hypot(b.w, b.h) / 2) * 0.85;
+    const startGap = clearDistance(a, ux, uy, clear);
+    const endGap = clearDistance(b, -ux, -uy, clear);
     const free = len - startGap - endGap;
     const n = Math.max(1, Math.floor(free / gap));
     const pts: Pt[] = [];

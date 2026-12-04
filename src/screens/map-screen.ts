@@ -15,9 +15,11 @@ import {
   nextPlace,
   type PlaceState,
   placeStates,
+  type StoneClear,
   stamps,
   standPoint,
   stonePath,
+  trailPoints,
 } from '../logic/progress';
 import { burst } from '../motion/particles';
 import { playOnce } from '../motion/presets';
@@ -108,7 +110,7 @@ export class MapScreen extends Phaser.Scene {
     );
 
     // 징검돌 (장소 사이를 엔진이 놓는다)
-    const stones = stonePath(m.places, mc.stone_gap_px, mc.stone_zigzag_px);
+    const stones = stonePath(m.places, mc.stone_gap_px, mc.stone_zigzag_px, this.stoneClear());
     for (const seg of stones) {
       for (const s of seg) {
         stage.add(
@@ -165,14 +167,19 @@ export class MapScreen extends Phaser.Scene {
       if (over.length === 0) ripple(this, p.x, p.y, ui);
     });
 
-    // 방금 처음 깬 장소: 그 자리부터 색이 번진다
+    // 성 쪽 물감 길: 이미 깬 만큼은 바로 (PR-A2)
+    this.paintTrails(justCleared, false);
+    // 방금 처음 깬 장소: 그 자리부터 색이 번지고, 성 쪽 길이 자란다
     if (justCleared !== undefined) {
       this.time.delayedCall(300, () => {
         const pv = this.places.get(justCleared);
         if (pv) burst(this, ui, 'sparkle', pv.data.x, pv.data.y, 'some');
-        void this.still.reviveObject(placeKey(justCleared), { alive: true, sec: 1.2 });
+        void this.still
+          .reviveObject(placeKey(justCleared), { alive: true, sec: 1.2 })
+          .then(() => this.paintTrails(justCleared, true));
       });
     }
+    this.mapLine(justCleared);
     // 다섯 장소를 다 깨면 지도 전체가 살아난다 (챕터 완성)
     if ([...this.states.values()].every((s) => s === 'cleared')) {
       void this.still.reviveAll({ x: W / 2, y: H / 2 });
@@ -263,6 +270,76 @@ export class MapScreen extends Phaser.Scene {
       }
     }
     this.places.set(pl.scene_no, view);
+  }
+
+  /**
+   * 성 쪽 물감 길 (PR-A2): 깬 장소마다 그 자리에서 성까지 거리 × (깬 수 ÷ 장소 수)만큼, 성 자리에도
+   * 깬 수만큼 커지는 물감. grow=false면 방금 깬 몫을 뺀 만큼 바로, grow=true면 방금 깬 몫이 자람.
+   */
+  private paintTrails(justCleared: number | undefined, grow: boolean): void {
+    const castle = this.chapter.map.castle;
+    if (!castle) return;
+    const mc = config.map;
+    const cleared = [...this.states].filter(([, s]) => s === 'cleared').map(([n]) => n);
+    const total = this.states.size || 1;
+    const now = cleared.length / total;
+    const before = justCleared !== undefined ? (cleared.length - 1) / total : now;
+    const spacing = mc.trail_px * 0.55;
+    const r = mc.trail_px / 2;
+    const stepMs = (mc.trail_sec * 1000) / 8;
+    for (const no of cleared) {
+      const pl = this.placeData(no);
+      if (!pl) continue;
+      const skip = Math.min(pl.w, pl.h) / 2;
+      const was = no === justCleared ? 0 : before;
+      const oldPts = trailPoints(pl, castle, was, spacing, skip);
+      if (!grow) {
+        for (const p of oldPts) void this.still.bloomAt(p.x, p.y, r, { instant: true });
+        continue;
+      }
+      const newPts = trailPoints(pl, castle, now, spacing, skip).slice(oldPts.length);
+      newPts.forEach((p, i) => {
+        this.time.delayedCall(i * stepMs, () => void this.still.bloomAt(p.x, p.y, r, { sec: 0.5 }));
+      });
+    }
+    const castleR = (f: number) => (mc.castle_px / 2) * f;
+    if (!grow) {
+      if (before > 0)
+        void this.still.bloomAt(castle.x, castle.y, castleR(before), { instant: true });
+    } else {
+      this.time.delayedCall(mc.trail_sec * 1000, () => {
+        burst(this, this.layers.ui, 'sparkle', castle.x, castle.y, 'few');
+        void this.still.bloomAt(castle.x, castle.y, castleR(now), { sec: 0.8 });
+      });
+    }
+  }
+
+  /**
+   * 지도 대사 (PR-A2): 처음 → "잠든 성으로 가는 지도야!" + "반짝이는 곳으로 가 볼까?",
+   * 처음 깨고 돌아옴 → "성이 조금 깨어났어!"(첫 장소) / "점점 깨어나고 있어!",
+   * 시작 화면에서 다시 들어옴 → "다시 왔네! 어디부터 할까?"
+   */
+  private mapLine(justCleared: number | undefined): void {
+    const pr = progress();
+    const key = `map:${this.chapter.id}`;
+    let lines: string[] = [];
+    if (!pr.seen.includes(key)) {
+      pr.seen.push(key);
+      void writeSave();
+      lines = [COMMON_LINES.mapFirst, COMMON_LINES.mapPick];
+    } else if (justCleared !== undefined) {
+      const n = [...this.states.values()].filter((s) => s === 'cleared').length;
+      lines = [n <= 1 ? COMMON_LINES.mapWake1 : COMMON_LINES.mapWake2];
+    } else if (!this.ret) {
+      lines = [COMMON_LINES.mapBack];
+    }
+    if (lines.length === 0) return;
+    this.time.delayedCall(justCleared !== undefined ? 1200 : 400, async () => {
+      for (const id of lines) {
+        if (!this.scene.isActive()) return;
+        await voice.say(id, 3);
+      }
+    });
   }
 
   /** 가장 최근에 찍은 도장 그림 */
@@ -374,7 +451,7 @@ export class MapScreen extends Phaser.Scene {
     const mc = config.map;
     const route = hopRoute(
       this.chapter.map.places,
-      stonePath(this.chapter.map.places, mc.stone_gap_px, mc.stone_zigzag_px),
+      stonePath(this.chapter.map.places, mc.stone_gap_px, mc.stone_zigzag_px, this.stoneClear()),
       this.hereNo,
       no,
       mc.max_hops,
@@ -421,6 +498,12 @@ export class MapScreen extends Phaser.Scene {
   private skip(): void {
     this.skipHop = true;
     cutTweens(this, this.hopProxy);
+  }
+
+  /** 징검돌이 비울 장소 둘레 (config) */
+  private stoneClear(): StoneClear {
+    const c = config.map.stone_clear_px;
+    return { ...c, stone: config.map.stone_h / 2 };
   }
 
   // ───────────── 찾기 ─────────────

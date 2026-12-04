@@ -26,7 +26,10 @@
   "map": {
     "background": "ch01_map_bg",
     "stone": "ch01_map_obj_stone",
-    "castle": { "x": 1300, "y": 150 },
+    "castle": {
+      "x": 1300,
+      "y": 150
+    },
     "places": [
       {
         "scene_no": 1,
@@ -59,8 +62,8 @@
         "img": "ch01_map_obj_wheel",
         "x": 1280,
         "y": 1000,
-        "w": 300,
-        "h": 250,
+        "w": 230,
+        "h": 350,
         "alive": {
           "preset": "sway",
           "deg": 3,
@@ -86,8 +89,8 @@
         "img": "ch01_map_obj_dream",
         "x": 2260,
         "y": 1000,
-        "w": 300,
-        "h": 250,
+        "w": 230,
+        "h": 350,
         "alive": {
           "preset": "bob",
           "amp_px": 8

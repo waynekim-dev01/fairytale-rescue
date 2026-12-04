@@ -190,6 +190,27 @@ export class StillAlive {
     if (opts.alive) this.startAliveFor(id);
   }
 
+  /**
+   * 물감 구멍 하나를 그 자리에 (지도의 성 쪽 물감 길, PR-A2).
+   * instant면 바로, 아니면 sec 동안 자란다. 이미 전체가 살아났으면 아무것도 안 함.
+   */
+  async bloomAt(
+    x: number,
+    y: number,
+    r: number,
+    opts: { instant?: boolean; sec?: number } = {},
+  ): Promise<void> {
+    if (this.revived || !this.bleed) return;
+    const b = { x, y, r: 0, seed: this.blooms.length + 1.7 };
+    if (opts.instant) {
+      b.r = r;
+      this.blooms.push(b);
+      drawBlooms(this.bleed, this.blooms, config.revive.edge_softness);
+      return;
+    }
+    await this.grow(b, r, opts.sec ?? 0.5);
+  }
+
   /** 물체 하나: 멈춘 숨쉬기를 멈추고 살아난 움직임 시작 */
   private startAliveFor(id: string): void {
     const holder = this.stillHolders.get(id);

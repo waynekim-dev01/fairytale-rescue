@@ -362,6 +362,22 @@ export class Game {
     throw new Error('장면 끝 화면이 나오지 않았어요');
   }
 
+  /** 기기 저장소의 "save" 칸에 직접 넣기 (시험용 — 다음에 켤 때 읽힘) */
+  async seedSave(save: unknown): Promise<void> {
+    await this.page.evaluate(
+      (data) =>
+        new Promise<void>((resolve) => {
+          const req = indexedDB.open('fairytale-rescue', 1);
+          req.onsuccess = () => {
+            const tx = req.result.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(data, 'save');
+            tx.oncomplete = () => resolve();
+          };
+        }),
+      save,
+    );
+  }
+
   /** 지금 단계가 콕 누르기(tap_go)면 눌러야 할 물체 자리 */
   async tapGoTarget(): Promise<{ x: number; y: number } | null> {
     return this.page.evaluate(() => {
