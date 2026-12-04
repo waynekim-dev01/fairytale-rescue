@@ -1,6 +1,6 @@
 # 그림 주문표 · 챕터 1 (스타일 바이블 포함)
 
-제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 48개, 파일 65개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
+제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 56개, 파일 88개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
 
 ## 규칙
 
@@ -466,7 +466,7 @@ New separate picture, not an edit of an earlier picture. Use the pictures attach
 
 ## 묶음 8 · 고치기와 추가 (원본 첨부해서 고치기)
 
-이 묶음은 새 그림이 아니라 이미 받은 그림을 고치는 거야. 고칠 원본 그림(초록 배경이면 초록 배경 그대로)을 첨부하고 문장을 넣어. 위치·크기가 조금 틀어져도 Claude가 맞춰서 잘라. 8-1~8-3은 받았어 (2026-12-04). 남은 건 선택인 8-4 하나 — 8-3 결과(돌기 있는 용)를 첨부해서.
+이 묶음은 새 그림이 아니라 이미 받은 그림을 고치는 거야. 고칠 원본 그림(초록 배경이면 초록 배경 그대로)을 첨부하고 문장을 넣어. 위치·크기가 조금 틀어져도 Claude가 맞춰서 잘라. 4장 모두 받았어 (2026-12-04).
 
 ### 8-1 1-4 배경: 빈 액자 지우기 (꼭)
 
@@ -506,6 +506,90 @@ Edit this dragon picture. Add a row of small soft rounded bumps along its back, 
 
 ```
 Edit this dragon picture. Make it fast asleep: both eyes closed as soft curved lines, a small peaceful smile, and remove the little puff of smoke. Keep the same body, pose, size, position and colors, and keep the plain solid pure green background (#00FF00).
+```
+
+## 묶음 9 · 공용 부품 (표지·버튼·서재)
+
+9-7 하나만 남았어 (2026-12-04). 모든 챕터에서 같이 쓰는 부품이야. 지금 화면에 바로 쓸 것(9-1~9-4)부터 만들고, 서재 허브용(9-5~9-8)은 그다음에 해도 돼. 새 채팅이면 기준 그림 2장(부기 시트, 1-2 배경)과 통과한 집 버튼 그림(4-3)을 같이 첨부해. 버튼 모양을 맞추기 쉬워. 글자는 그림에 넣지 않아. 제목·숫자는 게임이 그 위에 써.
+
+### 9-1 아이 화면 버튼 5개 (시작·다시 하기·지도로·다시 듣기·뒤로)
+
+- 파일: `ui_btn_play.webp`, `ui_btn_replay.webp`, `ui_btn_map.webp`, `ui_btn_listen.webp`, `ui_btn_back.webp`
+- 바탕: 초록 배경
+- 메모: 지금 시작·끝 화면 버튼은 글자 네모라 아이가 못 읽어. 집 버튼(4-3)·이야기 버튼(7-6)과 같은 둥근 크림 버튼으로 맞춰. 다시 듣기는 기획안대로 귀 모양이야.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Five round game buttons, the same style as the round cream home button: each a chunky round cream button with a thick soft outline and a slightly raised edge, with one simple icon in the middle: 1) a big rounded orange play triangle pointing right; 2) a round arrow going around in a circle, sky blue; 3) a small folded treasure map with a red dotted path and a little red X, cream and tan colors; 4) a cute ear with three small sound wave lines next to it, peach color; 5) a big rounded arrow pointing left, sky blue. No green anywhere. No letters. Draw the 5 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-2 숫자 카드·가방 칸·제목 리본
+
+- 파일: `ui_card.webp`, `ui_bag_slot.webp`, `ui_title_ribbon.webp`
+- 바탕: 초록 배경
+- 메모: 1-4 카드(숫자는 게임이 씀), 오른쪽 가방 띠의 도구 칸, 시작 화면 제목 '동화책 구조대'를 얹을 빈 리본이야. 지금은 다 코드가 그린 네모야.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three simple blank game interface pieces, each chunky with a thick soft outline, nothing written on them: 1) a tall blank card (3:4) made of thick cream paper with rounded corners, a thin golden border and a tiny golden star in each corner, the middle completely empty; 2) a square soft canvas pocket in light beige with stitched edges and rounded corners, empty, seen straight from the front; 3) a long wide blank ribbon banner, cream with a thin golden edge and gently curled ends, the middle long and flat and completely empty. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. No letters. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-3 서재 배경 (시작 화면 → 나중에 서재 허브)
+
+- 파일: `ui_library_bg.webp`
+- 바탕: 배경 그림
+- 메모: 기획안: 게임을 켜면 서재가 나오고, 책장의 책 한 권이 챕터 하나야. 가운데 선반 두 칸은 비워 둬. 책 표지(9-5)는 게임이 올려. 지금은 시작 화면 뒤에 깔고 그 위에 제목 리본과 시작 버튼을 올려. 프롤로그 배경(7-1)을 같이 첨부하면 같은 서재로 맞춰져.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A cozy old library at night, the same warm mood as a storybook: a big wooden bookshelf wall seen straight from the front fills the middle. Its two middle shelves are wide and completely empty (books will be added later), the outer shelves on the far left and far right have a few colorful books. On the left, a tall oval mirror with a carved wooden frame. On the right, a small round table with a closed photo album and a candle. A soft round rug on the wooden floor, a big arched window with stars and a crescent moon near the top, warm lamp light, a few tiny floating golden sparkles. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. Keep the right quarter and the bottom fifth of the picture calm and simple. No characters, no animals, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-4 종이 페이지 배경 (끝 화면·도감·이야기 다시 보기)
+
+- 파일: `ui_page_bg.webp`
+- 바탕: 배경 그림
+- 메모: '해냈어!' 끝 화면, 엉뚱 도감, 이야기 다시 보기 뒤에 깔 종이야. 잘라도 안 잘리게 꾸밈은 위아래에만.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A big sheet of soft cream watercolor paper filling the whole picture, like a page of a storybook. A gentle garland of tiny flowers, little stars and small leaves runs along the top edge and along the bottom edge only. The left and right sides and the whole middle are plain, calm and completely empty. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. No characters, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-5 책 표지 ① (챕터 1·3·4·5·7)
+
+- 파일: `ui_book_ch01.webp`, `ui_book_ch03.webp`, `ui_book_ch04.webp`, `ui_book_ch05.webp`, `ui_book_ch07.webp`
+- 바탕: 초록 배경
+- 메모: 서재 책장에 꽂을 챕터 책 앞표지야. 멈춘 책은 게임이 회색으로, 안 연 책은 리본(9-8)을 얹어. 초록이 들어간 표지(2·6)는 9-7에서 따로 해.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Five storybook front covers seen straight from the front, each a tall flat rectangle (3:4) hardcover with rounded corners and a soft golden border, one big simple picture in the middle of each, no letters: 1) rose-pink cover with a golden rose and a small castle tower, golden leaves; 2) warm orange cover with a cute wooden magic club with round bumps and two glowing paper lanterns; 3) midnight-blue cover with a sparkly glass slipper and a round golden clock; 4) sea-blue cover with a pink seashell and a curling wave; 5) cookie-brown cover with a little candy house and a red-and-white lollipop. No green anywhere. Draw the 5 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-6 책 표지 ② (챕터 8·9·10)
+
+- 파일: `ui_book_ch08.webp`, `ui_book_ch09.webp`, `ui_book_ch10.webp`
+- 바탕: 초록 배경
+- 메모: 9-5와 같은 채팅에서 이어서 하면 표지 모양이 맞춰져.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three storybook front covers in the same style as the previous covers, each a tall flat rectangle (3:4) hardcover with rounded corners and a soft golden border, one big simple picture in the middle, no letters: 1) deep red cover with a big heart playing card and a small teacup; 2) night-blue cover with a smiling sun, a smiling crescent moon and a golden rope between them; 3) mustard-yellow cover with a pair of brown boots and a hat with a big feather. No green anywhere. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-7 책 표지 ③ (챕터 2·6, 초록이 들어가서 자주 배경)
+
+- 파일: `ui_book_ch02.webp`, `ui_book_ch06.webp`
+- 바탕: 자주 배경
+- 메모: 콩나무·에메랄드에 초록이 있어서 배경을 자주로 했어.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Two storybook front covers in the same style as the previous covers, each a tall flat rectangle (3:4) hardcover with rounded corners and a soft golden border, one big simple picture in the middle, no letters: 1) sky-blue cover with a curly green beanstalk climbing up to a small castle on a white cloud; 2) emerald-green cover with a rainbow arc in red, orange, yellow, green and blue over a sparkling green gem. No pink or purple anywhere. Draw the 2 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid magenta background (#FF00FF) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 9-8 책 묶은 리본·책갈피·가리키는 손
+
+- 파일: `ui_book_ribbon.webp`, `ui_bookmark.webp`, `ui_hand_point.webp`
+- 바탕: 초록 배경
+- 메모: 아직 안 연 책 위에 얹는 리본 십자, 어제 하던 책에 꽂는 책갈피, 처음 나오는 조작을 보여 줄 손가락 (1-2 무지개 그리기 시범에도 써).
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three simple pieces, each chunky with a thick soft outline: 1) a gift ribbon cross in soft lavender satin: one vertical band and one horizontal band crossing in the middle, with a big bow on top where they cross, the whole cross taller than wide (3:4), the four open spaces between the bands completely empty; 2) a red satin bookmark ribbon hanging down with a small golden star charm at the end; 3) a cute white cartoon glove hand pointing with one finger, round and friendly. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. No letters. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
 ```
 
 ## 저장 전 검수
