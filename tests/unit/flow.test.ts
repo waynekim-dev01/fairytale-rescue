@@ -11,6 +11,7 @@ function recorder() {
     anim: async (n: string) => void calls.push(`anim:${n}`),
     outroNext: async () => void calls.push('outro_next'),
     goal: async () => void calls.push('goal'),
+    demo: async (n: string) => void calls.push(`demo:${n}`),
   };
   return { calls, h };
 }

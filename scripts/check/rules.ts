@@ -648,10 +648,25 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         err(`flow "${item}": 장면 JSON에 outro_next(장소 번호 → 끝 대사)가 없어요.`);
       if (it.kind === 'goal' && !s.goal)
         err(`flow "${item}": 장면 JSON에 goal(끝 그림: 대사와 목적지 자리)이 없어요.`);
+      if (it.kind === 'demo' && it.name === 'bag' && !s.demos?.bag)
+        err(`flow "${item}": 장면 JSON에 demos.bag(가방 시범 도구·대상)이 없어요.`);
     }
     for (const stepId of Object.keys(s.steps)) {
       if (!inFlow('play', stepId)) err(`단계 "${stepId}"가 flow에 없어요.`);
     }
+    // 시범 (v0.15): 부르는 도구·물체·연출이 있어야
+    const d = s.demos;
+    if (d?.bag) {
+      needTool(d.bag.tool, '가방 시범');
+      needObj(d.bag.target, '가방 시범', ['target']);
+      if (!inFlow('demo', 'bag')) err('demos.bag이 있는데 flow에 "demo:bag"이 없어요.');
+    }
+    if (d?.combine) {
+      needTool(d.combine.tool, '합치기 시범');
+      needTool(d.combine.onto, '합치기 시범');
+      for (const t of d.combine.after_used) needTool(t, '합치기 시범 after_used');
+    }
+    if (d?.draw) needAnim(d.draw.anim, '그리기 시범');
     for (const m of s.missions) {
       if (!inFlow('mission', m.id)) err(`미션 "${m.id}"가 flow에 없어요.`);
     }
@@ -1051,6 +1066,68 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
 
 // ───────────────────────── F. 장면 구성 ─────────────────────────
 
+/** 점 p에서 선분 a–b까지 거리 */
+function segDistance(
+  q: { x: number; y: number },
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / len2));
+  return Math.hypot(q.x - (a.x + t * dx), q.y - (a.y + t * dy));
+}
+
+/** F11: 시범 손이 정답을 보여 주는지 (가방 시범 조합, 합치기 시범 짝, 그리기 시범 선) */
+export function demoProblems(s: Scene, anchorRadius: number): string[] {
+  const out: string[] = [];
+  const d = s.demos;
+  if (!d) return out;
+  const start = new Set(
+    bagTools(s)
+      .filter((t) => !t.found_at)
+      .map((t) => t.id),
+  );
+  if (d.bag) {
+    const win = good(s).find((a) => a.tool === d.bag?.tool && a.target === d.bag?.target);
+    if (win)
+      out.push(
+        `가방 시범(${d.bag.tool} → ${d.bag.target})이 정답 "${win.id}"를 보여 줘요. 정답이 아닌 조합으로 바꿔 주세요.`,
+      );
+    if (!start.has(d.bag.tool))
+      out.push(`가방 시범 도구 "${d.bag.tool}"는 처음부터 가방에 있는 도구여야 해요.`);
+  }
+  if (d.combine) {
+    const { tool, onto } = d.combine;
+    const combo = s.combos.find(
+      (c) => (c.a === tool && c.b === onto) || (c.a === onto && c.b === tool),
+    );
+    if (combo)
+      out.push(
+        `합치기 시범(${tool} + ${onto})이 진짜 조합 "${combo.result}"를 보여 줘요. 안 붙는 짝으로 바꿔 주세요.`,
+      );
+    for (const t of [tool, onto])
+      if (!start.has(t)) out.push(`합치기 시범 도구 "${t}"는 처음부터 가방에 있는 도구여야 해요.`);
+  }
+  if (d.draw) {
+    const anchors = s.objects.filter((o) => o.role === 'draw_target');
+    for (const cue of s.anims[d.draw.anim] ?? []) {
+      if (cue.do !== 'hand_draw') continue;
+      for (const q of cue.path) {
+        for (const o of anchors) {
+          if (o.role !== 'draw_target') continue;
+          if (segDistance(q, o.a, o.b) <= anchorRadius)
+            out.push(
+              `그리기 시범 선의 점 (${q.x}, ${q.y})이 받침 "${o.id}" 사이 길에 너무 가까워요 (받침 반지름 ${anchorRadius}px 안). 정답 자리를 그려 보이면 안 돼요.`,
+            );
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function ruleF(p: Project, add: Add, lines: LineBook): void {
   const { check, mission } = p.config;
   for (const { file, data: s } of p.scenes) {
@@ -1071,6 +1148,8 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
         'warn',
       );
     }
+    // F11 시범이 정답을 보여 주지 않는다 (기획안 v0.15 R2, 설계안 5-2절 ③)
+    for (const m of demoProblems(s, p.config.draw_connect.anchor_radius_px)) e('F11', m);
     // F9 가방 칸이 모든 도구(시작·숨은·만드는 도구)를 담을 수 있다 — 칸은 도구마다 고정
     if (s.tools.length > p.config.bag.slots) {
       e(

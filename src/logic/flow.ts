@@ -9,6 +9,7 @@
  *   anim:<연출>   → 연출 하나 (PR-A2)
  *   outro_next    → 지도에서 다음에 반짝일 장소에 맞춘 끝 대사 (PR-A2)
  *   goal          → 끝 그림: 목적지 대사 + 부기가 목적지를 가리킴 (기획안 v0.15 R1)
+ *   demo:bag      → 가방 시범 (처음 한 번 — 이미 봤으면 진행자가 건너뜀, v0.15)
  * 칸 끝에 ?first(처음 할 때만) / ?replay(다시 할 때만)를 붙일 수 있다 (PR-A2, 형 결정 2026-12-04).
  * 엔진은 순서를 모르고 목록대로만 돈다.
  *
@@ -23,6 +24,7 @@ export interface FlowHandlers {
   anim(animId: string): Promise<void>;
   outroNext(): Promise<void>;
   goal(): Promise<void>;
+  demo(kind: string): Promise<void>;
 }
 
 export interface FlowOptions {
@@ -57,5 +59,6 @@ export async function runFlow(
     else if (it.kind === 'anim') await h.anim(it.name);
     else if (it.kind === 'outro_next') await h.outroNext();
     else if (it.kind === 'goal') await h.goal();
+    else if (it.kind === 'demo') await h.demo(it.name);
   }
 }

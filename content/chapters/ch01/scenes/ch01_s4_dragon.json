@@ -25,6 +25,7 @@
   },
   "outro_next": { "5": "vo_ch01_s4_outro_s5" },
   "goal": { "line": "vo_ch01_s4_goal", "at": { "x": 1600, "y": 720 } },
+  "demos": { "bag": { "tool": "fan", "target": "witch" } },
   "tools": [
     { "id": "ice_candy", "name": "얼음사탕", "kind": "food", "icon": "tool_ice_candy" },
     { "id": "blindfold", "name": "눈가리개", "kind": "tool", "icon": "tool_blindfold" },
@@ -67,7 +68,7 @@
       "done_anim": "p_invite_given"
     }
   },
-  "flow": ["line:intro?first", "line:witch_1?first", "line:witch_2?first", "goal", "line:problem", "line:look", "play:shield", "line:demo", "play:endure", "mission:m_flames", "goal", "line:ask?first", "line:try?replay", "play:solve", "revive", "line:witch_sad?first", "anim:show_invite?first", "play:invite?first", "anim:witch_happy", "line:witch_happy?first", "line:witch_sorry?first", "line:praise", "line:outro", "outro_next"],
+  "flow": ["line:intro?first", "line:witch_1?first", "line:witch_2?first", "goal", "line:problem", "line:look", "play:shield", "line:demo", "play:endure", "mission:m_flames", "goal", "demo:bag", "line:ask?first", "line:try?replay", "play:solve", "revive", "line:witch_sad?first", "anim:show_invite?first", "play:invite?first", "anim:witch_happy", "line:witch_happy?first", "line:witch_sorry?first", "line:praise", "line:outro", "outro_next"],
   "answers": [
     { "id": "ans_snow", "kind": "correct", "tool": "ice_candy", "target": "dragon_mouth", "type": "음식", "method_key": "ice_candy_snow", "anim": "a_snowflakes" },
     { "id": "ans_hide_seek", "kind": "correct", "tool": "blindfold", "target": "dragon", "type": "꾀", "method_key": "hide_and_seek_tire", "anim": "a_hide_seek" },

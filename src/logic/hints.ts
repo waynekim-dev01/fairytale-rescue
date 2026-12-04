@@ -8,8 +8,11 @@ import type { Scene } from '../content/schema/scene';
  * - 연출·대사가 나오는 동안(멈춤)은 세지 않는다.
  * - 보드게임 퍼즐 단계에서 60초가 지나면 힌트 간격이 빨라진다.
  * - 놀이 시간이 3분을 넘으면 한 번 "좁히기"를 알린다.
+ * - (v0.15) 0단계 = 8초 조작 힌트: 도구 쓰기 단계에서 아직 가방 도구를 안 집었으면 op_sec에 한 번.
+ *   정답 힌트 1·2·3단계는 0단계가 나온 뒤부터 센다. 그 전에 가방을 집으면 0단계는 없다.
  */
 export interface HintConfig {
+  op_sec: number;
   stage1_sec: number;
   stage2_sec: number;
   stage3_sec: number;
@@ -18,7 +21,7 @@ export interface HintConfig {
   board_puzzle_speedup: number;
 }
 
-export type HintEvent = { kind: 'stage'; stage: 1 | 2 | 3 } | { kind: 'narrow' };
+export type HintEvent = { kind: 'stage'; stage: 0 | 1 | 2 | 3 } | { kind: 'narrow' };
 
 export class HintClock {
   /** 마지막 의미 있는 입력 뒤로 흐른 놀이 시간 */
@@ -28,11 +31,21 @@ export class HintClock {
   private stageShown = 0;
   private narrowed = false;
   private paused = false;
+  /** 0단계(조작 힌트)를 아직 기다리나 */
+  private opPending: boolean;
 
   constructor(
     private readonly cfg: HintConfig,
     private readonly boardPuzzle: boolean,
-  ) {}
+    opHint = false,
+  ) {
+    this.opPending = opHint;
+  }
+
+  /** 가방 도구를 집었다 (탭으로 고르기·끌기) → 0단계는 없다 */
+  bagTouched(): void {
+    this.opPending = false;
+  }
 
   /** 의미 있는 입력 → 힌트 시계 처음부터 */
   reset(): void {
@@ -54,6 +67,14 @@ export class HintClock {
     this.idle += dt;
     this.played += dt;
     const out: HintEvent[] = [];
+    if (this.opPending && this.idle >= this.cfg.op_sec) {
+      // 조작 힌트 뒤부터 정답 힌트를 센다 (story-ch01 7절 [추정])
+      this.opPending = false;
+      this.idle = 0;
+      this.stageShown = 0;
+      out.push({ kind: 'stage', stage: 0 });
+      return out;
+    }
     const speed =
       this.boardPuzzle && this.played > this.cfg.board_puzzle_max_sec
         ? this.cfg.board_puzzle_speedup

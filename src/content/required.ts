@@ -83,6 +83,14 @@ export const COMMON_LINES = {
   btnMap: 'vo_common_btn_map',
   /** 미션 같이 세기 시작 — 뒤에 숫자 조각을 하나씩 (기획안 v0.13) */
   countStart: 'vo_common_count_start',
+  /** 가방 시범 시작·끝 (기획안 v0.15, 처음 들어간 장면에서 한 번) */
+  demoWatch: 'vo_common_demo_watch',
+  demoTurn: 'vo_common_demo_turn',
+  /** 합치기 시범 시작·끝 (정답 아닌 짝이 "퐁") */
+  combineTip: 'vo_common_combine_tip',
+  combineTry: 'vo_common_combine_try',
+  /** 8초 조작 힌트: 손가락이 가방을 톡톡 */
+  nudgeBag: 'vo_common_nudge_bag',
 } as const;
 
 /**

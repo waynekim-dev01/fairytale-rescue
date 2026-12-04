@@ -568,6 +568,44 @@ describe('F10. 숫자 카드에 맞는 조합이 있다', () => {
   });
 });
 
+describe('F11. 시범이 정답을 보여 주지 않는다 (기획안 v0.15)', () => {
+  it('가방 시범이 정답 조합이면', () => {
+    const issues = run((p) => {
+      const d = thorns(p).demos;
+      if (d?.bag) d.bag = { tool: 'carrot', target: 'mole_hole' };
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('합치기 시범이 진짜 조합이면', () => {
+    const issues = run((p) => {
+      const d = thorns(p).demos;
+      if (d?.combine) d.combine = { ...d.combine, tool: 'glove', onto: 'scissors' };
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('그리기 시범 선이 받침 사이를 지나면', () => {
+    const issues = run((p) => {
+      const cue = thorns(p).anims.demo_draw?.find((c) => c.do === 'hand_draw');
+      if (cue && cue.do === 'hand_draw')
+        cue.path = [
+          { x: 700, y: 900 },
+          { x: 800, y: 700 },
+        ];
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('D3: 흐름에 demo:bag이 있는데 demos.bag이 없거나, goal이 있는데 장면 goal이 없으면', () => {
+    const issues = run((p) => {
+      const s = thorns(p);
+      if (s.demos) s.demos.bag = undefined;
+      s.goal = undefined;
+    });
+    const msgs = issues.filter((i) => i.code === 'D3').map((i) => i.message);
+    expect(msgs.some((m) => m.includes('demos.bag'))).toBe(true);
+    expect(msgs.some((m) => m.includes('goal'))).toBe(true);
+  });
+});
+
 describe('M. 챕터 지도 (PR5)', () => {
   const ch01 = (p: Project) => {
     const c = p.chapters.find((x) => x.data.id === 'ch01')?.data;

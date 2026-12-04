@@ -89,6 +89,8 @@ export class SceneScreen extends Phaser.Scene {
         outroNext: () => this.outroNext(),
         // 끝 그림: 목적지 대사 + 부기가 가리킴 (기획안 v0.15 R1) — 나레이션 순위
         goal: () => this.play.goal(3),
+        // 가방 시범 (처음 한 번, v0.15)
+        demo: (kind) => this.play.demo(kind),
       },
       { replay, stopped: () => this.stopped },
     ).then(() => {

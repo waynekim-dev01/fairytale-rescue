@@ -171,12 +171,24 @@ export const Mission = z.strictObject({
 export const FlowItem = z
   .string()
   .regex(
-    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next|goal)(\?(first|replay))?$/,
-    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next, goal 중 하나예요 (끝에 ?first·?replay 가능)',
+    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next|goal|demo:bag)(\?(first|replay))?$/,
+    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next, goal, demo:bag 중 하나예요 (끝에 ?first·?replay 가능)',
   );
 
 /** 끝 그림 (기획안 v0.15 R1): 목적지 대사와 자리 — 부기가 그 자리를 가리킨다 */
 export const Goal = z.strictObject({ line: LineRef, at: Pos });
+
+/**
+ * 처음 한 번 시범 (기획안 v0.15, 설계안 5-2절 ③). 정답을 보여 주면 안 된다 (check-content F11).
+ * - bag: 손이 tool을 가방에서 끌어 target에 놓음 → 그 조합의 진짜 반응 (흐름 칸 demo:bag)
+ * - combine: 손이 tool을 onto 위로 겹쳐 "퐁" — after_used 도구를 다 써 본 뒤 또는 놀이 시간이 지나면
+ * - draw: 연출 하나 (손이 빈 곳에 선을 그음) — 엉뚱한 반응을 몇 번 봤거나 놀이 시간이 지나면
+ */
+export const Demos = z.strictObject({
+  bag: z.strictObject({ tool: Id, target: Id }).optional(),
+  combine: z.strictObject({ tool: Id, onto: Id, after_used: z.array(Id).min(1) }).optional(),
+  draw: z.strictObject({ anim: Id }).optional(),
+});
 
 export const SceneSchema = z.strictObject({
   id: Id,
@@ -196,6 +208,8 @@ export const SceneSchema = z.strictObject({
   outro_next: z.record(z.string().regex(/^\d$/), LineRef).optional(),
   /** 끝 그림: 흐름 칸 goal, 귀 버튼, 부기 첫 누르기가 쓴다 (v0.15) */
   goal: Goal.optional(),
+  /** 처음 한 번 시범 (v0.15) */
+  demos: Demos.optional(),
   tools: z.array(Tool).min(1),
   combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
   objects: z.array(SceneObject).min(1),
