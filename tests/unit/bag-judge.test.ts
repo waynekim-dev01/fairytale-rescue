@@ -130,10 +130,42 @@ describe('판정: 도구 × 대상', () => {
     });
   });
 
-  it('맨손: 대상의 맨손 반응, 두 번째부터 부기가 가방을 가리킴', () => {
-    const first = judgeUse(thorns, fallbacks, null, 'thorn_wall', 1, 2);
-    expect(first).toEqual({ kind: 'bare', anim: 'b_thorn_poke', common: false, pointBag: false });
-    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 2, 2)).toMatchObject({ pointBag: true });
+  it('맨손: 대상의 맨손 반응, 두 번째부터 부기가 가방을 가리킴 (반응 하나짜리 대상)', () => {
+    const first = judgeUse(thorns, fallbacks, null, 'mole_hole', 1, 2);
+    expect(first).toEqual({ kind: 'bare', anim: 'b_mole_peek', common: false, pointBag: false });
+    expect(judgeUse(thorns, fallbacks, null, 'mole_hole', 2, 2)).toMatchObject({ pointBag: true });
+  });
+
+  it('맨손 반응 목록: 첫 번째·두 번째가 다르고, 가방 가리키기는 목록을 다 본 다음 번부터 (v0.15)', () => {
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 1, 2)).toMatchObject({
+      anim: 'b_thorn_poke',
+      pointBag: false,
+    });
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 2, 2)).toMatchObject({
+      anim: 'b_thorn_hurt',
+      pointBag: false,
+    });
+    expect(judgeUse(thorns, fallbacks, null, 'thorn_wall', 3, 2)).toMatchObject({
+      anim: 'b_thorn_hurt',
+      pointBag: true,
+    });
+  });
+
+  it('음식을 살아 있지 않은 대상에 쓰면 "여긴 먹을 입이 없네!", 살아 있으면 냠냠 (v0.15)', () => {
+    expect(judgeUse(dragon, fallbacks, 'ice_candy', 'fountain_lever', 0, 2)).toEqual({
+      kind: 'fallback',
+      anim: 'g_no_mouth',
+      common: true,
+    });
+    expect(judgeUse(dragon, fallbacks, 'cake', 'witch', 0, 2)).toEqual({
+      kind: 'fallback',
+      anim: 'g_munch',
+      common: true,
+    });
+    // 음식이 아닌 도구는 살아 있든 없든 그대로
+    expect(judgeUse(dragon, fallbacks, 'fan', 'fountain_lever', 0, 2)).toMatchObject({
+      anim: 'g_whoosh',
+    });
   });
 
   it('맨손 정답: 1-4 분수 레버 (형 결정 8)', () => {

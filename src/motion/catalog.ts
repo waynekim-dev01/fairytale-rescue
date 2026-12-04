@@ -45,8 +45,20 @@ export const PRESETS: Record<string, PresetInfo> = {
     params: { overshoot: [1, 1.6], dur_sec: [0.05, 2] },
     strength: 'overshoot',
   },
+  // 기획안 v0.15 "엉뚱함은 한 걸음 + 말로만 X": 쑥 커졌다 돌아오기, 부르르 떨기
+  grow: {
+    title: '쑥',
+    ready: true,
+    params: { scale: [1, 1.5], hold_sec: [0, 6], dur_sec: [0.05, 2] },
+    strength: 'scale',
+  },
+  wiggle: {
+    title: '부르르',
+    ready: true,
+    params: { amp_px: [0, 30], dur_sec: [0.1, 3] },
+    strength: 'amp_px',
+  },
   // 이름만 예약 (기획안 9장 기본 프리셋 나머지)
-  wiggle: { title: '부르르', ready: false, params: {} },
   hop: { title: '깡충', ready: false, params: {} },
   blink: { title: '깜빡', ready: false, params: { period_sec: [0.34, 10] }, flashes: true },
   talk: { title: '말하기', ready: false, params: {} },

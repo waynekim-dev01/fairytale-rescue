@@ -39,6 +39,8 @@ const NumberCardsParams = z
     cards: z.array(z.number().int().min(1).max(9)).min(3),
     pick: z.number().int().min(2),
     target_sum: z.number().int().min(2).optional(),
+    /** 카드를 config number_cards.help_line_sec 동안 안 누르면 하는 도움 대사 (v0.15 "하나 다음엔 뭐가 올까?") */
+    help_line: z.string().min(1).optional(),
   })
   .superRefine((p, ctx) => {
     if (p.pick > p.cards.length) {

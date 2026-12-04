@@ -134,6 +134,7 @@
     card_y_px: 640, // 카드 줄 가운데 높이 (화면 위에서) [추정]
     lift_px: 50, // 고른 카드가 위로 들리는 거리 [추정]
     help_step_sec: 0.8, // 부기가 카드를 하나씩 짚는 간격 [추정]
+    help_line_sec: 10, // 카드를 이만큼 안 누르면 도움 대사 (장면 JSON help_line, story-ch01 7절 "10초 막히면")
   },
 
   // ── 힌트 ──
@@ -183,6 +184,7 @@
     wait_sec: { short: 0.3, mid: 0.7, long: 1.5 }, // 장면 JSON의 "wait" 길이 이름 [추정]
     particles: { few: 8, some: 20, many: 40 }, // 장면 JSON의 파티클 양 이름 [추정]
     hero_walk_px_per_sec: 900, // 구조대원 걷는 빠르기 [추정]
+    tool_visit_fly_sec: 0.45, // 연출 tool_visit: 대상에 부딪힌 도구가 가방 칸으로 날아 돌아가는 시간 (v0.15) [추정]
   },
 
   // ── 멈춘 장면 (9장 움직임 설계) ──
@@ -208,6 +210,8 @@
     breathe: { scale: 0.02, period_sec: 3.2 }, // 숨쉬기: 커지는 정도, 한 번 숨쉬는 시간
     sway: { deg: 3, period_sec: 2.8 }, // 흔들: 기우는 각도, 한 번 오가는 시간
     pop: { overshoot: 1.2, dur_sec: 0.3 }, // 팝: 살짝 넘치는 크기, 길이
+    grow: { scale: 1.2, hold_sec: 3, dur_sec: 0.5 }, // 쑥: 커지는 크기, 커진 채 머무는 시간, 커지는·돌아오는 시간 (v0.15 덤불 "1.2배, 3초 뒤")
+    wiggle: { amp_px: 8, dur_sec: 1 }, // 부르르: 좌우 떨림 폭, 길이 (v0.15 마녀 으슬으슬·덤불 움찔) [추정]
   },
 
   // ── 안전 (장면 JSON으로 넘을 수 없음) ──

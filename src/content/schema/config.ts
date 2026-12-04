@@ -113,6 +113,7 @@ export const GameConfigSchema = z.strictObject({
     card_y_px: pos,
     lift_px: nonneg,
     help_step_sec: pos,
+    help_line_sec: pos,
   }),
   hint: z.strictObject({
     op_sec: pos,
@@ -154,6 +155,7 @@ export const GameConfigSchema = z.strictObject({
     wait_sec: z.strictObject({ short: pos, mid: pos, long: pos }),
     particles: z.strictObject({ few: count, some: count, many: count }),
     hero_walk_px_per_sec: pos,
+    tool_visit_fly_sec: pos,
   }),
   still: z.strictObject({
     saturation: ratio,

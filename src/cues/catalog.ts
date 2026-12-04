@@ -10,10 +10,14 @@ import { PARTICLE_KINDS } from '../motion/catalog';
  * 공통 반응(content/common/fallbacks.json)에서는 "$target"(누른 대상)도 쓸 수 있다.
  */
 export const ObjRef = z.union([Id, z.literal('$target')]);
+/** 움직임 큐에서는 구조대원도 움직일 수 있다: "$hero" (v0.15 — "앗, 따가워!" 하며 손 털기) */
+export const MotionRef = z.union([Id, z.literal('$target'), z.literal('$hero')]);
+/** 도구 칸: 도구 ID 또는 "$tool"(지금 쓴 도구, v0.15) */
+export const ToolRef = z.union([Id, z.literal('$tool')]);
 
 /** 움직임 큐: 프리셋 이름 + 조절값 숫자만 허용 */
 export const MotionCue = z
-  .object({ do: z.literal('motion'), obj: ObjRef, preset: z.string() })
+  .object({ do: z.literal('motion'), obj: MotionRef, preset: z.string() })
   .catchall(z.union([z.number(), z.string()]))
   .superRefine(numericParams(['do', 'obj', 'preset']));
 
@@ -40,6 +44,14 @@ export const Cue = z.union([
     z.strictObject({ do: z.literal('take_tool'), tool: Id }),
     // 그리기 시범: 가리키는 손이 path를 따라 선을 그어 보이고 사라짐 (그림 3차). 정답 자리는 피해서
     z.strictObject({ do: z.literal('hand_draw'), path: z.array(Pos).min(2) }),
+    // 쓴 도구가 대상 자리에 나타나 프리셋대로 움직이고(burst 파티클) 가방 칸으로 톡 돌아감 (v0.15)
+    z.strictObject({
+      do: z.literal('tool_visit'),
+      tool: ToolRef,
+      at: ObjRef,
+      preset: z.string().optional(),
+      burst: z.enum(PARTICLE_KINDS).optional(),
+    }),
   ]),
 ]);
 export type Cue = z.infer<typeof Cue>;
@@ -59,5 +71,23 @@ export const CUE_NAMES = [
   'style_drawing',
   'give_tool',
   'take_tool',
+  'hand_draw',
+  'tool_visit',
+] as const;
+
+/**
+ * 화면 변화 큐 (기획안 v0.17 "말로만 X", 설계안 5-2절 ⑨): 단서·엉뚱한 반응 연출에 하나 이상 있어야 한다.
+ * move_hero·line·sfx·wait만 있으면 말로만 일어나는 반응이다.
+ */
+export const VISIBLE_CUES = [
+  'motion',
+  'particles',
+  'swap',
+  'show',
+  'hide',
+  'tool_visit',
+  'shake',
+  'revive',
+  'style_drawing',
   'hand_draw',
 ] as const;

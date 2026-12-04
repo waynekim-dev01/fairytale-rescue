@@ -26,10 +26,12 @@ import {
   subtitleLength,
   visibleLength,
 } from '../../src/content/schema/tables';
-import type { Cue } from '../../src/cues/catalog';
+import { type Cue, VISIBLE_CUES } from '../../src/cues/catalog';
 import { DEVICE_NAMES, INTERACTIONS } from '../../src/interactions/catalog';
 import { type CardVariant, findValidPick } from '../../src/logic/cards';
 import { parseFlowItem } from '../../src/logic/flow';
+import { bareAnims } from '../../src/logic/judge';
+import { stageSpan } from '../../src/logic/layout';
 import { missionAnswer } from '../../src/logic/mission';
 import { PARTICLE_KINDS, PRESETS, particleAssetId } from '../../src/motion/catalog';
 import { nameProblems, specProblems } from './asset-rules';
@@ -429,6 +431,8 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
     if (cue.do === 'sfx') refs.push({ id: cue.id, what: `연출 ${animId} 효과음` });
     if (cue.do === 'particles')
       refs.push({ id: particleAssetId(cue.kind), what: `연출 ${animId} 파티클` });
+    if (cue.do === 'tool_visit' && cue.burst)
+      refs.push({ id: particleAssetId(cue.burst), what: `연출 ${animId} 파티클` });
   }
   return refs;
 }
@@ -443,6 +447,8 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
     for (const use of st.interactions) {
       if (use.type === 'tap_go' && typeof use.line === 'string')
         refs.push({ id: use.line, what: `단계 ${stepId} 콕 누르기 대사` });
+      if (use.type === 'number_cards' && typeof use.help_line === 'string')
+        refs.push({ id: use.help_line, what: `단계 ${stepId} 숫자 카드 도움 대사` });
     }
   }
   const hintSets = [
@@ -512,6 +518,16 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
           code: 'D3',
           level: 'error',
           where: `fallbacks.by_kind.${kind}`,
+          file: p.fallbacks.file,
+          message: `연출 "${anim}"이 없어요.`,
+        });
+    }
+    for (const [kind, anim] of Object.entries(fb.by_kind_thing ?? {})) {
+      if (!fb.anims[anim])
+        add({
+          code: 'D3',
+          level: 'error',
+          where: `fallbacks.by_kind_thing.${kind}`,
           file: p.fallbacks.file,
           message: `연출 "${anim}"이 없어요.`,
         });
@@ -613,7 +629,8 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
       needAnim(a.anim, `답 ${a.id}`);
     }
     for (const o of s.objects) {
-      if (o.role === 'target') needAnim(o.bare_hand, `물체 ${o.id}의 맨손 반응`);
+      if (o.role === 'target')
+        for (const a of bareAnims(o)) needAnim(a, `물체 ${o.id}의 맨손 반응`);
       if (o.role === 'prank' || o.role === 'deco') needAnim(o.anim, `물체 ${o.id}`);
       if (o.role === 'clue') for (const a of o.anims) needAnim(a, `단서 ${o.id}`);
       if (o.role === 'target' && o.voice && !(o.voice in p.config.voice.speakers))
@@ -684,10 +701,12 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
           needObj(use.target, `콕 누르기 조작`);
       }
     }
+    if (s.idle_clue) needAnim(s.idle_clue, '가만히 단서(idle_clue)');
     for (const { animId, cue } of allCues(s)) {
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
+      if (cue.do === 'tool_visit' && cue.tool !== '$tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
-      if (ref && ref !== '$target') needObj(ref, `연출 ${animId}`);
+      if (ref && ref !== '$target' && ref !== '$hero') needObj(ref, `연출 ${animId}`);
     }
     if (p.chapters.every((c) => c.data.id !== s.chapter)) {
       err(`챕터 "${s.chapter}"의 chapter.json이 없어요.`);
@@ -1355,6 +1374,8 @@ function ruleG(p: Project, add: Add, lines: LineBook): void {
         specs.push({ spec: cue, preset: cue.preset, where: `연출 ${animId}` });
       if (cue.do === 'show' && cue.preset)
         specs.push({ spec: {}, preset: cue.preset, where: `연출 ${animId}` });
+      if (cue.do === 'tool_visit' && cue.preset)
+        specs.push({ spec: {}, preset: cue.preset, where: `연출 ${animId}` });
       if (cue.do === 'particles' && !(PARTICLE_KINDS as readonly string[]).includes(cue.kind)) {
         add({
           code: 'G1',
@@ -1423,6 +1444,13 @@ function ruleG(p: Project, add: Add, lines: LineBook): void {
             d.dur_sec ??
             d.period_sec ??
             0;
+        } else if (cue.do === 'tool_visit') {
+          // 나타남(팝) + 프리셋 + 가방으로 날아감
+          const d = config.presets[cue.preset ?? ''] ?? {};
+          t +=
+            (config.presets.pop?.dur_sec ?? 0) +
+            (cue.preset ? (d.dur_sec ?? d.period_sec ?? 0) : 0) +
+            config.anim.tool_visit_fly_sec;
         } else if (cue.do === 'wait') {
           t += config.anim.wait_sec[cue.len];
         } else if (cue.do === 'line') {
@@ -1661,6 +1689,131 @@ function ruleM(p: Project, add: Add): void {
 
 // ───────────────────────── 실행 ─────────────────────────
 
+// ───────────────────────── K. 장면 점검표 "데이터로 막기" (기획안 v0.17, 설계안 5-2절 ⑨) ─────────────────────────
+
+/** 화면에 무언가 보이는 큐가 하나라도 있나 (없으면 말로만 일어나는 반응) */
+function hasVisible(cues: readonly Cue[] | undefined): boolean {
+  return !!cues?.some((c) => (VISIBLE_CUES as readonly string[]).includes(c.do));
+}
+
+/** 장면 안에서 아이의 손짓·기다림으로 나오는 연출 (단서가 될 수 있는 곳) */
+function clueCallers(s: Scene): Set<string> {
+  const out = new Set<string>();
+  for (const o of s.objects) {
+    for (const a of bareAnims(o)) out.add(a);
+    if (o.role === 'clue') for (const a of o.anims) out.add(a);
+  }
+  if (s.idle_clue) out.add(s.idle_clue);
+  for (const a of s.answers) if (a.kind === 'silly') out.add(a.anim);
+  if (s.demos?.draw) out.add(s.demos.draw.anim);
+  return out;
+}
+
+function ruleK(p: Project, add: Add): void {
+  const { screen, bag } = p.config;
+  for (const { file, data: s } of p.scenes) {
+    const e = (code: string, message: string, fix?: string, level: 'error' | 'warn' = 'error') =>
+      add({ code, level, where: s.id, file, message, fix });
+
+    // K1 끝 그림 (점검표 1)
+    if (!s.goal) {
+      e(
+        'K1',
+        '끝 그림(goal)이 없어요. 무엇을 하면 끝나는지 대사와 목적지 자리가 있어야 해요 (기획안 4장 장면 점검표 1).',
+        '장면 JSON에 "goal": { "line": "대사 ID", "at": { "x": 0, "y": 0 } } 를 넣고 flow에 "goal" 칸을 넣어 주세요.',
+      );
+    } else {
+      if (!s.flow.map(parseFlowItem).some((it) => it.kind === 'goal'))
+        e(
+          'K1',
+          'flow에 "goal"(끝 그림) 칸이 없어서 장면을 열 때 목적지를 안 보여 줘요.',
+          'flow에서 문제 대사 앞에 "goal"을 넣어 주세요.',
+        );
+      const span = stageSpan(bag.side, bag.width_px, screen.design_width);
+      const bottom = screen.design_height * (1 - screen.subtitle_band);
+      const { x, y } = s.goal.at;
+      if (x < span.x0 || x > span.x1 || y < 0 || y > bottom)
+        e('K1', `끝 그림 목적지 (${x}, ${y})가 무대 밖이에요 (가방 띠나 아래 자막 자리).`);
+      for (const o of s.objects) {
+        if (o.role !== 'target') continue;
+        if (Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2)
+          e(
+            'K1',
+            `끝 그림 목적지 (${x}, ${y})가 대상 "${o.name}"(${o.id}) 상자 안이에요. 그 물체 뒤에 가려져 안 보일 수 있어요.`,
+            '화면에서 목적지가 보이는지 확인해 주세요 (점검표 1 "목적지가 화면에 보인다").',
+            'warn',
+          );
+      }
+    }
+
+    // K4 정답마다 단서 (점검표 4)
+    const callers = clueCallers(s);
+    for (const a of s.answers) {
+      if (a.kind === 'silly') continue;
+      if (!a.clue) {
+        e(
+          'K4',
+          `정답 "${a.id}"에 단서(clue)가 없어요. 맨손으로 만지거나 기다리면 그 정답의 이유가 보이고 들려야 해요 (점검표 4).`,
+          '"clue": { "anims": ["맨손·기다림 반응 연출 ID"], "note": "무엇이 보이고 들리나" } 를 넣어 주세요.',
+        );
+        continue;
+      }
+      if (a.clue.anims.length === 0 && a.tool !== 'hand')
+        e(
+          'K4',
+          `정답 "${a.id}"의 단서 연출(clue.anims)이 비었어요. 비워도 되는 건 맨손 정답뿐이에요.`,
+        );
+      for (const anim of a.clue.anims) {
+        const cues = s.anims[anim];
+        if (!cues) {
+          e('K4', `정답 "${a.id}"의 단서 연출 "${anim}"이 anims에 없어요.`);
+          continue;
+        }
+        if (!callers.has(anim))
+          e(
+            'K4',
+            `정답 "${a.id}"의 단서 연출 "${anim}"을 부르는 곳이 없어요 (맨손 반응·가만히 단서·단서 물체·엉뚱한 답·그리기 시범 중 하나여야 해요).`,
+          );
+        if (!hasVisible(cues))
+          e(
+            'K4',
+            `단서 연출 "${anim}"에 화면 변화(움직임·파티클·그림 바꾸기 등)가 없어요. 말로만 나오면 안 돼요.`,
+          );
+      }
+    }
+
+    // K6 엉뚱함은 화면에 (점검표 6·7)
+    for (const a of s.answers) {
+      if (a.kind !== 'silly') continue;
+      if (!a.change)
+        e(
+          'K6',
+          `엉뚱한 답 "${a.id}"에 화면 변화 설명(change)이 없어요 (점검표 6 "필요한 그림·움직임을 같이 적는다").`,
+          '"change": "화면에 보이는 변화 한 줄" 을 넣어 주세요.',
+        );
+      if (s.anims[a.anim] && !hasVisible(s.anims[a.anim]))
+        e(
+          'K6',
+          `엉뚱한 답 연출 "${a.anim}"에 화면 변화(움직임·파티클·그림 바꾸기 등)가 없어요. 말로만 나오면 안 돼요.`,
+        );
+    }
+  }
+  const fb = p.fallbacks;
+  if (fb) {
+    for (const [id, cues] of Object.entries(fb.data.anims)) {
+      if (!hasVisible(cues))
+        add({
+          code: 'K6',
+          level: 'error',
+          where: `fallbacks.anims.${id}`,
+          file: fb.file,
+          message:
+            '공통 반응에 화면 변화(움직임·파티클·그림 바꾸기 등)가 없어요. 말로만 나오면 안 돼요.',
+        });
+    }
+  }
+}
+
 export function runChecks(p: Project): Issue[] {
   const issues: Issue[] = [...p.loadIssues];
   const add: Add = (i) => issues.push(i);
@@ -1672,6 +1825,7 @@ export function runChecks(p: Project): Issue[] {
   ruleE(p, add, lines);
   ruleF(p, add, lines);
   ruleG(p, add, lines);
+  ruleK(p, add);
   ruleH(p, add, lines);
   ruleM(p, add);
   ruleS(p, add, lines);

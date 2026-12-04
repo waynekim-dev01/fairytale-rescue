@@ -126,6 +126,47 @@ export async function playOnce(
       });
       break;
     }
+    case 'grow': {
+      // 쑥 커지는 동안만 기다리고, 잠시 뒤 돌아오기는 뒤에서 (그동안 아이가 계속 할 수 있게 — v0.15)
+      const k = p.scale ?? 1.2;
+      const ms = (p.dur_sec ?? 0.5) * 1000;
+      await tween(scene, {
+        targets: target,
+        scaleX: b.sx * k,
+        scaleY: b.sy * k,
+        duration: ms,
+        ease: 'Back.easeOut',
+      });
+      if (!stillMine()) return;
+      scene.tweens.add({
+        targets: target,
+        scaleX: b.sx,
+        scaleY: b.sy,
+        delay: (p.hold_sec ?? 3) * 1000,
+        duration: ms,
+        ease: 'Sine.easeInOut',
+      });
+      // 돌아오기가 끝날 때까지 이 움직임이 그림을 맡는다 (제자리로 바로 돌리지 않음)
+      return;
+    }
+    case 'wiggle': {
+      // 좌우로 잘게 떨다가 잦아듦 (밝기는 안 바뀜 — 번쩍임 규칙과 상관없음). 1초에 8번 오감
+      const amp = p.amp_px ?? 8;
+      const sec = p.dur_sec ?? 1;
+      const t = { k: 0 };
+      await tweenAsync(scene, {
+        targets: t,
+        k: 1,
+        duration: sec * 1000,
+        ease: 'Linear',
+        onUpdate: () => {
+          // 그새 다른 움직임이 이 그림을 맡았으면 손대지 않는다
+          if (stillMine())
+            target.setX(b.x + amp * Math.sin(t.k * sec * 8 * Math.PI * 2) * (1 - t.k));
+        },
+      });
+      break;
+    }
     default:
       break;
   }

@@ -38,10 +38,10 @@ test.describe('1-4 마녀와 용', () => {
     await g.use('blindfold', 'witch');
     await g.use('ice_candy', 'dragon_mouth');
     expect(await g.attempts()).toEqual([
-      { result: 'silly', answer: 'sil_fire_crown' },
-      { result: 'silly', answer: 'sil_cream_fountain' },
-      { result: 'silly', answer: 'sil_snowman_hat' },
-      { result: 'silly', answer: 'sil_witch_flowers' },
+      { result: 'silly', answer: 'sil_fan_fire' },
+      { result: 'silly', answer: 'sil_cake_splash' },
+      { result: 'silly', answer: 'sil_candy_shiver' },
+      { result: 'silly', answer: 'sil_blind_wobble' },
       { result: 'correct', answer: 'ans_snow' },
     ]);
     await g.untilEnd();

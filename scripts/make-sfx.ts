@@ -80,6 +80,12 @@ export const RECIPES: Recipe[] = [
     sec: 0.4,
     expr: '0.3*sin(2*PI*(760-700*t)*t)*exp(-8*t)',
   },
+  {
+    id: 'sfx_silly_growl_01',
+    what: '배에서 꼬르륵 (낮게 꾸르륵거리다 잦아듦, v0.15 1-4 용)',
+    sec: 1.1,
+    expr: '0.3*sin(2*PI*(95+40*sin(2*PI*7*t))*t)*(0.6+0.4*sin(2*PI*5*t))*exp(-2.2*t)*(1-exp(-30*t))',
+  },
 ];
 
 const ROOT = 'assets/audio/sfx';

@@ -431,7 +431,7 @@ stateDiagram-v2
 
 - **단서 연출이 실제로 나오는지:** `clue.anims`의 연출은 장면 안에서 부르는 곳이 있어야 한다 — 대상의 맨손 반응(`bare_hand`, 목록 포함), 가만히 단서(`idle_clue`), 단서 물체(`role: clue`의 `anims`), 엉뚱한 답(예: 가위만 쓰면 "따가워" → 큰 가위의 단서), 그리기 시범(`demos.draw.anim`). 기획안 v0.17은 "맨손 반응이나 기다리면 나오는 반응"이라 적었지만, `story-ch01.md` 7절 1-2 표가 큰 가위·무지개 다리의 단서를 엉뚱한 반응과 시범으로 정했으므로 그 둘도 받는다 \[설계 결정, 16-1\].
 - **맨손 정답(`"tool": "hand"`)은 `anims`를 비워도 된다** — 만지는 것 자체가 정답이라서(1-4 분수 레버, `story-ch01.md` 7절 "레버를 누르는 게 곧 정답이라 그대로"). `note`는 적는다.
-- **"화면 변화 큐":** `motion`·`particles`·`swap`·`show`·`hide`·`tool_visit`·`shake`·`revive`·`style_drawing` 중 하나. `move_hero`·`line`·`sfx`·`wait`만 있으면 말로만 일어나는 반응이다. 단서 연출과 엉뚱한 답 연출, 공통 반응(`fallbacks.json`)에 하나 이상 있어야 한다.
+- **"화면 변화 큐":** `motion`·`particles`·`swap`·`show`·`hide`·`tool_visit`·`shake`·`revive`·`style_drawing`·`hand_draw` 중 하나. `move_hero`·`line`·`sfx`·`wait`만 있으면 말로만 일어나는 반응이다. 단서 연출과 엉뚱한 답 연출, 공통 반응(`fallbacks.json`)에 하나 이상 있어야 한다.
 - **끝 그림이 보이는지:** 목적지 자리가 무대 밖(가방 띠·아래 자막 자리)이면 오류. 대상 물체 상자 안이면 "그 물체 뒤에 가려질 수 있어요" **경고** — 엔진은 그림의 투명한 곳을 모르므로 사람이 화면에서 확인한다(1-4 둥근 문이 용 뒤에 가려진 것이 이 경우, 16-3 \[확인필요\]).
 - `change`·`note`는 사람이 읽는 글이다. 엔진은 쓰지 않고, check-content는 비었는지만 본다(대사와 맞는지는 기획 리뷰에서).
 

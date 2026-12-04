@@ -32,7 +32,13 @@ export const SceneObject = z.discriminatedUnion('role', [
     name: z.string().min(1),
     img: AssetId,
     ...Box,
-    bare_hand: Id.optional(),
+    /**
+     * 맨손 반응: 연출 하나, 또는 목록 — 첫 번째로 만지면 첫 연출, 두 번째부터 다음 것,
+     * 끝까지 가면 마지막 것 (v0.15 "정답엔 단서가 먼저": 덤불 두 번째 "가지가 아파 보여")
+     */
+    bare_hand: z.union([Id, z.array(Id).min(1)]).optional(),
+    /** 살아 있음 — 음식 공통 반응을 "먹을 입이 없네!"가 아니라 "냠냠"으로 (v0.15) */
+    living: z.literal(true).optional(),
     /** 이 물체가 말하는 화자 (대사표 화자 칸) — 그 화자의 대사가 나오면 이 물체가 들썩 (PR-A2) */
     voice: z.string().min(1).optional(),
     alive: MotionSpec.optional(),
@@ -119,6 +125,11 @@ const GoodAnswer = z.strictObject({
   anim: Id,
   /** method_key가 다른 답과 겹쳐도 되는 이유 (예: 원작 재현) — 기획안 10장 */
   shared_reason: z.string().min(1).optional(),
+  /**
+   * 단서 (기획안 v0.17 점검표 4 "정답마다 단서", 설계안 5-2절 ⑨): 그 정답의 이유가 보이고 들리는 연출과
+   * 사람이 읽는 한 줄. 빠지면 check-content K4 오류. 맨손 정답은 anims를 비워도 됨
+   */
+  clue: z.strictObject({ anims: z.array(Id), note: z.string().min(1) }).optional(),
 });
 
 const SillyAnswer = z.strictObject({
@@ -128,6 +139,8 @@ const SillyAnswer = z.strictObject({
   target: Id.optional(),
   via: DrawVia.optional(),
   anim: Id,
+  /** 화면에 보이는 변화 한 줄 (기획안 v0.17 점검표 6·7, 설계안 5-2절 ⑨). 빠지면 check-content K6 오류 */
+  change: z.string().min(1).optional(),
 });
 
 export const Answer = z
@@ -210,6 +223,8 @@ export const SceneSchema = z.strictObject({
   goal: Goal.optional(),
   /** 처음 한 번 시범 (v0.15) */
   demos: Demos.optional(),
+  /** 도구 쓰기 단계에서 가만히 config clue.idle_sec초면 나오는 단서 연출 (v0.15, 1-4 꼬르륵) */
+  idle_clue: Id.optional(),
   tools: z.array(Tool).min(1),
   combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
   objects: z.array(SceneObject).min(1),
@@ -278,6 +293,8 @@ export type Chapter = z.infer<typeof ChapterSchema>;
 /** 도구 종류별 공통 반응 (content/common/fallbacks.json) */
 export const FallbacksSchema = z.strictObject({
   by_kind: z.record(ToolKind, Id),
+  /** 살아 있지 않은 대상에 쓸 때 종류별 반응 (v0.15: 음식 → "여긴 먹을 입이 없네!") */
+  by_kind_thing: z.partialRecord(ToolKind, Id).optional(),
   bare_hand: Id,
   pickup: Id,
   anims: z.record(Id, z.array(Cue).min(1)),

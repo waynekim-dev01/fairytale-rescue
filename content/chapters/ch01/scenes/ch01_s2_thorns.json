@@ -35,8 +35,9 @@
   "objects": [
     { "id": "cloud_1", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_01", "x": 450, "y": 190, "w": 420, "h": 170, "alive": { "preset": "bob", "amp_px": 10 } },
     { "id": "cloud_2", "role": "deco", "name": "구름", "img": "ch01_s2_obj_cloud_02", "x": 1500, "y": 140, "w": 380, "h": 150, "alive": { "preset": "bob", "amp_px": 8, "period_sec": 3 } },
-    { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1300, "y": 680, "w": 1000, "h": 470, "bare_hand": "b_thorn_poke", "alive": { "preset": "sway", "deg": 2 } },
-    { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 920, "y": 1030, "w": 300, "h": 160, "bare_hand": "b_mole_peek" },
+    { "id": "thorn_wall", "role": "target", "name": "가시덤불", "img": "ch01_s2_obj_thorns_before", "x": 1300, "y": 680, "w": 1000, "h": 470, "bare_hand": ["b_thorn_poke", "b_thorn_hurt"], "alive": { "preset": "sway", "deg": 2 } },
+    { "id": "mole_hole", "role": "target", "name": "두더지 굴", "img": "ch01_s2_obj_mole_hole", "x": 920, "y": 1030, "w": 300, "h": 160, "bare_hand": "b_mole_peek", "living": true },
+    { "id": "mole", "role": "deco", "name": "두더지", "img": "ch01_s2_obj_mole", "x": 925, "y": 965, "w": 190, "h": 156, "hidden": true, "touch": false },
     { "id": "witch_ribbon", "role": "clue", "name": "보라 리본", "img": "ch01_s2_obj_ribbon", "x": 1880, "y": 990, "w": 140, "h": 136, "anims": ["c_ribbon_1", "c_ribbon_2"] },
     { "id": "sky_anchor", "role": "draw_target", "name": "하늘 받침", "a": { "x": 744, "y": 1168 }, "b": { "x": 748, "y": 364 } },
     { "id": "grass_tuft", "role": "hide_spot", "name": "풀숲", "img": "ch01_s2_obj_grass_tuft", "x": 2020, "y": 1110, "w": 300, "h": 200 },
@@ -52,14 +53,19 @@
   },
   "flow": ["line:intro?first", "line:intro_why?first", "goal", "demo:bag", "line:problem?first", "line:try?replay", "play:solve", "revive", "mission:m_flowers", "line:praise", "outro_next"],
   "answers": [
-    { "id": "ans_bridge", "kind": "correct", "via": "draw:sky_anchor", "type": "그리기", "method_key": "draw_rainbow_bridge", "anim": "a_rainbow_bridge" },
-    { "id": "ans_mole", "kind": "correct", "tool": "carrot", "target": "mole_hole", "type": "동물 친구", "method_key": "mole_tunnel", "anim": "a_mole_tunnel" },
-    { "id": "ans_cut", "kind": "correct", "tool": "big_scissors", "target": "thorn_wall", "type": "만들기", "method_key": "glove_scissors_cut", "anim": "a_cut_path" },
-    { "id": "ans_bandage", "kind": "hidden", "tool": "bandage", "target": "thorn_wall", "type": "마음", "method_key": "bandage_thorns", "anim": "a_thorns_thank" },
-    { "id": "sil_carrot_thorns", "kind": "silly", "tool": "carrot", "target": "thorn_wall", "anim": "s_thorn_crunch" },
-    { "id": "sil_water_thorns", "kind": "silly", "tool": "watering_can", "target": "thorn_wall", "anim": "s_thorn_beard" },
-    { "id": "sil_scissors_thorns", "kind": "silly", "tool": "scissors", "target": "thorn_wall", "anim": "s_scissors_stuck" },
-    { "id": "sil_bandage_mole", "kind": "silly", "tool": "bandage", "target": "mole_hole", "anim": "s_mole_doctor" }
+    { "id": "ans_bridge", "kind": "correct", "via": "draw:sky_anchor", "type": "그리기", "method_key": "draw_rainbow_bridge", "anim": "a_rainbow_bridge",
+      "clue": { "anims": ["demo_draw"], "note": "엉뚱한 반응 2번 또는 40초 뒤 손이 하늘 빈 곳에 선을 그으며 '손가락으로 그림도 그릴 수 있어!' + 15초 힌트 때 받침 두 곳이 희미하게" } },
+    { "id": "ans_mole", "kind": "correct", "tool": "carrot", "target": "mole_hole", "type": "동물 친구", "method_key": "mole_tunnel", "anim": "a_mole_tunnel",
+      "clue": { "anims": ["b_mole_peek"], "note": "굴을 만지면 두더지가 고개를 쏙 내밀고 '똑똑, 누구 있어요?'" } },
+    { "id": "ans_cut", "kind": "correct", "tool": "big_scissors", "target": "thorn_wall", "type": "만들기", "method_key": "glove_scissors_cut", "anim": "a_cut_path",
+      "clue": { "anims": ["s_scissors_ouch", "s_glove_pat"], "note": "가위만 쓰면 '앗, 따가워!'(손 털기), 장갑만 쓰면 '자를 게 없네'(톡톡) → 둘 다 써 보면 합치기 시범" } },
+    { "id": "ans_bandage", "kind": "hidden", "tool": "bandage", "target": "thorn_wall", "type": "마음", "method_key": "bandage_thorns", "anim": "a_thorns_thank",
+      "clue": { "anims": ["b_thorn_hurt"], "note": "덤불을 두 번째 만지면 움찔 떨며 물방울 + '덤불 가지가 꺾여서 아파 보여'" } },
+    { "id": "sil_carrot_thorns", "kind": "silly", "tool": "carrot", "target": "thorn_wall", "anim": "s_thorn_bounce", "change": "당근이 덤불에 통 맞고 가방 칸으로 톡 날아 돌아감 + 덤불이 살짝 말랑" },
+    { "id": "sil_water_thorns", "kind": "silly", "tool": "watering_can", "target": "thorn_wall", "anim": "s_thorn_grow", "change": "덤불이 1.2배로 쑥 커졌다가 3초 뒤 돌아옴 + 물방울" },
+    { "id": "sil_scissors_thorns", "kind": "silly", "tool": "scissors", "target": "thorn_wall", "anim": "s_scissors_ouch", "change": "구조대원이 덤불 앞에서 손을 털듯 부르르 떪 + 덤불이 살짝 말랑" },
+    { "id": "sil_glove_thorns", "kind": "silly", "tool": "glove", "target": "thorn_wall", "anim": "s_glove_pat", "change": "구조대원이 덤불을 톡톡 두 번 (통통 튐) + 덤불이 살짝 말랑" },
+    { "id": "sil_bandage_mole", "kind": "silly", "tool": "bandage", "target": "mole_hole", "anim": "s_mole_doctor", "change": "두더지가 고개를 쏙 내밀고 꾸벅꾸벅 두 번 + 반짝, 다시 쏙 들어감" }
   ],
   "hints": [
     { "look": "mole_hole", "line": "vo_ch01_s2_hint_1" },
@@ -103,12 +109,14 @@
       { "do": "particles", "kind": "sparkle", "at": "sky_anchor", "amount": "some" }
     ],
     "a_mole_tunnel": [
-      { "do": "move_hero", "to": "mole_hole" },
-      { "do": "line", "id": "vo_ch01_s2_answer_mole" },
-      { "do": "motion", "obj": "mole_hole", "preset": "pop" },
-      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
-      { "do": "particles", "kind": "petal", "at": "mole_hole", "amount": "some" },
-      { "do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after" }
+      {"do": "move_hero", "to": "mole_hole"},
+      {"do": "show", "obj": "mole", "preset": "pop"},
+      {"do": "line", "id": "vo_ch01_s2_answer_mole"},
+      {"do": "motion", "obj": "mole", "preset": "squash", "amount": 0.3},
+      {"do": "particles", "kind": "smoke", "at": "mole_hole", "amount": "some"},
+      {"do": "sfx", "id": "sfx_magic_sparkle_01"},
+      {"do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after"},
+      {"do": "particles", "kind": "petal", "at": "mole_hole", "amount": "some"}
     ],
     "a_cut_path": [
       { "do": "move_hero", "to": "thorn_wall" },
@@ -126,30 +134,46 @@
       { "do": "swap", "obj": "thorn_wall", "img": "ch01_s2_obj_thorns_after" },
       { "do": "particles", "kind": "sparkle", "at": "thorn_wall", "amount": "many" }
     ],
-    "s_thorn_crunch": [
-      { "do": "line", "id": "vo_ch01_s2_silly_bounce" },
-      { "do": "move_hero", "to": "thorn_wall" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.25 }
+    "s_thorn_bounce": [
+      {"do": "move_hero", "to": "thorn_wall"},
+      {"do": "line", "id": "vo_ch01_s2_silly_bounce"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "tool_visit", "tool": "$tool", "at": "thorn_wall", "preset": "pop"},
+      {"do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.06}
     ],
-    "s_thorn_beard": [
-      { "do": "line", "id": "vo_ch01_s2_silly_grow" },
-      { "do": "move_hero", "to": "thorn_wall" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "particles", "kind": "droplet", "at": "thorn_wall", "amount": "some" },
-      { "do": "motion", "obj": "thorn_wall", "preset": "pop", "overshoot": 1.15 }
+    "s_thorn_grow": [
+      {"do": "move_hero", "to": "thorn_wall"},
+      {"do": "line", "id": "vo_ch01_s2_silly_grow"},
+      {"do": "particles", "kind": "droplet", "at": "thorn_wall", "amount": "some"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "motion", "obj": "thorn_wall", "preset": "grow"}
     ],
-    "s_scissors_stuck": [
-      { "do": "line", "id": "vo_ch01_s2_silly_stuck" },
-      { "do": "move_hero", "to": "thorn_wall" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.1 }
+    "s_scissors_ouch": [
+      {"do": "move_hero", "to": "thorn_wall"},
+      {"do": "line", "id": "vo_ch01_s2_silly_stuck"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "motion", "obj": "$hero", "preset": "wiggle", "amp_px": 12, "dur_sec": 0.8},
+      {"do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.06}
+    ],
+    "s_glove_pat": [
+      {"do": "move_hero", "to": "thorn_wall"},
+      {"do": "line", "id": "vo_ch01_s2_silly_glove"},
+      {"do": "motion", "obj": "$hero", "preset": "pop", "overshoot": 1.1},
+      {"do": "sfx", "id": "sfx_ui_tap_01"},
+      {"do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.06},
+      {"do": "motion", "obj": "$hero", "preset": "pop", "overshoot": 1.1},
+      {"do": "sfx", "id": "sfx_ui_tap_01"}
     ],
     "s_mole_doctor": [
-      { "do": "line", "id": "vo_ch01_s2_silly_doctor" },
-      { "do": "move_hero", "to": "mole_hole" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "motion", "obj": "mole_hole", "preset": "pop", "overshoot": 1.2 }
+      {"do": "move_hero", "to": "mole_hole"},
+      {"do": "show", "obj": "mole", "preset": "pop"},
+      {"do": "line", "id": "vo_ch01_s2_silly_doctor"},
+      {"do": "motion", "obj": "mole", "preset": "squash", "amount": 0.25},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "motion", "obj": "mole", "preset": "squash", "amount": 0.25},
+      {"do": "particles", "kind": "sparkle", "at": "mole", "amount": "few"},
+      {"do": "wait", "len": "mid"},
+      {"do": "hide", "obj": "mole"}
     ],
     "c_big_scissors": [
       { "do": "sfx", "id": "sfx_magic_combo_01" },
@@ -160,9 +184,17 @@
       { "do": "motion", "obj": "thorn_wall", "preset": "squash", "amount": 0.08 },
       { "do": "line", "id": "vo_ch01_s2_bare_thorn" }
     ],
+    "b_thorn_hurt": [
+      {"do": "line", "id": "vo_ch01_s2_thorn_hurt"},
+      {"do": "motion", "obj": "thorn_wall", "preset": "wiggle", "amp_px": 10, "dur_sec": 0.8},
+      {"do": "particles", "kind": "droplet", "at": "thorn_wall", "amount": "few"}
+    ],
     "b_mole_peek": [
-      { "do": "motion", "obj": "mole_hole", "preset": "pop", "overshoot": 1.1 },
-      { "do": "line", "id": "vo_ch01_s2_bare_mole" }
+      {"do": "show", "obj": "mole", "preset": "pop"},
+      {"do": "line", "id": "vo_ch01_s2_bare_mole"},
+      {"do": "motion", "obj": "mole", "preset": "bob", "amp_px": 12, "period_sec": 1},
+      {"do": "wait", "len": "long"},
+      {"do": "hide", "obj": "mole"}
     ],
     "k_snail": [
       { "do": "motion", "obj": "sleepy_snail", "preset": "squash", "amount": 0.3 },

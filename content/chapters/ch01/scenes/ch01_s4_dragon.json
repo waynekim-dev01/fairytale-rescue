@@ -26,6 +26,7 @@
   "outro_next": { "5": "vo_ch01_s4_outro_s5" },
   "goal": { "line": "vo_ch01_s4_goal", "at": { "x": 1600, "y": 720 } },
   "demos": { "bag": { "tool": "fan", "target": "witch" } },
+  "idle_clue": "b_dragon_hungry",
   "tools": [
     { "id": "ice_candy", "name": "얼음사탕", "kind": "food", "icon": "tool_ice_candy" },
     { "id": "blindfold", "name": "눈가리개", "kind": "tool", "icon": "tool_blindfold" },
@@ -36,9 +37,9 @@
   "objects": [
     { "id": "banner", "role": "deco", "name": "깃발", "img": "ch01_s4_obj_banner", "x": 940, "y": 170, "w": 220, "h": 200, "alive": { "preset": "sway", "deg": 4 } },
     { "id": "portrait", "role": "prank", "name": "성 초상화", "img": "ch01_s4_obj_portrait", "x": 740, "y": 330, "w": 200, "h": 240, "anim": "k_portrait" },
-    { "id": "witch", "role": "target", "name": "마녀", "img": "ch01_s4_obj_witch", "x": 440, "y": 565, "w": 340, "h": 460, "bare_hand": "b_witch", "voice": "마녀", "alive": { "preset": "breathe" } },
-    { "id": "dragon", "role": "target", "name": "용", "img": "ch01_s4_obj_dragon", "x": 1500, "y": 640, "w": 900, "h": 760, "bare_hand": "b_dragon", "alive": { "preset": "breathe" } },
-    { "id": "dragon_mouth", "role": "target", "name": "용의 입", "img": "ch01_s4_obj_dragon_mouth", "x": 1110, "y": 515, "w": 260, "h": 200, "bare_hand": "b_mouth" },
+    { "id": "witch", "role": "target", "name": "마녀", "img": "ch01_s4_obj_witch", "x": 440, "y": 565, "w": 340, "h": 460, "bare_hand": "b_witch", "living": true, "voice": "마녀", "alive": { "preset": "breathe" } },
+    { "id": "dragon", "role": "target", "name": "용", "img": "ch01_s4_obj_dragon", "x": 1500, "y": 640, "w": 900, "h": 760, "bare_hand": ["b_dragon", "b_dragon_hungry"], "living": true, "alive": { "preset": "breathe" } },
+    { "id": "dragon_mouth", "role": "target", "name": "용의 입", "img": "ch01_s4_obj_dragon_mouth", "x": 1110, "y": 515, "w": 260, "h": 200, "bare_hand": "b_mouth", "living": true },
     { "id": "dragon_tail", "role": "prank", "name": "용 꼬리", "img": "ch01_s4_obj_dragon_tail", "x": 1846, "y": 764, "w": 300, "h": 340, "anim": "k_tail" },
     { "id": "fountain_lever", "role": "target", "name": "분수 레버", "img": "ch01_s4_obj_fountain_lever", "x": 1080, "y": 1040, "w": 200, "h": 240 },
     { "id": "witch_broom", "role": "prank", "name": "마녀 빗자루", "img": "ch01_s4_obj_broom", "x": 1300, "y": 1200, "w": 240, "h": 110, "anim": "k_broom" },
@@ -48,7 +49,7 @@
   ],
   "steps": {
     "shield": {
-      "interactions": [{ "type": "number_cards", "variant": "run", "cards": [1, 2, 3, 4, 5, 6, 7], "pick": 3 }],
+      "interactions": [{ "type": "number_cards", "variant": "run", "cards": [1, 2, 3, 4, 5, 6, 7], "pick": 3, "help_line": "vo_ch01_s4_cards_help" }],
       "until": "done",
       "done_anim": "p_shield_made",
       "board_puzzle": "드래곤우드"
@@ -70,14 +71,18 @@
   },
   "flow": ["line:intro?first", "line:witch_1?first", "line:witch_2?first", "goal", "line:problem", "line:look", "play:shield", "line:demo", "play:endure", "mission:m_flames", "goal", "demo:bag", "line:ask?first", "line:try?replay", "play:solve", "revive", "line:witch_sad?first", "anim:show_invite?first", "play:invite?first", "anim:witch_happy", "line:witch_happy?first", "line:witch_sorry?first", "line:praise", "line:outro", "outro_next"],
   "answers": [
-    { "id": "ans_snow", "kind": "correct", "tool": "ice_candy", "target": "dragon_mouth", "type": "음식", "method_key": "ice_candy_snow", "anim": "a_snowflakes" },
-    { "id": "ans_hide_seek", "kind": "correct", "tool": "blindfold", "target": "dragon", "type": "꾀", "method_key": "hide_and_seek_tire", "anim": "a_hide_seek" },
-    { "id": "ans_water_curtain", "kind": "correct", "tool": "hand", "target": "fountain_lever", "type": "장치", "method_key": "fountain_water_curtain", "anim": "a_water_curtain" },
-    { "id": "ans_cake", "kind": "hidden", "tool": "cake", "target": "dragon", "type": "마음", "method_key": "birthday_cake_dragon", "anim": "a_birthday" },
-    { "id": "sil_fire_crown", "kind": "silly", "tool": "fan", "target": "dragon_mouth", "anim": "s_fire_crown" },
-    { "id": "sil_cream_fountain", "kind": "silly", "tool": "cake", "target": "fountain_lever", "anim": "s_cream_fountain" },
-    { "id": "sil_snowman_hat", "kind": "silly", "tool": "ice_candy", "target": "witch", "anim": "s_snowman_hat" },
-    { "id": "sil_witch_flowers", "kind": "silly", "tool": "blindfold", "target": "witch", "anim": "s_witch_flowers" }
+    { "id": "ans_snow", "kind": "correct", "tool": "ice_candy", "target": "dragon_mouth", "type": "음식", "method_key": "ice_candy_snow", "anim": "a_snowflakes",
+      "clue": { "anims": ["b_mouth"], "note": "용의 입을 만지면 '앗, 뜨거워!' + 김이 폴폴" } },
+    { "id": "ans_hide_seek", "kind": "correct", "tool": "blindfold", "target": "dragon", "type": "꾀", "method_key": "hide_and_seek_tire", "anim": "a_hide_seek",
+      "clue": { "anims": ["b_dragon"], "note": "용 몸을 만지면 들썩이며 꼬리를 살랑 + '용이 심심한가 봐. 놀고 싶은가?'" } },
+    { "id": "ans_water_curtain", "kind": "correct", "tool": "hand", "target": "fountain_lever", "type": "장치", "method_key": "fountain_water_curtain", "anim": "a_water_curtain",
+      "clue": { "anims": [], "note": "분수 레버는 맨손으로 누르는 것 자체가 정답 (story-ch01 7절)" } },
+    { "id": "ans_cake", "kind": "hidden", "tool": "cake", "target": "dragon", "type": "마음", "method_key": "birthday_cake_dragon", "anim": "a_feast",
+      "clue": { "anims": ["b_dragon_hungry"], "note": "용 몸을 두 번째 만지거나 풀기에서 25초 가만히 있으면 꼬르륵 소리 + 용이 배를 문지르듯 들썩 + '용 배에서 꼬르륵 소리가 나!'" } },
+    { "id": "sil_fan_fire", "kind": "silly", "tool": "fan", "target": "dragon_mouth", "anim": "s_fan_fire", "change": "연기가 잔뜩 피어오르고 용 볼(입)이 1.3배로 부풀었다 돌아옴" },
+    { "id": "sil_cake_splash", "kind": "silly", "tool": "cake", "target": "fountain_lever", "anim": "s_cake_splash", "change": "케이크가 분수에 나타나 물방울과 함께 흐물흐물 떨다가 가방으로 톡 돌아감" },
+    { "id": "sil_candy_shiver", "kind": "silly", "tool": "ice_candy", "target": "witch", "anim": "s_witch_shiver", "change": "마녀 주위에 눈송이 + 마녀가 덜덜 부르르 떪" },
+    { "id": "sil_blind_wobble", "kind": "silly", "tool": "blindfold", "target": "witch", "anim": "s_witch_wobble", "change": "마녀가 좌우로 비틀비틀 두 번 흔들림" }
   ],
   "hints": [
     { "look": "dragon_mouth", "line": "vo_ch01_s4_hint_1" },
@@ -148,49 +153,58 @@
       { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "droplet", "at": "dragon", "amount": "many" }
     ],
-    "a_birthday": [
+    "a_feast": [
       { "do": "line", "id": "vo_ch01_s4_hidden" },
       { "do": "move_hero", "to": "dragon" },
       { "do": "motion", "obj": "dragon", "preset": "pop", "overshoot": 1.15 },
       { "do": "sfx", "id": "sfx_magic_sparkle_01" },
       { "do": "particles", "kind": "sparkle", "at": "dragon", "amount": "many" }
     ],
-    "s_fire_crown": [
-      { "do": "line", "id": "vo_ch01_s4_silly_crown" },
-      { "do": "move_hero", "to": "dragon_mouth" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "particles", "kind": "smoke", "at": "dragon_mouth", "amount": "some" },
-      { "do": "motion", "obj": "dragon", "preset": "pop", "overshoot": 1.1 }
+    "s_fan_fire": [
+      {"do": "move_hero", "to": "dragon_mouth"},
+      {"do": "line", "id": "vo_ch01_s4_silly_crown"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "particles", "kind": "smoke", "at": "dragon_mouth", "amount": "many"},
+      {"do": "motion", "obj": "dragon_mouth", "preset": "grow", "scale": 1.3, "hold_sec": 1.5}
     ],
-    "s_cream_fountain": [
-      { "do": "line", "id": "vo_ch01_s4_silly_cream" },
-      { "do": "move_hero", "to": "fountain_lever" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "motion", "obj": "fountain_lever", "preset": "pop", "overshoot": 1.25 }
+    "s_cake_splash": [
+      {"do": "move_hero", "to": "fountain_lever"},
+      {"do": "line", "id": "vo_ch01_s4_silly_cream"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "tool_visit", "tool": "$tool", "at": "fountain_lever", "preset": "wiggle", "burst": "droplet"}
     ],
-    "s_snowman_hat": [
-      { "do": "line", "id": "vo_ch01_s4_silly_hat" },
-      { "do": "move_hero", "to": "witch" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "motion", "obj": "witch", "preset": "squash", "amount": 0.2 }
+    "s_witch_shiver": [
+      {"do": "move_hero", "to": "witch"},
+      {"do": "line", "id": "vo_ch01_s4_silly_hat"},
+      {"do": "particles", "kind": "snowflake", "at": "witch", "amount": "some"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "motion", "obj": "witch", "preset": "wiggle", "amp_px": 10, "dur_sec": 1.2}
     ],
-    "s_witch_flowers": [
-      { "do": "line", "id": "vo_ch01_s4_silly_flowers" },
-      { "do": "move_hero", "to": "witch" },
-      { "do": "sfx", "id": "sfx_silly_boing_01" },
-      { "do": "particles", "kind": "petal", "at": "witch", "amount": "many" }
+    "s_witch_wobble": [
+      {"do": "move_hero", "to": "witch"},
+      {"do": "line", "id": "vo_ch01_s4_silly_flowers"},
+      {"do": "sfx", "id": "sfx_silly_boing_01"},
+      {"do": "motion", "obj": "witch", "preset": "sway", "deg": 10, "period_sec": 0.8},
+      {"do": "motion", "obj": "witch", "preset": "sway", "deg": 10, "period_sec": 0.8}
     ],
     "b_witch": [
       { "do": "motion", "obj": "witch", "preset": "squash", "amount": 0.1 },
       { "do": "line", "id": "vo_ch01_s4_bare_witch" }
     ],
     "b_dragon": [
-      { "do": "motion", "obj": "dragon", "preset": "squash", "amount": 0.05 },
-      { "do": "line", "id": "vo_ch01_s4_bare_dragon" }
+      {"do": "motion", "obj": "dragon", "preset": "pop", "overshoot": 1.05},
+      {"do": "line", "id": "vo_ch01_s4_bare_dragon"},
+      {"do": "motion", "obj": "dragon_tail", "preset": "sway", "deg": 12, "period_sec": 0.8}
+    ],
+    "b_dragon_hungry": [
+      {"do": "sfx", "id": "sfx_silly_growl_01"},
+      {"do": "line", "id": "vo_ch01_s4_dragon_hungry"},
+      {"do": "motion", "obj": "dragon", "preset": "wiggle", "amp_px": 6, "dur_sec": 1}
     ],
     "b_mouth": [
-      { "do": "motion", "obj": "dragon_mouth", "preset": "pop", "overshoot": 1.1 },
-      { "do": "line", "id": "vo_ch01_s4_bare_mouth" }
+      {"do": "motion", "obj": "dragon_mouth", "preset": "pop", "overshoot": 1.1},
+      {"do": "particles", "kind": "smoke", "at": "dragon_mouth", "amount": "few"},
+      {"do": "line", "id": "vo_ch01_s4_bare_mouth"}
     ],
     "k_portrait": [
       { "do": "motion", "obj": "portrait", "preset": "sway", "deg": 8, "period_sec": 0.8 },

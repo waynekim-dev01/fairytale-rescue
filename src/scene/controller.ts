@@ -296,7 +296,7 @@ export class PlayController {
       drawAnswer: (target) => this.drawAnswer(step, target),
       finishStep: (helped) => this.finishStep(step.id, helped),
       runAnim: (anim, target) => this.perform(anim, target, 2),
-      say: (ref) => voice.say(ref, 2),
+      say: (ref, priority = 2) => voice.say(ref, priority),
     };
   }
 
@@ -506,6 +506,8 @@ export class PlayController {
             ? { afterUsed: d.combine.after_used }
             : undefined,
         draw: !!d?.draw && step.plugins.some((pl) => pl.strokes) && !this.seen('demo:draw'),
+        // 가만히 있으면 단서 (v0.15 R5, 1-4 용 배 꼬르륵) — 도구 쓰기 단계에서
+        idleClue: step.toolUse && !!this.story.idle_clue,
       },
     );
   }
@@ -521,7 +523,14 @@ export class PlayController {
         return;
       }
       void this.timedDemo(e);
+      return;
     }
+    // 가만히 단서: 판정을 막지 않는 연출, 대사는 힌트처럼 기다렸다 나옴
+    const anim = this.story.idle_clue;
+    this.watch.shown('idle_clue');
+    if (!anim) return;
+    events.emit({ ev: 'idle_clue', anim });
+    void this.perform(anim, undefined, 4, false);
   }
 
   /** 흐름 칸 demo:<종류> — 지금은 가방 시범만 (처음 들어간 장면에서 한 번) */
@@ -557,7 +566,7 @@ export class PlayController {
           config.bag.bare_hand_bag_point_from,
         );
         const anim = r.kind === 'answer' ? r.answer.anim : r.anim;
-        await this.perform(anim, d.target, 2);
+        await this.perform(anim, d.target, 2, true, d.tool);
         await voice.say(COMMON_LINES.demoTurn, 3);
       })(),
     );
@@ -830,7 +839,7 @@ export class PlayController {
         answer: r.answer.id,
         ...tag,
       });
-      await this.answer(r.answer, target);
+      await this.answer(r.answer, target, tool ?? undefined);
     } else if (r.kind === 'bare') {
       events.emit({ ev: 'attempt', tool, target, result: 'bare_hand' });
       await this.perform(r.anim, target, 2);
@@ -843,15 +852,15 @@ export class PlayController {
         );
     } else {
       events.emit({ ev: 'attempt', tool, target, result: 'fallback', ...tag });
-      await this.perform(r.anim, target, 2);
+      await this.perform(r.anim, target, 2, true, tool ?? undefined);
     }
   }
 
   /** 정답·숨은 정답이면 연출 뒤 단계를 끝내고, 엉뚱한 답이면 연출만 */
-  private async answer(a: Answer, target?: string): Promise<void> {
+  private async answer(a: Answer, target?: string, tool?: string): Promise<void> {
     const step = this.active;
     const win = solves(a);
-    await this.perform(a.anim, target, win ? 1 : 2);
+    await this.perform(a.anim, target, win ? 1 : 2, true, tool);
     if (win && step?.data.until === 'answer') {
       const at = target
         ? this.view.centerOf(target)
@@ -887,6 +896,7 @@ export class PlayController {
     target: string | undefined,
     priority: Priority,
     busy = true,
+    tool?: string,
   ): Promise<void> {
     const cues: Cue[] | undefined = this.story.anims[animId] ?? content.fallbacks?.anims[animId];
     if (!cues) return Promise.resolve();
@@ -896,6 +906,7 @@ export class PlayController {
       layers: this.layers,
       still: this.still,
       target,
+      tool,
       linePriority: priority,
       styleDrawing: (style) => {
         for (const pl of this.plugins()) pl.style?.(style);
