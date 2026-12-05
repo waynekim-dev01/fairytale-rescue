@@ -1,0 +1,152 @@
+{
+  "id": "ch01_s5_dream",
+  "chapter": "ch01",
+  "scene_no": 5,
+  "title": "공주의 꿈",
+  "labels": false,
+  "beat": "celebrate",
+  "time_budget_sec": 150,
+  "ending": true,
+  "repeat_ok": { "number_cards": "1-4에서 배운 숫자 카드를 이번엔 더하기로 다시 씀 — 새 조작은 스티커 놓기 하나 (기획안 v0.18, story-ch01 8절 점검표 3)" },
+  "background": "ch01_s5_bg",
+  "actors": { "hero": { "x": 1180, "y": 1110 }, "boogi": { "x": 1330, "y": 820 } },
+  "lines": {
+    "intro": "vo_ch01_s5_intro",
+    "problem": "vo_ch01_s5_problem",
+    "dream_why": "vo_ch01_s5_dream_why",
+    "dream_goal": "vo_ch01_s5_dream_goal",
+    "spell_lead": "vo_ch01_s5_spell_lead",
+    "castle_wake": "vo_ch01_s5_castle_wake",
+    "witch_come": "vo_ch01_s5_witch_come",
+    "end": "vo_ch01_s5_end"
+  },
+  "goal": { "line": "vo_ch01_s5_goal", "at": { "x": 1850, "y": 820 } },
+  "tools": [],
+  "combos": [],
+  "objects": [
+    { "id": "banner", "role": "deco", "name": "깃발", "img": "ch01_s4_obj_banner", "x": 1640, "y": 150, "w": 240, "h": 220, "hidden": true, "alive": { "preset": "sway", "deg": 4 } },
+    { "id": "dream", "role": "deco", "name": "꿈 구름", "img": "ch01_s5_obj_dream", "x": 1180, "y": 430, "w": 660, "h": 670, "hidden": true, "touch": false },
+    { "id": "princess", "role": "clue", "name": "공주", "img": "ch01_s5_obj_princess_sleep", "x": 1860, "y": 790, "w": 800, "h": 914, "anims": ["k_princess_sleep"], "alive": { "preset": "breathe" } },
+    { "id": "king", "role": "prank", "name": "왕", "img": "ch01_obj_king_sleep", "x": 470, "y": 1030, "w": 300, "h": 330, "anim": "k_king", "alive": { "preset": "breathe" } },
+    { "id": "queen", "role": "deco", "name": "왕비", "img": "ch01_obj_queen_sleep", "x": 770, "y": 1030, "w": 306, "h": 330, "alive": { "preset": "breathe" } },
+    { "id": "guard_1", "role": "prank", "name": "경비병", "img": "ch01_obj_guard_sleep", "x": 960, "y": 1050, "w": 200, "h": 307, "anim": "k_guard", "alive": { "preset": "breathe" } },
+    { "id": "guard_2", "role": "prank", "name": "경비병", "img": "ch01_obj_guard_sleep", "x": 1520, "y": 1070, "w": 200, "h": 307, "anim": "k_guard", "alive": { "preset": "breathe" } },
+    { "id": "guard_3", "role": "prank", "name": "경비병", "img": "ch01_obj_guard_sleep", "x": 1360, "y": 1090, "w": 200, "h": 307, "anim": "k_guard", "alive": { "preset": "breathe" } },
+    { "id": "witch", "role": "deco", "name": "마녀", "img": "ch01_s4_obj_witch_happy", "x": 250, "y": 1080, "w": 230, "h": 310, "hidden": true }
+  ],
+  "steps": {
+    "wake": {
+      "interactions": [{
+        "type": "number_cards", "variant": "sum", "cards": [1, 2, 3, 4], "pick": 2, "targets": [5, 4],
+        "wake": [
+          { "obj": "king", "awake": "ch01_obj_king_awake" },
+          { "obj": "queen", "awake": "ch01_obj_queen_awake" },
+          { "obj": "guard_1", "awake": "ch01_obj_guard_awake" },
+          { "obj": "guard_2", "awake": "ch01_obj_guard_awake" },
+          { "obj": "guard_3", "awake": "ch01_obj_guard_awake" }
+        ],
+        "ask": { "5": "vo_ch01_s5_cards", "4": "vo_ch01_s5_cards_4" },
+        "more": { "5": "vo_ch01_s5_cards_more", "4": "vo_ch01_s5_cards_more_4" },
+        "less_line": "vo_ch01_s5_cards_less"
+      }],
+      "until": "done",
+      "done_anim": "p_all_awake"
+    },
+    "dream": {
+      "interactions": [{
+        "type": "place_sticker",
+        "zone": "dream",
+        "stickers": ["ch01_s5_stk_star", "ch01_s5_stk_balloons", "ch01_s5_stk_bunny", "ch01_s5_stk_carousel", "ch01_s5_stk_flower", "ch01_s5_stk_boat"],
+        "silly": ["ch01_s5_stk_cake_crown", "ch01_s5_stk_upside_castle", "ch01_s5_stk_cloud_elephant"],
+        "smile_at": [1, 3],
+        "smile_line": "vo_ch01_s5_smile",
+        "giggle_line": "vo_ch01_s5_giggle",
+        "react": "princess",
+        "demo_line": "vo_ch01_s5_demo",
+        "wake_anim": "a_princess_wake",
+        "wake_anim_silly": "a_princess_wake_silly",
+        "thanks_line": "vo_ch01_s5_princess_thanks",
+        "silly_line": "vo_ch01_s5_princess_silly"
+      }],
+      "until": "done"
+    },
+    "chant": {
+      "interactions": [{ "type": "spell", "parts": ["vo_ch01_s5_spell_1", "vo_ch01_s5_spell_2", "vo_ch01_s5_spell_3"] }],
+      "until": "done"
+    }
+  },
+  "flow": ["line:intro?first", "line:problem?first", "goal", "play:wake", "anim:show_dream", "line:dream_why", "line:dream_goal", "play:dream", "line:spell_lead", "play:chant", "revive", "anim:party", "line:castle_wake", "line:witch_come", "line:end"],
+  "answers": [],
+  "missions": [],
+  "anims": {
+    "p_all_awake": [
+      { "do": "swap", "obj": "king", "img": "ch01_obj_king_awake" },
+      { "do": "swap", "obj": "queen", "img": "ch01_obj_queen_awake" },
+      { "do": "swap", "obj": "guard_1", "img": "ch01_obj_guard_awake" },
+      { "do": "swap", "obj": "guard_2", "img": "ch01_obj_guard_awake" },
+      { "do": "swap", "obj": "guard_3", "img": "ch01_obj_guard_awake" },
+      { "do": "set_tap", "obj": "king", "anim": "k_awake" },
+      { "do": "set_tap", "obj": "queen", "anim": "k_awake" },
+      { "do": "set_tap", "obj": "guard_1", "anim": "k_awake" },
+      { "do": "set_tap", "obj": "guard_2", "anim": "k_awake" },
+      { "do": "set_tap", "obj": "guard_3", "anim": "k_awake" },
+      { "do": "line", "id": "vo_ch01_s5_cards_done" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "motion", "obj": "king", "preset": "pop", "overshoot": 1.12 },
+      { "do": "motion", "obj": "queen", "preset": "pop", "overshoot": 1.12 },
+      { "do": "particles", "kind": "sparkle", "at": "guard_1", "amount": "some" },
+      { "do": "motion", "obj": "guard_1", "preset": "pop", "overshoot": 1.12 }
+    ],
+    "show_dream": [
+      { "do": "show", "obj": "dream", "preset": "pop" },
+      { "do": "particles", "kind": "sparkle", "at": "dream", "amount": "few" },
+      { "do": "motion", "obj": "princess", "preset": "squash", "amount": 0.05 }
+    ],
+    "a_princess_wake": [
+      { "do": "swap", "obj": "princess", "img": "ch01_s5_obj_princess_awake" },
+      { "do": "set_tap", "obj": "princess", "anim": "k_princess_awake" },
+      { "do": "line", "id": "vo_ch01_s5_wake" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "motion", "obj": "princess", "preset": "pop", "overshoot": 1.1 },
+      { "do": "particles", "kind": "sparkle", "at": "princess", "amount": "many" }
+    ],
+    "a_princess_wake_silly": [
+      { "do": "swap", "obj": "princess", "img": "ch01_s5_obj_princess_awake" },
+      { "do": "set_tap", "obj": "princess", "anim": "k_princess_awake" },
+      { "do": "line", "id": "vo_ch01_s5_wake" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "motion", "obj": "princess", "preset": "sway", "deg": 5, "period_sec": 0.8 },
+      { "do": "particles", "kind": "note", "at": "princess", "amount": "some" },
+      { "do": "particles", "kind": "sparkle", "at": "princess", "amount": "some" }
+    ],
+    "party": [
+      { "do": "show", "obj": "banner", "preset": "pop" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "particles", "kind": "petal", "at": "banner", "amount": "many" },
+      { "do": "show", "obj": "witch", "preset": "pop" },
+      { "do": "particles", "kind": "sparkle", "at": "witch", "amount": "some" },
+      { "do": "motion", "obj": "witch", "preset": "bob", "amp_px": 20, "period_sec": 0.8 }
+    ],
+    "k_princess_sleep": [
+      { "do": "motion", "obj": "princess", "preset": "squash", "amount": 0.05 },
+      { "do": "line", "id": "vo_ch01_s5_bare_princess" }
+    ],
+    "k_princess_awake": [
+      { "do": "motion", "obj": "princess", "preset": "pop", "overshoot": 1.08 },
+      { "do": "particles", "kind": "sparkle", "at": "princess", "amount": "few" }
+    ],
+    "k_king": [
+      { "do": "motion", "obj": "king", "preset": "sway", "deg": 6, "period_sec": 1 },
+      { "do": "particles", "kind": "note", "at": "king", "amount": "few" },
+      { "do": "line", "id": "vo_ch01_s5_prank_king" }
+    ],
+    "k_guard": [
+      { "do": "motion", "obj": "$target", "preset": "bob", "amp_px": 14, "period_sec": 0.6 },
+      { "do": "line", "id": "vo_ch01_s5_prank_guards" }
+    ],
+    "k_awake": [
+      { "do": "motion", "obj": "$target", "preset": "pop", "overshoot": 1.1 },
+      { "do": "particles", "kind": "sparkle", "at": "$target", "amount": "few" }
+    ]
+  }
+}

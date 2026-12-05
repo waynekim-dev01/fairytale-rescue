@@ -122,7 +122,7 @@ export class Game {
       const pr = (
         window as unknown as { __ftr: { progress(): { seen: string[] } } }
       ).__ftr.progress();
-      for (const k of ['demo:bag', 'demo:combine', 'demo:draw'])
+      for (const k of ['demo:bag', 'demo:combine', 'demo:draw', 'demo:sticker', 'demo:tilt'])
         if (!pr.seen.includes(k)) pr.seen.push(k);
     });
   }
@@ -191,6 +191,79 @@ export class Game {
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
       null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  /** 시작 → 지도 → 장소(장면 번호) 탭 → 장면. 시범은 건너뛴다 ({ demos: true }면 그대로) */
+  async startPlace(no: number, opts: { demos?: boolean } = {}): Promise<void> {
+    await this.openMap(opts);
+    await this.tapPlace(no);
+    await this.page.waitForFunction(
+      () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
+      null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  /** 숫자 카드를 값으로 누른다 */
+  async tapCardValue(v: number): Promise<void> {
+    const pos = await this.page.evaluate((value) => {
+      const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+        ?.plugins[0] as unknown as { cards?: { box: Pos; value: number }[] } | undefined;
+      const c = pl?.cards?.find((k) => k.value === value);
+      return c ? { x: c.box.x, y: c.box.y } : null;
+    }, v);
+    if (!pos) throw new Error(`카드 ${v}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
+    await this.page.waitForTimeout(200);
+  }
+
+  /** 숫자 카드를 다시 고를 수 있을 때까지 (판정·연출 중엔 잠겨 있음) */
+  async waitCardsReady(): Promise<void> {
+    await this.page.waitForFunction(
+      () => {
+        const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+          ?.plugins[0] as unknown as { locked?: boolean; chosen?: unknown[] } | undefined;
+        return !!pl && pl.locked === false && (pl.chosen?.length ?? 0) === 0;
+      },
+      null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  /** 게임 좌표 from → to 로 손가락 끌기 */
+  async dragPoints(from: Pos, to: Pos): Promise<void> {
+    const { mouse } = this.page;
+    await mouse.move(...(await this.toScreen(from.x, from.y)));
+    await mouse.down();
+    await mouse.move(...(await this.toScreen(from.x - 25, from.y - 25)), { steps: 3 });
+    await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.page.waitForTimeout(120);
+    await mouse.up();
+    await this.page.waitForTimeout(250);
+  }
+
+  /** 스티커 쟁반의 스티커 자리 (붙이지 않은 것만) */
+  async stickerPos(id: string): Promise<Pos> {
+    const pos = await this.page.evaluate((sid) => {
+      const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+        ?.plugins[0] as unknown as
+        | { stickers?: { id: string; home: Pos; placed: boolean }[] }
+        | undefined;
+      const s = pl?.stickers?.find((k) => k.id === sid && !k.placed);
+      return s ? { ...s.home } : null;
+    }, id);
+    if (!pos) throw new Error(`스티커 ${id}가 쟁반에 없어요`);
+    return pos;
+  }
+
+  /** 사건이 하나 생길 때까지 (조건은 브라우저 안에서) */
+  async waitEvent(pred: string): Promise<void> {
+    await this.page.waitForFunction(
+      // biome-ignore lint/security/noGlobalEval: 시험 도우미 — 사건 조건 글자를 브라우저에서 실행
+      (src) => (window as unknown as W).__ftr.log.some(eval(src) as (e: LoggedEvent) => boolean),
+      pred,
       { timeout: WAIT_MS },
     );
   }
