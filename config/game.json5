@@ -216,7 +216,7 @@
     particles: { few: 8, some: 20, many: 40 }, // 장면 JSON의 파티클 양 이름 [추정]
     hero_walk_px_per_sec: 900, // 구조대원 걷는 빠르기 [추정]
     tool_visit_fly_sec: 0.45, // 연출 tool_visit: 대상에 부딪힌 도구가 가방 칸으로 날아 돌아가는 시간 (v0.15) [추정]
-    move_px_per_sec: 700, // 연출 move: 물체·주인공 옮기는 빠르기 (v0.18 1-1 열쇠 꾸러미·바구니) [추정]
+    move_px_per_sec: 550, // 연출 move: 물체·주인공 옮기는 빠르기 (v0.18 1-1 열쇠 꾸러미·바구니) [추정]
     hero_scale_sec: 0.5, // 연출 hero_scale: 주인공이 작아지는·돌아오는 시간 (v0.18 1-1 물약) [추정]
   },
 

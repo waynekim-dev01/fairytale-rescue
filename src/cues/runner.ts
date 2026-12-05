@@ -17,6 +17,7 @@ import type { Cue, MoveTo } from './catalog';
 /**
  * 연출 큐 실행기 (설계안 6-2절). 장면 JSON의 연출 목록을 차례로 실행한다.
  * - 큐는 앞의 것이 끝나야 다음이 시작된다. 단 "line"(대사)은 말을 시작하고 바로 다음 큐로 (말하면서 움직임).
+ *   한 연출 안에 대사가 여럿이면 앞 대사가 끝난 뒤에 다음 대사 (v0.18)
  * - 연출은 마지막 큐와 마지막 대사가 모두 끝나야 끝난다.
  * - 물체 칸의 "$target"은 지금 누른 대상이다 (공통 반응용).
  */
@@ -268,9 +269,21 @@ async function moveCue(
       if (mv.id) view.followLabel(mv.id);
     });
   const target = m.put(dest);
+  // 옮기는 물체는 앞으로 (가려지지 않게) + 누를 수 없게, 처음 자리로 돌아오면 원래대로
+  for (const mv of [m, rider])
+    if (mv?.id) {
+      view.bringFront(mv.id, true);
+      view.setTouchable(mv.id, false);
+    }
   const jobs = [go(m, target)];
   if (rider) jobs.push(go(rider, { x: rider.holder.x + dx, y: rider.holder.y + dy }));
   await Promise.all(jobs);
+  if (to === '$home')
+    for (const mv of [m, rider])
+      if (mv?.id) {
+        view.bringFront(mv.id, false);
+        view.setTouchable(mv.id, true);
+      }
 }
 
 /** 연출 hero_scale (v0.18): 주인공 크기 바꾸기 (발 기준). 숨쉬기 중이면 숨쉬기는 멈춘다 */
@@ -289,14 +302,21 @@ async function heroScale(ctx: CueContext, scale: number): Promise<void> {
 export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<void> {
   const { scene, view } = ctx;
   const speech: Promise<unknown>[] = [];
+  let lastLine: Promise<unknown> = Promise.resolve();
   const objOf = (ref: string | undefined) => (ref === '$target' ? ctx.target : ref);
   const toolOf = (ref: string) => (ref === '$tool' ? ctx.tool : ref);
   for (const cue of cues) {
     if (!scene.scene.isActive()) break;
     switch (cue.do) {
-      case 'line':
-        speech.push(voice.say(cue.id, ctx.linePriority));
+      case 'line': {
+        // 한 연출 안의 대사는 차례로 (같은 순위끼리 끊지 않게 — v0.18 1-1 재채기 → 열렸어 → 잠꼬대)
+        const id = cue.id;
+        lastLine = lastLine.then(() =>
+          scene.scene.isActive() ? voice.say(id, ctx.linePriority) : undefined,
+        );
+        speech.push(lastLine);
         break;
+      }
       case 'move_hero': {
         const id = objOf(cue.to);
         if (id) await walkTo(ctx, id);

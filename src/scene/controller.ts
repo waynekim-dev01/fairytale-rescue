@@ -92,7 +92,10 @@ export class PlayController {
   private readonly hand: DemoHand;
   /** 놀이 단계 지켜보기: 합치기·그리기 시범, 가만히 단서 (v0.15) */
   private watch: StepWatch | null = null;
-  /** 시간·횟수로 나오는 시범(합치기·그리기)을 켤까 — 브라우저 답 경로 시험은 끈다 (느린 시험 컴퓨터) */
+  /**
+   * 시간·횟수로 나오는 시범(합치기·그리기)과 가만히 단서(v0.18 고양이 12초마다)를 켤까 —
+   * 브라우저 답 경로 시험은 끈다 (느린 시험 컴퓨터에서 누르는 순간과 겹치지 않게)
+   */
   timedDemos = true;
 
   constructor(
@@ -529,7 +532,7 @@ export class PlayController {
     // 가만히 단서: 판정을 막지 않는 연출, 대사는 힌트처럼 기다렸다 나옴
     const anim = this.story.idle_clue?.anim;
     this.watch.shown('idle_clue');
-    if (!anim) return;
+    if (!anim || !this.timedDemos) return;
     events.emit({ ev: 'idle_clue', anim });
     void this.perform(anim, undefined, 4, false);
   }

@@ -328,7 +328,8 @@ export class Game {
   }
 
   /**
-   * 이 장면에서 시간·횟수로 나오는 시범(합치기 40초·그리기 엉뚱 2번, 기획안 v0.15)을 끈다.
+   * 이 장면에서 시간·횟수로 나오는 시범(합치기 40초·그리기 엉뚱 2번, 기획안 v0.15)과
+   * 가만히 단서(v0.18 1-1 고양이 12초마다·1-4 꼬르륵)를 끈다.
    * 느린 시험 컴퓨터에서 40초가 금방 지나 시범 연출 중에 누른 손짓이 말랑만 하고 묻히지 않게.
    * 시범 자체는 demo.spec.ts가 시험한다.
    */
@@ -339,6 +340,29 @@ export class Game {
       };
       if (play) play.timedDemos = false;
     });
+  }
+
+  /** 고르기 미션 (v0.18): 지금 묻는 것 (mission_start 사건의 choice) */
+  async missionChoice(): Promise<string> {
+    const start = (await this.events()).filter((e) => e.ev === 'mission_start').at(-1);
+    if (!start?.choice) throw new Error('고르기 미션이 아직 시작되지 않았어요');
+    return String(start.choice);
+  }
+
+  /** 고르기 미션 판에서 고를 것을 ID로 누른다 */
+  async tapChoice(id: string): Promise<void> {
+    const pos = await this.page.evaluate((cid) => {
+      const ov = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play
+        ?.overlay as unknown as {
+        picks?: (Pos & { index: number })[];
+        m?: { choices: { id: string }[] };
+      } | null;
+      const i = ov?.m?.choices.findIndex((c) => c.id === cid) ?? -1;
+      const p = ov?.picks?.find((x) => x.index === i);
+      return p ? { x: p.x, y: p.y } : null;
+    }, id);
+    if (!pos) throw new Error(`미션 판에 ${id}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
   }
 
   /** 연출이 끝날 때까지 */

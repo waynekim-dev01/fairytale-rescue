@@ -1,0 +1,208 @@
+{
+  "id": "ch01_s1_gate",
+  "chapter": "ch01",
+  "scene_no": 1,
+  "title": "성문 앞",
+  "labels": false,
+  "beat": "intro",
+  "time_budget_sec": 120,
+  "background": "ch01_s1_bg",
+  "actors": { "hero": { "x": 1640, "y": 1140 }, "boogi": { "x": 2130, "y": 640 } },
+  "lines": {
+    "intro": "vo_ch01_s1_intro",
+    "problem": "vo_ch01_s1_problem",
+    "try": "vo_common_try",
+    "praise": "vo_ch01_s1_praise"
+  },
+  "outro_next": { "2": "vo_ch01_s1_outro", "3": "vo_ch01_s1_outro_s3" },
+  "goal": { "line": "vo_ch01_s1_goal", "at": { "x": 1170, "y": 680 } },
+  "demos": { "bag": { "tool": "trumpet", "target": "gate" } },
+  "idle_clue": { "anim": "c_cat_peek", "wait": "short" },
+  "tools": [
+    { "id": "fishing_rod", "name": "낚싯대", "kind": "tool", "icon": "tool_fishing_rod" },
+    { "id": "rope", "name": "밧줄", "kind": "tool", "icon": "tool_rope" },
+    { "id": "potion", "name": "작아지는 물약", "kind": "water", "icon": "tool_potion_small" },
+    { "id": "trumpet", "name": "나팔", "kind": "sound", "icon": "tool_trumpet" },
+    { "id": "tickle_feather", "name": "깃털", "kind": "tool", "icon": "tool_feather", "found_at": "flag" }
+  ],
+  "combos": [],
+  "objects": [
+    { "id": "flag", "role": "hide_spot", "name": "조는 깃발", "img": "ch01_s1_obj_flag", "x": 300, "y": 660, "w": 240, "h": 347, "pickup_anim": "k_flag_feather", "prank_point": true },
+    { "id": "keyring", "role": "target", "name": "열쇠 꾸러미", "img": "ch01_s1_obj_keyring", "x": 1580, "y": 660, "w": 170, "h": 253, "bare_hand": "b_keys", "alive": { "preset": "sway", "deg": 3 } },
+    { "id": "basket", "role": "target", "name": "매달린 바구니", "img": "ch01_s1_obj_basket_hang", "x": 1955, "y": 930, "w": 230, "h": 380, "bare_hand": "b_basket", "alive": { "preset": "sway", "deg": 2 } },
+    { "id": "gate", "role": "target", "name": "성문", "img": "ch01_s1_obj_gate", "x": 1170, "y": 1010, "w": 580, "h": 575, "bare_hand": "b_gate" },
+    { "id": "catdoor", "role": "target", "name": "고양이 문", "img": "ch01_s1_obj_catdoor", "x": 300, "y": 1196, "w": 200, "h": 244, "bare_hand": "c_cat_peek" },
+    { "id": "cat", "role": "clue", "name": "하품하는 고양이", "img": "ch01_s1_obj_cat", "x": 470, "y": 1232, "w": 180, "h": 187, "anims": ["c_cat_peek"], "alive": { "preset": "breathe" }, "prank_point": true },
+    { "id": "guard", "role": "target", "name": "문지기", "img": "ch01_obj_guard_sleep", "x": 740, "y": 1095, "w": 290, "h": 445, "bare_hand": ["b_guard", "b_guard_2"], "living": true, "voice": "문지기", "alive": { "preset": "breathe" }, "prank_point": true }
+  ],
+  "steps": {
+    "solve": {
+      "interactions": [{ "type": "tool_use" }],
+      "until": "answer"
+    }
+  },
+  "flow": ["line:intro?first", "line:problem?first", "goal", "demo:bag", "line:try", "play:solve", "revive", "mission:m_keys", "line:praise", "outro_next"],
+  "answers": [
+    { "id": "ans_key", "kind": "correct", "tool": "fishing_rod", "target": "keyring", "type": "꾀", "method_key": "fishing_rod_borrow_keys", "anim": "a_borrow_keys",
+      "clue": { "anims": ["b_keys"], "note": "꾸러미를 맨손으로 누르면 주인공이 폴짝 뛰어도 안 닿음 + '너무 높아! 안 닿아!'" } },
+    { "id": "ans_basket", "kind": "correct", "tool": "rope", "target": "basket", "type": "장치", "method_key": "pulley_basket_ride", "anim": "a_basket_ride",
+      "clue": { "anims": ["b_basket"], "note": "바구니를 누르면 흔들리기만 + '바구니가 저 위에 걸렸어. 줄이 짧아!'" } },
+    { "id": "ans_cat", "kind": "correct", "tool": "potion", "target": "catdoor", "type": "크기·변신", "method_key": "shrink_cat_door", "anim": "a_cat_door",
+      "clue": { "anims": ["c_cat_peek"], "note": "고양이를 누르거나 고양이 문을 만지거나 12초마다 가만히 있으면 고양이가 하품하고 고양이 문으로 쏙 들어갔다 나옴 + '고양이는 작아서 쏙 들어가네!'" } },
+    { "id": "ans_sneeze", "kind": "hidden", "tool": "tickle_feather", "target": "guard", "type": "웃기기", "method_key": "feather_sneeze_gate", "anim": "a_sneeze",
+      "clue": { "anims": ["b_guard_2"], "note": "문지기를 두 번째 누르면 코가 씰룩(부르르) + '코가 간질간질한가 봐!'. 깃털은 조는 깃발을 누르면 팔랑 떨어짐" } },
+    { "id": "sil_trumpet_gate", "kind": "silly", "tool": "trumpet", "target": "gate", "anim": "s_trumpet_gate", "change": "나팔이 성문에 나타나 부르르 떨며 음표가 통통 튀고 성문이 살짝 덜컹" },
+    { "id": "sil_trumpet_guard", "kind": "silly", "tool": "trumpet", "target": "guard", "anim": "s_trumpet_guard", "change": "문지기가 깡충 뛰었다가 숨쉬기가 빨라지며(코골이) 다시 잠" },
+    { "id": "sil_potion_guard", "kind": "silly", "tool": "potion", "target": "guard", "anim": "s_potion_guard", "change": "문지기가 콩알만 하게(0.3배) 작아졌다가 3초 뒤 돌아옴" },
+    { "id": "sil_rod_gate", "kind": "silly", "tool": "fishing_rod", "target": "gate", "anim": "s_rod_gate", "change": "낚싯대가 성문에 나타나 흔들리고 주인공이 당기다 찌그러지며 통 튕김" },
+    { "id": "sil_rope_gate", "kind": "silly", "tool": "rope", "target": "gate", "anim": "s_rope_gate", "change": "밧줄이 성문에 나타나고 주인공이 줄을 당기며 크게 찌그러짐" },
+    { "id": "sil_feather_gate", "kind": "silly", "tool": "tickle_feather", "target": "gate", "anim": "s_feather_gate", "change": "깃털이 문틈에 나타나 흔들리다 깃털 파티클과 함께 휘익 가방으로 돌아옴" }
+  ],
+  "hints": [
+    { "look": "catdoor", "line": "vo_ch01_s1_hint_1" },
+    { "point": "catdoor", "line": "vo_ch01_s1_hint_2" },
+    { "glow": "potion" }
+  ],
+  "missions": [
+    {
+      "id": "m_keys",
+      "kind": "shape",
+      "choices": [
+        { "id": "star", "img": "ch01_s1_obj_key_star", "shape": "star", "ask": "vo_ch01_s1_mission_star", "right": "vo_ch01_s1_mission_right_star" },
+        { "id": "heart", "img": "ch01_s1_obj_key_heart", "shape": "heart", "ask": "vo_ch01_s1_mission_heart", "right": "vo_ch01_s1_mission_right_heart" },
+        { "id": "circle", "img": "ch01_s1_obj_key_circle", "shape": "circle", "ask": "vo_ch01_s1_mission_circle", "right": "vo_ch01_s1_mission_right_circle" }
+      ]
+    }
+  ],
+  "anims": {
+    "a_borrow_keys": [
+      { "do": "move_hero", "to": "keyring" },
+      { "do": "tool_visit", "tool": "$tool", "at": "keyring", "preset": "pop" },
+      { "do": "line", "id": "vo_ch01_s1_answer_key" },
+      { "do": "move", "obj": "keyring", "to": "$hero" },
+      { "do": "move", "obj": "$hero", "to": "gate", "with": "keyring" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "swap", "obj": "gate", "img": "ch01_s1_obj_gate_open" },
+      { "do": "particles", "kind": "sparkle", "at": "gate", "amount": "many" },
+      { "do": "move", "obj": "keyring", "to": "$home" }
+    ],
+    "a_basket_ride": [
+      { "do": "move_hero", "to": "basket" },
+      { "do": "tool_visit", "tool": "$tool", "at": "basket" },
+      { "do": "move", "obj": "basket", "to": { "x": 1955, "y": 1150 } },
+      { "do": "move", "obj": "$hero", "to": "basket" },
+      { "do": "line", "id": "vo_ch01_s1_answer_basket" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "move", "obj": "basket", "to": { "x": 1955, "y": 360 }, "with": "$hero" },
+      { "do": "particles", "kind": "sparkle", "at": "basket", "amount": "many" }
+    ],
+    "a_cat_door": [
+      { "do": "move_hero", "to": "catdoor" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "particles", "kind": "sparkle", "at": "catdoor", "amount": "some" },
+      { "do": "hero_scale", "scale": 0.4 },
+      { "do": "line", "id": "vo_ch01_s1_answer_cat" },
+      { "do": "move", "obj": "$hero", "to": "catdoor" },
+      { "do": "particles", "kind": "sparkle", "at": "catdoor", "amount": "many" }
+    ],
+    "a_sneeze": [
+      { "do": "move_hero", "to": "guard" },
+      { "do": "tool_visit", "tool": "$tool", "at": "guard", "preset": "wiggle" },
+      { "do": "line", "id": "vo_ch01_s1_sneeze" },
+      { "do": "swap", "obj": "guard", "img": "ch01_obj_guard_awake" },
+      { "do": "motion", "obj": "guard", "preset": "pop", "overshoot": 1.2 },
+      { "do": "shake", "size": "small" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "particles", "kind": "smoke", "at": "gate", "amount": "some" },
+      { "do": "swap", "obj": "gate", "img": "ch01_s1_obj_gate_open" },
+      { "do": "line", "id": "vo_ch01_s1_hidden" },
+      { "do": "wait", "len": "long" },
+      { "do": "wait", "len": "long" },
+      { "do": "swap", "obj": "guard", "img": "ch01_obj_guard_sleep" },
+      { "do": "motion", "obj": "guard", "preset": "squash", "amount": 0.1 },
+      { "do": "line", "id": "vo_ch01_s1_sleeptalk" }
+    ],
+    "s_trumpet_gate": [
+      { "do": "move_hero", "to": "gate" },
+      { "do": "line", "id": "vo_ch01_s1_silly_trumpet_gate" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
+      { "do": "tool_visit", "tool": "$tool", "at": "gate", "preset": "wiggle", "burst": "note" },
+      { "do": "motion", "obj": "gate", "preset": "wiggle", "amp_px": 6, "dur_sec": 0.6 }
+    ],
+    "s_trumpet_guard": [
+      { "do": "move_hero", "to": "guard" },
+      { "do": "line", "id": "vo_ch01_s1_silly_trumpet_guard" },
+      { "do": "particles", "kind": "note", "at": "guard", "amount": "few" },
+      { "do": "motion", "obj": "guard", "preset": "hop", "height_px": 70 },
+      { "do": "motion", "obj": "guard", "preset": "breathe", "scale": 0.06, "period_sec": 0.6 },
+      { "do": "motion", "obj": "guard", "preset": "breathe", "scale": 0.06, "period_sec": 0.6 }
+    ],
+    "s_potion_guard": [
+      { "do": "move_hero", "to": "guard" },
+      { "do": "line", "id": "vo_ch01_s1_silly_potion_guard" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "particles", "kind": "sparkle", "at": "guard", "amount": "few" },
+      { "do": "motion", "obj": "guard", "preset": "grow", "scale": 0.3, "hold_sec": 3, "dur_sec": 0.5 }
+    ],
+    "s_rod_gate": [
+      { "do": "move_hero", "to": "gate" },
+      { "do": "line", "id": "vo_ch01_s1_silly_rod_gate" },
+      { "do": "tool_visit", "tool": "$tool", "at": "gate", "preset": "squash" },
+      { "do": "motion", "obj": "$hero", "preset": "squash", "amount": 0.25, "dur_sec": 0.5 },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
+      { "do": "motion", "obj": "$hero", "preset": "hop", "height_px": 50 }
+    ],
+    "s_rope_gate": [
+      { "do": "move_hero", "to": "gate" },
+      { "do": "line", "id": "vo_ch01_s1_silly_rope_gate" },
+      { "do": "tool_visit", "tool": "$tool", "at": "gate" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
+      { "do": "motion", "obj": "$hero", "preset": "squash", "amount": 0.35, "dur_sec": 0.8 }
+    ],
+    "s_feather_gate": [
+      { "do": "move_hero", "to": "gate" },
+      { "do": "line", "id": "vo_ch01_s1_silly_feather_gate" },
+      { "do": "tool_visit", "tool": "$tool", "at": "gate", "preset": "wiggle", "burst": "feather" },
+      { "do": "particles", "kind": "feather", "at": "gate", "amount": "few" }
+    ],
+    "b_keys": [
+      { "do": "move_hero", "to": "keyring" },
+      { "do": "line", "id": "vo_ch01_s1_bare_keys" },
+      { "do": "motion", "obj": "$hero", "preset": "hop", "height_px": 120, "dur_sec": 0.6 },
+      { "do": "motion", "obj": "keyring", "preset": "sway", "deg": 6, "period_sec": 0.8 }
+    ],
+    "b_basket": [
+      { "do": "motion", "obj": "basket", "preset": "sway", "deg": 8, "period_sec": 0.8 },
+      { "do": "line", "id": "vo_ch01_s1_bare_basket" }
+    ],
+    "c_cat_peek": [
+      { "do": "line", "id": "vo_ch01_s1_bare_cat" },
+      { "do": "motion", "obj": "cat", "preset": "squash", "amount": 0.15, "dur_sec": 0.6 },
+      { "do": "move", "obj": "cat", "to": "catdoor" },
+      { "do": "hide", "obj": "cat" },
+      { "do": "wait", "len": "mid" },
+      { "do": "show", "obj": "cat", "preset": "pop" },
+      { "do": "move", "obj": "cat", "to": "$home" }
+    ],
+    "b_guard": [
+      { "do": "motion", "obj": "guard", "preset": "sway", "deg": 4, "period_sec": 1.2 },
+      { "do": "line", "id": "vo_ch01_s1_bare_guard" }
+    ],
+    "b_guard_2": [
+      { "do": "motion", "obj": "guard", "preset": "wiggle", "amp_px": 5, "dur_sec": 0.8 },
+      { "do": "line", "id": "vo_ch01_s1_bare_guard_2" }
+    ],
+    "b_gate": [
+      { "do": "sfx", "id": "sfx_ui_tap_01" },
+      { "do": "motion", "obj": "gate", "preset": "squash", "amount": 0.05 },
+      { "do": "line", "id": "vo_ch01_s1_bare_gate" }
+    ],
+    "k_flag_feather": [
+      { "do": "sfx", "id": "sfx_ui_pickup_01" },
+      { "do": "motion", "obj": "flag", "preset": "squash", "amount": 0.3, "dur_sec": 0.6 },
+      { "do": "motion", "obj": "flag", "preset": "pop", "overshoot": 1.15 },
+      { "do": "particles", "kind": "feather", "at": "flag", "amount": "few" },
+      { "do": "line", "id": "vo_common_pickup" }
+    ]
+  }
+}

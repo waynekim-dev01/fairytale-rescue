@@ -1186,7 +1186,10 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
     const tools = toolScene(s);
     if (tools && silly < check.min_silly)
       e('F1', `엉뚱한 답이 ${silly}개예요. ${check.min_silly}개 이상 있어야 해요.`);
-    const pranks = s.objects.filter((o) => o.role === 'prank').length;
+    // 장난 포인트 = 장난 물체 + 장난 포인트를 겸하는 물체 (prank_point, v0.18 1-1)
+    const pranks = s.objects.filter(
+      (o) => o.role === 'prank' || ('prank_point' in o && o.prank_point),
+    ).length;
     if (pranks < check.prank_min || pranks > check.prank_max) {
       e('F2', `장난 포인트가 ${pranks}개예요. ${check.prank_min}~${check.prank_max}개여야 해요.`);
     }

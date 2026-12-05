@@ -54,6 +54,8 @@ export class SceneView {
   private readonly bagX: number;
   /** 끄는 중인 도구 (v0.15) */
   private draggingId: string | null = null;
+  /** 옮겨져 제자리에 없는 물체 — 다시 보여도 누를 수 없음 (연출 move, v0.18) */
+  private readonly away = new Set<string>();
   /** 누를 때 나오는 연출을 바꾼 물체 (연출 큐 set_tap, v0.18 — 잠든 → 깬 뒤) */
   private readonly tapAnims = new Map<string, string>();
 
@@ -422,7 +424,7 @@ export class SceneView {
     view.holder.setVisible(visible);
     // 숨은 물체는 누를 수 없다 (Phaser도 숨은 받침 아래는 안 잡지만 확실히)
     const o = view.data;
-    const touchable = !(o.role === 'deco' && o.touch === false);
+    const touchable = !(o.role === 'deco' && o.touch === false) && !this.away.has(o.id);
     if (view.sprite?.input) view.sprite.input.enabled = visible && touchable;
     view.label?.setVisible(visible && devState.labels);
   }
@@ -458,6 +460,31 @@ export class SceneView {
     // 계속 움직이기(둥실)가 받침을 흔들고 있으면 그 기준 자리로 센다
     const at = base ?? v.holder;
     return { x: at.x - v.home.x, y: at.y - v.home.y };
+  }
+
+  /**
+   * 옮기는 물체를 앞으로 (연출 move, v0.18): 뒤에 적힌 물체(성문)에 가려지지 않게, 주인공보다도 앞에
+   * (바구니에 탄 주인공 다리를 바구니가 가림). 처음 자리로 돌아오면 원래 순서로
+   */
+  bringFront(id: string, front: boolean): void {
+    const v = this.objects.get(id);
+    if (!v?.holder) return;
+    const i = this.data.objects.findIndex((o) => o.id === id);
+    v.holder.setDepth(front ? DEPTH.actors + 2 : DEPTH.objects + i);
+  }
+
+  /**
+   * 옮기는 동안·옮겨진 동안은 누를 수 없게 (연출 move, v0.18) — 고양이가 고양이 문 앞에 있을 때
+   * 문에 놓은 물약을 고양이가 가로채지 않게. 제자리로 돌아오면 다시 (숨김·touch:false는 그대로)
+   */
+  setTouchable(id: string, on: boolean): void {
+    const v = this.objects.get(id);
+    const o = v?.data;
+    if (on) this.away.delete(id);
+    else this.away.add(id);
+    if (!v?.sprite?.input || !o) return;
+    const touchable = !(o.role === 'deco' && o.touch === false);
+    v.sprite.input.enabled = on && touchable && (v.holder?.visible ?? true);
   }
 
   /** 물체 이름표를 받침과 같이 옮김 (연출 move) */

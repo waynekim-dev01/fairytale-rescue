@@ -25,6 +25,12 @@ export const Tool = z.strictObject({
   made: z.literal(true).optional(),
 });
 
+/**
+ * 다른 역할이지만 장난 포인트를 겸함 (v0.18 1-1 깃발·고양이·문지기 첫 탭) — check-content F2가 센다.
+ * 엔진은 읽지 않는다
+ */
+const PrankPoint = z.literal(true).optional();
+
 export const SceneObject = z.discriminatedUnion('role', [
   z.strictObject({
     id: Id,
@@ -43,6 +49,7 @@ export const SceneObject = z.discriminatedUnion('role', [
     voice: z.string().min(1).optional(),
     alive: MotionSpec.optional(),
     hidden: z.literal(true).optional(),
+    prank_point: PrankPoint,
   }),
   z.strictObject({
     id: Id,
@@ -59,6 +66,7 @@ export const SceneObject = z.discriminatedUnion('role', [
     ...Box,
     /** 숨은 도구를 주울 때 공통 "오, 이게 뭐지?" 대신 이 연출 (v0.18 5-3절 ① — 1-1 깃발, 1-3 실패) */
     pickup_anim: Id.optional(),
+    prank_point: PrankPoint,
   }),
   /** 단서 물체 (PR-A2, 1-2 보라 리본): 누를 때마다 다음 연출, 끝까지 가면 마지막 것을 되풀이 */
   z.strictObject({
@@ -69,6 +77,7 @@ export const SceneObject = z.discriminatedUnion('role', [
     ...Box,
     anims: z.array(Id).min(1),
     alive: MotionSpec.optional(),
+    prank_point: PrankPoint,
   }),
   z.strictObject({
     id: Id,
