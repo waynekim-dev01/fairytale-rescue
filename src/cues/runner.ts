@@ -4,6 +4,7 @@ import { config } from '../app/config';
 import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
+import { fitScale } from '../logic/layout';
 import { burst } from '../motion/particles';
 import { playOnce, rebase } from '../motion/presets';
 import { cutTweens, tweenAsync } from '../motion/tween';
@@ -142,16 +143,16 @@ async function toolVisit(
   at: string,
   preset: string | undefined,
   burstKind: Parameters<typeof burst>[2] | undefined,
+  other?: string,
 ): Promise<void> {
   const { scene, view, layers } = ctx;
   const tool = view.data.tools.find((t) => t.id === toolId);
   const c = view.centerOf(at);
   if (!tool || !c) return;
-  const size = config.bag.icon_px;
-  const img = scene.add
-    .image(c.x, c.y, ensureTexture(scene, tool.icon, 256, 256))
-    .setDisplaySize(size, size)
-    .setDepth(950);
+  // 다른 그림이 다녀오면(털뭉치 빗자루, v0.18) 한 변이 아이콘 크기의 1.5배인 상자에 맞춤
+  const size = config.bag.icon_px * (other ? 1.5 : 1);
+  const img = scene.add.image(c.x, c.y, ensureTexture(scene, other ?? tool.icon, 256, 256));
+  img.setScale(fitScale(img.width, img.height, size, size)).setDepth(950);
   layers.ui.add(img);
   await playOnce(scene, img, 'pop', {}, true);
   if (burstKind) burst(scene, layers.stage, burstKind, c.x, c.y, 'few');
@@ -299,6 +300,46 @@ async function heroScale(ctx: CueContext, scale: number): Promise<void> {
   rebase(view.hero, { sx: scale, sy: scale });
 }
 
+/**
+ * 기울이기 시범 (v0.18 1-3): 태블릿 모양 판을 쥔 손이 나타나 좌우로 두 번 갸웃하고 사라진다.
+ * 시간·각도는 config ui.hand_tilt_*
+ */
+async function handTilt(ctx: CueContext, at: { x: number; y: number }): Promise<void> {
+  const { scene, layers } = ctx;
+  const ui = config.ui;
+  const w = ui.hand_px * 1.6;
+  const h = w * 0.62;
+  const pad = tabletPad(scene, w, h);
+  const hand = scene.add
+    .image(w * 0.42, h * 0.1, ensureTexture(scene, 'ui_hand_point'))
+    .setOrigin(0.93, 0.1)
+    .setDisplaySize(ui.hand_px, ui.hand_px * (393 / 400));
+  const box = scene.add.container(at.x, at.y, [pad, hand]).setDepth(941).setAlpha(0);
+  layers.ui.add(box);
+  await tweenAsync(scene, { targets: box, alpha: 1, duration: 200 });
+  const quarter = (ui.hand_tilt_sec * 1000) / 8;
+  for (const deg of [ui.hand_tilt_deg, -ui.hand_tilt_deg, ui.hand_tilt_deg, -ui.hand_tilt_deg]) {
+    if (!scene.scene.isActive()) break;
+    await tweenAsync(scene, {
+      targets: box,
+      angle: deg,
+      duration: quarter,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+    });
+  }
+  await tweenAsync(scene, { targets: box, alpha: 0, duration: ui.hand_fade_sec * 1000 });
+  box.destroy();
+}
+
+/** 태블릿 모양 판 (둥근 네모 + 화면) */
+function tabletPad(scene: Phaser.Scene, w: number, h: number): Phaser.GameObjects.Graphics {
+  const gr = scene.add.graphics();
+  gr.fillStyle(0x4a4640, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+  gr.fillStyle(0xfff3c4, 1).fillRoundedRect(-w / 2 + 16, -h / 2 + 16, w - 32, h - 32, 12);
+  return gr;
+}
+
 export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<void> {
   const { scene, view } = ctx;
   const speech: Promise<unknown>[] = [];
@@ -390,13 +431,19 @@ export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<vo
       case 'move':
         await moveCue(ctx, cue.obj, cue.to, cue.with);
         break;
+      case 'stop':
+        await view.stopRestless(cue.obj, config.anim.stop_sec);
+        break;
+      case 'hand_tilt':
+        await handTilt(ctx, cue.at);
+        break;
       case 'hero_scale':
         await heroScale(ctx, cue.scale);
         break;
       case 'tool_visit': {
         const t = toolOf(cue.tool);
         const at = objOf(cue.at);
-        if (t && at) await toolVisit(ctx, t, at, cue.preset, cue.burst);
+        if (t && at) await toolVisit(ctx, t, at, cue.preset, cue.burst, cue.img);
         break;
       }
     }

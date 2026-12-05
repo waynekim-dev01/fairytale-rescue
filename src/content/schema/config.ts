@@ -37,6 +37,8 @@ export const GameConfigSchema = z.strictObject({
     hand_px: pos,
     hand_draw_sec: pos,
     hand_fade_sec: pos,
+    hand_tilt_sec: pos,
+    hand_tilt_deg: pos,
     end_stamp_px: pos,
     ending_w_px: pos,
     chapter_stamp_px: pos,
@@ -84,6 +86,13 @@ export const GameConfigSchema = z.strictObject({
     draw_after_silly: count.min(1),
     move_sec: pos,
     press_sec: pos,
+  }),
+  tilt: z.strictObject({
+    sensor_wait_sec: pos,
+    dead_deg: nonneg,
+    max_deg: pos,
+    px_per_sec: pos,
+    strong_deg: pos,
   }),
   clue: z.strictObject({
     idle_sec: z.strictObject({ short: pos, long: pos }),
@@ -182,6 +191,7 @@ export const GameConfigSchema = z.strictObject({
     tool_visit_fly_sec: pos,
     move_px_per_sec: pos,
     hero_scale_sec: pos,
+    stop_sec: pos,
   }),
   still: z.strictObject({
     saturation: ratio,

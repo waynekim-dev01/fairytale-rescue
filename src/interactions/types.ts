@@ -19,8 +19,11 @@ export interface PlayContext {
   isBusy(): boolean;
   /** 의미 있는 입력 → 힌트 시계 처음부터 */
   meaningful(): void;
-  /** 그려서 이은 답을 판정·연출. 장면을 풀었으면 true */
-  drawAnswer(drawTarget: string): Promise<boolean>;
+  /**
+   * 조작으로 낸 답을 판정·연출 (v0.18): "draw:<그리기 받침>" 그려서 잇기, "roll:<대상>" 기울여 굴리기.
+   * 장면을 풀었으면 true
+   */
+  viaAnswer(via: string): Promise<boolean>;
   /** 단계 끝 (until: done) */
   finishStep(helped?: boolean): void;
   /** 장면 JSON(또는 공통 반응)의 연출 하나 */

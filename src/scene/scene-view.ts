@@ -4,6 +4,7 @@ import type { Scene, SceneObject } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
 import type { DropHit } from '../logic/drag';
 import { bagSlotYs, bagStrip, fitScale, hitRect } from '../logic/layout';
+import { startLoop } from '../motion/presets';
 import { theme } from '../ui/theme';
 import { ensureTexture, labelText } from '../ui/widgets';
 import type { Layers } from './layers';
@@ -23,6 +24,8 @@ export interface ObjectView {
 }
 
 const DEPTH = { background: 0, objects: 10, actors: 500, labels: 900, bag: 1000 } as const;
+/** veiled 물체의 진하기 — 안 보이지만 0은 아님 (Phaser는 진하기 0인 그림의 누르기를 안 받음) */
+const VEILED_ALPHA = 0.01;
 
 /**
  * 장면 화면 그리기 (설계안 5절 화면 배치). 장면 JSON대로만 그린다 — 장면 내용을 모른다.
@@ -54,6 +57,8 @@ export class SceneView {
   private readonly bagX: number;
   /** 끄는 중인 도구 (v0.15) */
   private draggingId: string | null = null;
+  /** 멈춘 장면에서도 움직이는 물체의 계속 움직이기 (v0.18 restless) */
+  private readonly restless = new Map<string, Phaser.Tweens.Tween>();
   /** 옮겨져 제자리에 없는 물체 — 다시 보여도 누를 수 없음 (연출 move, v0.18) */
   private readonly away = new Set<string>();
   /** 누를 때 나오는 연출을 바꾼 물체 (연출 큐 set_tap, v0.18 — 잠든 → 깬 뒤) */
@@ -110,6 +115,14 @@ export class SceneView {
         view.label = labelText(scene, o.x, o.y - o.h / 2, o.name).setDepth(DEPTH.labels);
         ui.add(view.label);
         if ('hidden' in o && o.hidden) this.setObjectVisible(o.id, false, view);
+        // 처음엔 안 보이지만 누를 수 있음 (v0.18 1-3 어두운 구석의 실 끝). 0이면 Phaser가 누르기를 안 받음
+        if ('veiled' in o && o.veiled) sprite.setAlpha(VEILED_ALPHA);
+        // 멈춘 장면에서도 계속 움직이는 문제 물체 (v0.18 1-3 물레 바퀴)
+        if ('restless' in o && o.restless) {
+          const { preset, ...spec } = o.restless as Record<string, unknown> & { preset: string };
+          const tw = startLoop(scene, holder, preset, spec);
+          if (tw) this.restless.set(o.id, tw);
+        }
       } else if (o.role === 'draw_target') {
         const g = scene.add.graphics().setDepth(DEPTH.labels - 1);
         for (const c of [o.a, o.b]) dashedCircle(g, c.x, c.y, config.draw_connect.anchor_radius_px);
@@ -419,9 +432,30 @@ export class SceneView {
     return this.bagIcons.get(id);
   }
 
+  /** restless 움직임을 sec초 동안 천천히 멈춤 (연출 stop, v0.18 1-3 물레) */
+  stopRestless(id: string, sec: number): Promise<void> {
+    const tw = this.restless.get(id);
+    if (!tw) return Promise.resolve();
+    this.restless.delete(id);
+    return new Promise((resolve) => {
+      this.scene.tweens.add({
+        targets: tw,
+        timeScale: 0,
+        duration: sec * 1000,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          tw.remove();
+          resolve();
+        },
+      });
+    });
+  }
+
   setObjectVisible(id: string, visible: boolean, view = this.objects.get(id)): void {
     if (!view?.holder) return;
     view.holder.setVisible(visible);
+    // veiled 물체는 보이게 할 때 진하게 (v0.18)
+    if (visible && 'veiled' in view.data && view.data.veiled) view.sprite?.setAlpha(1);
     // 숨은 물체는 누를 수 없다 (Phaser도 숨은 받침 아래는 안 잡지만 확실히)
     const o = view.data;
     const touchable = !(o.role === 'deco' && o.touch === false) && !this.away.has(o.id);

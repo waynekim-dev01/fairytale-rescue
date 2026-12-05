@@ -25,6 +25,25 @@ function base(target: Movable): { sx: number; sy: number; x: number; y: number; 
   return b;
 }
 
+/**
+ * 그림의 축을 가운데로 (v0.18 spin·굴러가는 실뭉치). 물체 그림은 아래 가운데가 기준점이라
+ * 그대로 돌리면 바닥을 축으로 휘둘린다. 같은 자리에 보이도록 위치도 반 높이만큼 올린다. 한 번만 바꿈
+ */
+export function centerPivot(img: Movable & Phaser.GameObjects.Components.Origin): void {
+  const t = img as typeof img & {
+    getData(k: string): unknown;
+    setData(k: string, v: unknown): void;
+    displayHeight: number;
+  };
+  if (t.getData('centerPivot') === true) return;
+  t.setData('centerPivot', true);
+  const dy = (t.originY - 0.5) * t.displayHeight;
+  img.setOrigin(0.5, 0.5);
+  img.setY(img.y - dy);
+  const b = t.getData('motionBase') as ReturnType<typeof base> | undefined;
+  if (b) t.setData('motionBase', { ...b, y: b.y - dy });
+}
+
 /** 기다릴 수 있는 움직임 (끊겨도 약속을 지킴 — motion/tween.ts) */
 function tween(
   scene: Phaser.Scene,
@@ -160,6 +179,21 @@ export async function playOnce(
       });
       break;
     }
+    case 'spin': {
+      // 빙글: 그림 가운데를 축으로 turns바퀴 (v0.18) — 그림(sprite)에만. 밝기는 안 바뀜
+      const img = target as Movable & Phaser.GameObjects.Components.Origin;
+      if ('setOrigin' in img) centerPivot(img);
+      const nb = base(target);
+      const turns = p.turns ?? 1;
+      await tween(scene, {
+        targets: target,
+        angle: nb.angle + 360 * turns,
+        duration: (p.period_sec ?? 1.2) * 1000 * turns,
+        ease: 'Sine.easeInOut',
+      });
+      if (stillMine()) target.setAngle(nb.angle);
+      return;
+    }
     case 'wiggle': {
       // 좌우로 잘게 떨다가 잦아듦 (밝기는 안 바뀜 — 번쩍임 규칙과 상관없음). 1초에 8번 오감
       const amp = p.amp_px ?? 8;
@@ -262,6 +296,21 @@ export function startLoop(
         repeat: -1,
         repeatDelay: 1500,
         delay: phase * 1500,
+      });
+    }
+    case 'spin': {
+      // 계속 빙글 (v0.18 1-3 물레 바퀴): 받침 안의 그림을 가운데 축으로 돌린다
+      const img = (holder as Phaser.GameObjects.Container).list?.[0] as
+        | (Movable & Phaser.GameObjects.Components.Origin)
+        | undefined;
+      if (!img || !('setOrigin' in img)) return null;
+      centerPivot(img);
+      return scene.tweens.add({
+        targets: img,
+        angle: img.angle + 360,
+        duration: (p.period_sec ?? 1.2) * 1000,
+        ease: 'Linear',
+        repeat: -1,
       });
     }
     default:

@@ -820,7 +820,7 @@ describe('G. 움직임·안전', () => {
   it('G1 없는 프리셋', () => {
     const issues = run((p) => {
       const o = thorns(p).objects.find((x) => x.id === 'cloud_1');
-      if (o && o.role === 'deco') o.alive = { preset: 'spin' };
+      if (o && o.role === 'deco') o.alive = { preset: 'twirl' };
     });
     expect(codes(issues, 'error')).toContain('G1');
   });

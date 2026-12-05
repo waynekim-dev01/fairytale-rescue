@@ -50,6 +50,8 @@ export const SceneObject = z.discriminatedUnion('role', [
     alive: MotionSpec.optional(),
     hidden: z.literal(true).optional(),
     prank_point: PrankPoint,
+    /** 처음엔 안 보이지만 누를 수 있음 — 어두운 구석의 실 끝 (v0.18 1-3). show 큐가 보이게 */
+    veiled: z.literal(true).optional(),
   }),
   z.strictObject({
     id: Id,
@@ -99,6 +101,11 @@ export const SceneObject = z.discriminatedUnion('role', [
     hidden: z.literal(true).optional(),
     /** false면 위에 그려져도 누르기·끌어다 놓기를 가로막지 않음 (1-2 굴 위 두더지, v0.15) */
     touch: z.literal(false).optional(),
+    /**
+     * 멈춘 장면에서도 계속 움직이는 "문제 물체" (v0.18 1-3 빙빙 도는 물레 바퀴). 연출 stop이 천천히 멈춤.
+     * 이야기의 문제 자체라 정답만 튀는지 검사(G3)와 상관없음
+     */
+    restless: MotionSpec.optional(),
   }),
 ]);
 
@@ -123,7 +130,8 @@ export const Step = z.strictObject({
 });
 
 const ToolRef = z.union([Id, z.literal('hand')]);
-const DrawVia = z.string().regex(/^draw:[a-z][a-z0-9_]*$/);
+/** 조작으로 낸 답: draw:<그리기 받침> (그려서 잇기) 또는 roll:<대상> (기울여 굴리기, v0.18 1-3) */
+const DrawVia = z.string().regex(/^(draw|roll):[a-z][a-z0-9_]*$/);
 
 const GoodAnswer = z.strictObject({
   id: Id,
@@ -235,8 +243,8 @@ export const Mission = z.discriminatedUnion('kind', [NumberMission, ChoiceMissio
 export const FlowItem = z
   .string()
   .regex(
-    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next|goal|demo:bag)(\?(first|replay))?$/,
-    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next, goal, demo:bag 중 하나예요 (끝에 ?first·?replay 가능)',
+    /^(line:[a-z][a-z0-9_]*|play:[a-z][a-z0-9_]*|mission:[a-z][a-z0-9_]*|anim:[a-z][a-z0-9_]*|revive|outro_next|goal|demo:(bag|tilt))(\?(first|replay))?$/,
+    'flow 칸은 line:이름, play:단계, mission:미션, anim:연출, revive, outro_next, goal, demo:bag, demo:tilt 중 하나예요 (끝에 ?first·?replay 가능)',
   );
 
 /** 끝 그림 (기획안 v0.15 R1): 목적지 대사와 자리 — 부기가 그 자리를 가리킨다 */
@@ -252,6 +260,8 @@ export const Demos = z.strictObject({
   bag: z.strictObject({ tool: Id, target: Id }).optional(),
   combine: z.strictObject({ tool: Id, onto: Id, after_used: z.array(Id).min(1) }).optional(),
   draw: z.strictObject({ anim: Id }).optional(),
+  /** 기울이기 시범 (v0.18 1-3, 흐름 칸 demo:tilt) — 정답이 아닌 것을 기울여 보임 */
+  tilt: z.strictObject({ anim: Id }).optional(),
 });
 
 export const SceneSchema = z.strictObject({

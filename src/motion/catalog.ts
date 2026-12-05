@@ -66,6 +66,13 @@ export const PRESETS: Record<string, PresetInfo> = {
     params: { height_px: [0, 300], dur_sec: [0.1, 2] },
     strength: 'height_px',
   },
+  // v0.18 1-3: 빙글 돌기 (물레 바퀴·바큇살 그림자·데굴 실뭉치). 그림 가운데가 축. 밝기는 안 바뀜
+  spin: {
+    title: '빙글',
+    ready: true,
+    params: { period_sec: [0.3, 12], turns: [0.25, 10] },
+    strength: 'turns',
+  },
   // 이름만 예약 (기획안 9장 기본 프리셋 나머지)
   blink: { title: '깜빡', ready: false, params: { period_sec: [0.34, 10] }, flashes: true },
   talk: { title: '말하기', ready: false, params: {} },

@@ -43,6 +43,7 @@ export function useLineRefs(scene: Scene): { id: string; what: string }[] {
         'demo_line',
         'thanks_line',
         'silly_line',
+        'drag_line',
       ])
         one(u[key], `${what} ${key}`);
       for (const key of ['ask', 'more']) {

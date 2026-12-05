@@ -632,7 +632,17 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
     for (const a of s.answers) {
       if (a.tool && a.tool !== 'hand') needTool(a.tool, `답 ${a.id}`);
       if (a.target) needObj(a.target, `답 ${a.id}`, ['target']);
-      if (a.via) needObj(a.via.slice(5), `답 ${a.id}`, ['draw_target']);
+      // 조작 답 (v0.18): draw:<그리기 받침>, roll:<대상> — 굴리기 목표는 그 장면 tilt_roll의 goal이어야
+      if (a.via?.startsWith('draw:')) needObj(a.via.slice(5), `답 ${a.id}`, ['draw_target']);
+      if (a.via?.startsWith('roll:')) {
+        const goal = a.via.slice(5);
+        needObj(goal, `답 ${a.id}`, ['target']);
+        const rolls = interactionUses(s).filter((u) => u.type === 'tilt_roll');
+        if (!rolls.some((u) => u.goal === goal))
+          err(
+            `답 ${a.id}의 "roll:${goal}"을 낼 기울여 굴리기(tilt_roll, goal "${goal}")가 단계에 없어요.`,
+          );
+      }
       needAnim(a.anim, `답 ${a.id}`);
     }
     for (const o of s.objects) {
@@ -675,6 +685,8 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         err(`flow "${item}": 장면 JSON에 goal(끝 그림: 대사와 목적지 자리)이 없어요.`);
       if (it.kind === 'demo' && it.name === 'bag' && !s.demos?.bag)
         err(`flow "${item}": 장면 JSON에 demos.bag(가방 시범 도구·대상)이 없어요.`);
+      if (it.kind === 'demo' && it.name === 'tilt' && !s.demos?.tilt)
+        err(`flow "${item}": 장면 JSON에 demos.tilt(기울이기 시범 연출)이 없어요.`);
     }
     for (const stepId of Object.keys(s.steps)) {
       if (!inFlow('play', stepId)) err(`단계 "${stepId}"가 flow에 없어요.`);
@@ -692,6 +704,10 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
       for (const t of d.combine.after_used) needTool(t, '합치기 시범 after_used');
     }
     if (d?.draw) needAnim(d.draw.anim, '그리기 시범');
+    if (d?.tilt) {
+      needAnim(d.tilt.anim, '기울이기 시범');
+      if (!inFlow('demo', 'tilt')) err('demos.tilt이 있는데 flow에 "demo:tilt"이 없어요.');
+    }
     for (const m of s.missions) {
       if (!inFlow('mission', m.id)) err(`미션 "${m.id}"가 flow에 없어요.`);
     }
@@ -714,6 +730,14 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
           for (const key of ['wake_anim', 'wake_anim_silly'] as const)
             if (typeof use[key] === 'string') needAnim(use[key] as string, `스티커 놓기 ${key}`);
         }
+        // v0.18 기울여 굴리기: 공·목표는 대상, 너무 셈 연출
+        if (use.type === 'tilt_roll') {
+          for (const key of ['ball', 'goal'] as const)
+            if (typeof use[key] === 'string')
+              needObj(use[key] as string, `기울여 굴리기 ${key}`, ['target']);
+          if (typeof use.strong_anim === 'string')
+            needAnim(use.strong_anim, '기울여 굴리기 strong_anim');
+        }
         if (use.type === 'number_cards' && Array.isArray(use.wake))
           for (const w of use.wake) {
             const obj = (w as { obj?: unknown }).obj;
@@ -727,7 +751,14 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
       if (cue.do === 'tool_visit' && cue.tool !== '$tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
-      if (ref && ref !== '$target' && ref !== '$hero') needObj(ref, `연출 ${animId}`);
+      if (typeof ref === 'string' && ref !== '$target' && ref !== '$hero')
+        needObj(ref, `연출 ${animId}`);
+      // v0.18 stop: 멈출 물체는 restless(멈춘 장면에서도 움직이는 물체)여야
+      if (cue.do === 'stop') {
+        const o = objects.get(cue.obj);
+        if (o && !('restless' in o && o.restless))
+          err(`연출 ${animId}: stop으로 멈출 "${cue.obj}"에 restless 움직임이 없어요.`);
+      }
       // v0.18 move: 옮길 곳·같이 옮겨지는 것도 물체여야 (자리 {x,y}·"$hero"·"$home"은 빼고)
       if (cue.do === 'move') {
         if (typeof cue.to === 'string' && !cue.to.startsWith('$'))
@@ -1159,6 +1190,23 @@ export function demoProblems(s: Scene, anchorRadius: number): string[] {
     for (const t of [tool, onto])
       if (!start.has(t)) out.push(`합치기 시범 도구 "${t}"는 처음부터 가방에 있는 도구여야 해요.`);
   }
+  if (d.tilt) {
+    // 기울이기 시범은 정답이 아닌 것을: 굴리는 공·목표를 움직이거나 보여 주면 안 됨 (story-ch01 10절)
+    const roll = new Set(
+      interactionUses(s)
+        .filter((u) => u.type === 'tilt_roll')
+        .flatMap((u) => [u.ball, u.goal])
+        .filter((x): x is string => typeof x === 'string'),
+    );
+    for (const cue of s.anims[d.tilt.anim] ?? []) {
+      const refs = ['obj' in cue ? cue.obj : undefined, 'at' in cue ? cue.at : undefined];
+      for (const r of refs)
+        if (typeof r === 'string' && roll.has(r))
+          out.push(
+            `기울이기 시범이 굴리기 정답의 "${r}"를 움직여요. 정답이 아닌 것(거미·실패)을 보여 주세요.`,
+          );
+    }
+  }
   if (d.draw) {
     const anchors = s.objects.filter((o) => o.role === 'draw_target');
     for (const cue of s.anims[d.draw.anim] ?? []) {
@@ -1428,6 +1476,9 @@ function ruleG(p: Project, add: Add, lines: LineBook): void {
     for (const o of s.objects) {
       if ('alive' in o && o.alive)
         specs.push({ spec: o.alive, preset: o.alive.preset, where: `물체 ${o.id}` });
+      // 멈춘 장면에서도 움직이는 문제 물체 (v0.18 restless) — 프리셋·조절값·번쩍임은 똑같이 검사
+      if ('restless' in o && o.restless)
+        specs.push({ spec: o.restless, preset: o.restless.preset, where: `물체 ${o.id} restless` });
     }
     for (const { animId, cue } of allCues(s)) {
       if (cue.do === 'motion')
@@ -1781,6 +1832,7 @@ function clueCallers(s: Scene): Set<string> {
   if (s.idle_clue) out.add(s.idle_clue.anim);
   for (const a of s.answers) if (a.kind === 'silly') out.add(a.anim);
   if (s.demos?.draw) out.add(s.demos.draw.anim);
+  if (s.demos?.tilt) out.add(s.demos.tilt.anim);
   return out;
 }
 

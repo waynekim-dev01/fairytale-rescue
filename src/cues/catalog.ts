@@ -73,7 +73,13 @@ export const Cue = z.union([
       at: ObjRef,
       preset: z.string().optional(),
       burst: z.enum(PARTICLE_KINDS).optional(),
+      /** 도구 그림 대신 다녀오는 그림 (v0.18 1-3 털뭉치 빗자루) */
+      img: AssetId.optional(),
     }),
+    // 멈춘 장면에서도 움직이던 물체(restless)를 천천히 멈춤 (v0.18 1-3 물레)
+    z.strictObject({ do: z.literal('stop'), obj: Id }),
+    // 기울이기 시범: 손이 태블릿을 쥐고 좌우로 갸웃 (v0.18 1-3)
+    z.strictObject({ do: z.literal('hand_tilt'), at: Pos }),
   ]),
 ]);
 export type Cue = z.infer<typeof Cue>;
@@ -98,6 +104,8 @@ export const CUE_NAMES = [
   'set_tap',
   'move',
   'hero_scale',
+  'stop',
+  'hand_tilt',
 ] as const;
 
 /**
@@ -117,4 +125,6 @@ export const VISIBLE_CUES = [
   'hand_draw',
   'move',
   'hero_scale',
+  'stop',
+  'hand_tilt',
 ] as const;

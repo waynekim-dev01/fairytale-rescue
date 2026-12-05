@@ -15,7 +15,7 @@ import { Bag, type PotResult } from '../logic/bag';
 import { dropAction, hitName } from '../logic/drag';
 import { isTap } from '../logic/gestures';
 import { PrankCounter } from '../logic/hints';
-import { judgeDraw, judgeUse, solves } from '../logic/judge';
+import { judgeUse, judgeVia, solves, viaTarget } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
 import { missionKey, pickChoice, pickQuestion } from '../logic/mission';
 import { gameRandom, pickIndex } from '../logic/rng';
@@ -297,7 +297,7 @@ export class PlayController {
       use,
       isBusy: () => this.isBusy,
       meaningful: () => this.meaningful(),
-      drawAnswer: (target) => this.drawAnswer(step, target),
+      viaAnswer: (via) => this.viaAnswer(step, via),
       finishStep: (helped) => this.finishStep(step.id, helped),
       runAnim: (anim, target) => this.perform(anim, target, 2),
       say: (ref, priority = 2) => voice.say(ref, priority),
@@ -540,6 +540,18 @@ export class PlayController {
   /** 흐름 칸 demo:<종류> — 지금은 가방 시범만 (처음 들어간 장면에서 한 번) */
   async demo(kind: string): Promise<void> {
     if (kind === 'bag') await this.demoBag();
+    else if (kind === 'tilt') await this.demoAnim('tilt');
+  }
+
+  /** 연출 하나짜리 시범 (v0.18 demo:tilt): 처음 한 번만, 본 것으로 적음 */
+  private async demoAnim(kind: 'tilt'): Promise<void> {
+    const d = this.story.demos?.[kind];
+    const key = `demo:${kind}`;
+    if (!d || this.seen(key)) return;
+    this.markSeen(key);
+    events.emit({ ev: 'demo', kind, state: 'start' });
+    await this.busyWhile(this.perform(d.anim, undefined, 3, false));
+    events.emit({ ev: 'demo', kind, state: 'end' });
   }
 
   /**
@@ -880,7 +892,7 @@ export class PlayController {
       const at = target
         ? this.view.centerOf(target)
         : a.via
-          ? this.view.centerOf(a.via.slice(5))
+          ? this.view.centerOf(viaTarget(a.via))
           : undefined;
       this.lastOrigin = at;
       this.solvedBy = a.id;
@@ -888,13 +900,16 @@ export class PlayController {
     }
   }
 
-  private async drawAnswer(step: ActiveStep, drawTarget: string): Promise<boolean> {
-    const a = judgeDraw(this.story, drawTarget);
+  /** 조작으로 낸 답 (그려서 잇기 draw:, 기울여 굴리기 roll:, v0.18) */
+  private async viaAnswer(step: ActiveStep, via: string): Promise<boolean> {
+    const a = judgeVia(this.story, via);
     if (!a) return false;
-    events.emit({ ev: 'attempt', tool: 'draw', target: drawTarget, result: a.kind, answer: a.id });
+    const target = viaTarget(via);
+    const tool = via.startsWith('roll:') ? 'roll' : 'draw';
+    events.emit({ ev: 'attempt', tool, target, result: a.kind, answer: a.id });
     this.meaningful();
     if (this.active !== step) return false;
-    await this.answer(a, drawTarget);
+    await this.answer(a, target);
     return solves(a);
   }
 

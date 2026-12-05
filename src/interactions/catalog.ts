@@ -135,6 +135,27 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
     variants: ['basic'],
     params: z.strictObject({ parts: z.array(z.string().min(1)).min(1) }),
   },
+  // 기울여 굴리기 (v0.18 1-3): 기울기 센서로 공을 굴려 목표에 닿게. 센서가 없으면 안에서 끌어 굴리기로
+  tilt_roll: {
+    title: '기울여 굴리기',
+    ready: true,
+    needs: 'tilt',
+    fallback: ['drag_roll'],
+    body: true,
+    variants: ['basic'],
+    params: z.strictObject({
+      /** 굴러가는 물체 (대상) */
+      ball: z.string().min(1),
+      /** 닿으면 답 "roll:<goal>"인 물체 (대상) */
+      goal: z.string().min(1),
+      /** 공이 굴러다니는 가로 범위 */
+      track: z.strictObject({ x0: z.number(), x1: z.number() }),
+      /** 너무 세게 기울였을 때 연출 (답 아님) */
+      strong_anim: z.string().min(1).optional(),
+      /** 센서가 없어 끌어 굴리기로 바뀌면 그 장면에서 한 번 하는 대사 */
+      drag_line: z.string().min(1).optional(),
+    }),
+  },
   tap_go: {
     title: '콕 누르기',
     ready: true,
@@ -176,6 +197,8 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
   decorate: later('꾸미기'),
 
   // ── 대체 사슬 끝에 오는 장비 없는 조작 ──
+  // tilt_roll이 센서가 없을 때 안에서 바로 바꾸는 끌어 굴리기 (따로 쓰지 않음, v0.18)
+  drag_roll: later('끌어 굴리기 (기울여 굴리기 안에서)'),
   arrow_buttons: later('화면 양옆 큰 화살표 버튼'),
   three_step_handle: later('화면의 큰 3단 손잡이'),
   boogi_says: later('부기가 대신 외치기'),

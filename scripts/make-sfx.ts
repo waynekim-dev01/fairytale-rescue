@@ -86,6 +86,12 @@ export const RECIPES: Recipe[] = [
     sec: 1.1,
     expr: '0.3*sin(2*PI*(95+40*sin(2*PI*7*t))*t)*(0.6+0.4*sin(2*PI*5*t))*exp(-2.2*t)*(1-exp(-30*t))',
   },
+  {
+    id: 'sfx_silly_creak_01',
+    what: '물레가 힘겹게 삐걱 (끼익거리는 소리 두 번, v0.18 1-3 용)',
+    sec: 1,
+    expr: '0.22*sin(2*PI*(420+180*sin(2*PI*3*t))*t)*(0.5+0.5*sin(2*PI*2*t-PI/2))*(1-exp(-25*t))*exp(-1.2*t)',
+  },
 ];
 
 const ROOT = 'assets/audio/sfx';

@@ -22,7 +22,7 @@ describe('움직임 조절값', () => {
   });
 
   it('모르는 프리셋은 빈 값', () => {
-    expect(presetParams(config, 'spin')).toEqual({});
+    expect(presetParams(config, 'twirl')).toEqual({});
   });
 
   it('길이: 한 번 움직임은 dur_sec, 되풀이는 한 주기', () => {
@@ -30,7 +30,7 @@ describe('움직임 조절값', () => {
     expect(presetDuration(presetParams(config, 'breathe'))).toBe(3.2);
   });
 
-  it('준비된 프리셋 8종 (말랑·둥실·숨쉬기·흔들·팝 + v0.15 쑥·부르르 + v0.18 깡충)', () => {
+  it('준비된 프리셋 9종 (말랑·둥실·숨쉬기·흔들·팝 + v0.15 쑥·부르르 + v0.18 깡충·빙글)', () => {
     const ready = Object.entries(PRESETS)
       .filter(([, p]) => p.ready)
       .map(([n]) => n);
@@ -40,6 +40,7 @@ describe('움직임 조절값', () => {
       'grow',
       'hop',
       'pop',
+      'spin',
       'squash',
       'sway',
       'wiggle',
