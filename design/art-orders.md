@@ -1,6 +1,6 @@
 # 그림 주문표 · 챕터 1 (스타일 바이블 포함)
 
-제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 57개, 파일 89개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
+제미나이(하이드로젠 · 사고 높음)에 넣을 프롬프트 82개, 파일 140개. 기준 그림: 부기 캐릭터 시트, ch01_s2_bg.
 
 ## 규칙
 
@@ -604,6 +604,268 @@ New separate picture, not an edit of an earlier picture. Use the pictures attach
 
 ```
 New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A cute little mole peeking up, only its head, shoulders and two small front paws visible, as if coming out of a hole in the ground. The bottom edge of the mole is cut off flat and straight (the hole itself is not drawn). Soft brown-gray fur, a round pink nose, tiny happy eyes, small whiskers, friendly and curious. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 11 · 1-5 공주의 꿈 (먼저)
+
+다음에 만들 장면이라 이것부터 해 줘. 챕터 끝(공주가 깨고 성이 깨어남)이 들어가는 장면이야. 공주·왕·왕비·경비병은 새 인물이라 같은 채팅에서 이어서 만들어야 생김새가 맞아. '수정' 줄은 바로 앞 그림을 첨부하고 그 문장만 넣어. 디즈니 공주처럼 보이면 안 돼서(긴 금발, 분홍·파랑 드레스, 티아라) 공주는 짧은 곱슬머리에 잠옷으로 했어.
+
+### 11-1 공주의 탑 방 배경
+
+- 파일: `ch01_s5_bg.webp`
+- 바탕: 배경 그림
+- 메모: 공주 침대(물체)는 오른쪽 가운데쯤, 왕·왕비 의자(물체)는 왼쪽에 올려. 가운데 위쪽은 꿈 구름(물체)이 뜰 자리라 비워 둬.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. The inside of a cozy round castle tower bedroom at night: curved soft stone walls with warm rose-pink and lavender tones, a big arched window on the left with a crescent moon and stars, a small wooden door on the far left, a soft round rug on the wooden floor, a few hanging star lanterns. The middle and the upper middle of the room are open and empty (a bed and furniture will be added later). Calm, dreamy and gentle. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. Keep the right quarter and the bottom fifth of the picture calm and simple. No characters, no animals, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-2 잠든 공주 (침대째)
+
+- 파일: `ch01_s5_obj_princess_sleep.webp`
+- 바탕: 초록 배경
+- 메모: 침대와 공주를 한 그림으로. 깨어난 그림(11-3)은 이 그림을 고쳐서 만들어.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A little princess about six years old, fast asleep in a small canopy bed with soft pink curtains, seen from the front and a little from the side. She has short curly dark-brown hair, rosy cheeks and a gentle smile in her sleep, wears a simple yellow nightgown with tiny stars, and a small flower crown lies on her pillow. A cozy quilt with little moons. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-3 깨어난 공주 (11-2 수정)
+
+- 파일: `ch01_s5_obj_princess_awake.webp`
+- 바탕: 초록 배경
+- 메모: 11-2 결과를 첨부하고 이 문장만. 침대 크기·자리는 그대로여야 바꿔 끼울 수 있어.
+
+```
+Edit this picture: the princess is now awake, sitting up in bed and stretching both arms up with a big happy smile and open eyes. Keep the same bed, curtains, quilt, colors, size and position, and keep the plain solid pure green background (#00FF00). No letters.
+```
+
+### 11-4 꿈 구름 (안이 빈 말풍선 구름)
+
+- 파일: `ch01_s5_obj_dream.webp`
+- 바탕: 초록 배경
+- 메모: 아이가 스티커를 끌어다 놓는 꿈 자리야. 안은 비워 둬.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A big soft dream cloud like a thought bubble: one large fluffy cream-white cloud with gentle lavender shading, and three small round bubbles trailing down to the lower left. The inside of the big cloud is completely empty and calm. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-5 꿈 스티커 6개
+
+- 파일: `ch01_s5_stk_star.webp`, `ch01_s5_stk_bunny.webp`, `ch01_s5_stk_carousel.webp`, `ch01_s5_stk_balloons.webp`, `ch01_s5_stk_flower.webp`, `ch01_s5_stk_boat.webp`
+- 바탕: 초록 배경
+- 메모: 공주 꿈에 붙이는 스티커. 붙일수록 공주가 웃어.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Six cute stickers, each with a thick white sticker border all around: 1) a smiling yellow star; 2) a white bunny; 3) a tiny merry-go-round with pastel horses; 4) a bunch of red, blue and yellow balloons; 5) a pink flower with a yellow center and golden leaves; 6) a little sailboat with a striped sail. No green anywhere. No letters. Draw the 6 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-6 엉뚱 스티커 3개
+
+- 파일: `ch01_s5_stk_cake_crown.webp`, `ch01_s5_stk_cloud_elephant.webp`, `ch01_s5_stk_upside_castle.webp`
+- 바탕: 초록 배경
+- 메모: 붙이면 공주가 자면서 킥킥 웃고, 깨서 '이상한 꿈 꿨어!' 해. 엉뚱 도감에도 들어가.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three funny cute stickers, each with a thick white sticker border all around: 1) a crown made of strawberry cake with candles; 2) a little gray elephant sleeping on a fluffy cloud; 3) a small castle standing upside down. No green anywhere. No letters. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-7 잠든 왕·왕비 (의자째)
+
+- 파일: `ch01_obj_king_sleep.webp`, `ch01_obj_queen_sleep.webp`
+- 바탕: 초록 배경
+- 메모: 공주 곁을 지키다 같이 잠든 왕과 왕비. 덧셈 카드로 깨워.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Two pieces: 1) a round friendly king with a short gray beard and a small golden crown, fast asleep in a big cozy armchair, his crown tilted; 2) a kind round queen with a bun of brown hair and a small crown, fast asleep in a matching armchair with a book on her lap. Both smile in their sleep. Draw the 2 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-8 깨어난 왕·왕비 (11-7 수정)
+
+- 파일: `ch01_obj_king_awake.webp`, `ch01_obj_queen_awake.webp`
+- 바탕: 초록 배경
+- 메모: 11-7 결과를 첨부하고 이 문장만.
+
+```
+Edit this picture: the king and the queen are now awake, sitting up in their armchairs, stretching and smiling with open eyes. Keep everything else the same, including the chairs, colors, sizes, positions and the plain solid pure green background (#00FF00). No letters.
+```
+
+### 11-9 잠든 경비병 (1-1 문지기로도 씀)
+
+- 파일: `ch01_obj_guard_sleep.webp`
+- 바탕: 초록 배경
+- 메모: 1-1 성문 문지기와 1-5 경비병을 한 그림으로 같이 써. 무기 대신 나무 지팡이.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A chubby friendly castle guard asleep while standing, leaning on a tall wooden staff, a round helmet tipped over his eyes, rosy cheeks, a sleepy smile, a blue tunic with a golden button. Not scary, no weapons. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 11-10 깨어난 경비병 (11-9 수정)
+
+- 파일: `ch01_obj_guard_awake.webp`
+- 바탕: 초록 배경
+- 메모: 11-9 결과를 첨부하고 이 문장만. 1-1에서 재채기로 깬 뒤에도 써.
+
+```
+Edit this picture: the guard is now awake, standing up straight, helmet pushed up, eyes open, waving one hand with a cheerful smile. Keep the same size, colors and position, and the plain solid pure green background (#00FF00). No letters.
+```
+
+## 묶음 12 · 1-1 성문 앞 (두 번째)
+
+11을 다 하면 이거. 문지기는 11-9·11-10 그림을 같이 써서 여기선 안 만들어. '수정' 줄은 바로 앞 그림을 첨부하고 그 문장만.
+
+### 12-1 성문 앞 배경 (문짝 없이 빈 아치)
+
+- 파일: `ch01_s1_bg.webp`
+- 바탕: 배경 그림
+- 메모: 문짝은 열고 닫아야 해서 따로 그려(12-2). 배경 아치는 비워 둬. 오른쪽 성벽 위 도르래 나무 기둥은 배경에 그려 두고 바구니는 따로(12-4).
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. In front of a fairy-tale castle on a soft morning: a tall gray stone castle wall across the picture with a big round-topped arched gateway in the center; the gateway is an empty dark opening with no doors (doors will be added later). A small wooden guard booth on the left. On the wall to the right of the gate, a wooden pulley beam sticks out near the top. A sandy path leads to the gate, little flowers by the wall, two pennant flags on the towers, a pale morning sky. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. Keep the right quarter and the bottom fifth of the picture calm and simple. No characters, no animals, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 12-2 닫힌 성문 (문짝 두 개)
+
+- 파일: `ch01_s1_obj_gate.webp`
+- 바탕: 초록 배경
+- 메모: 자물쇠 구멍은 별 모양이야. 1-1 학습 미션 '같은 모양 열쇠 찾기'에 써.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A big closed round-topped castle gate seen straight from the front: two tall wooden doors with iron bands and big round studs, closed together, a big iron lock in the middle with a STAR-shaped keyhole. No small door, no cat flap. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 12-3 열린 성문 (12-2 수정)
+
+- 파일: `ch01_s1_obj_gate_open.webp`
+- 바탕: 초록 배경
+- 메모: 12-2 결과를 첨부하고 이 문장만.
+
+```
+Edit this picture: the two doors are now swung wide open inward, and through the gateway you can see a sunny castle courtyard and a path. Keep the same arch shape, size, colors and position, and the plain solid pure green background (#00FF00). No letters.
+```
+
+### 12-4 고양이 문·매달린 바구니·높은 고리의 열쇠 꾸러미
+
+- 파일: `ch01_s1_obj_catdoor.webp`, `ch01_s1_obj_basket_hang.webp`, `ch01_s1_obj_keyring.webp`
+- 바탕: 초록 배경
+- 메모: 고양이 문은 성문 아래 겹쳐. 바구니는 도르래 줄 끝(밧줄 정답). 열쇠 꾸러미는 문지기 몸이 아니라 높은 벽 고리에 걸어 둬서 '몰래 빼기'가 아니라 '높아서 낚싯대로 빌리기'야.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three pieces: 1) a small wooden cat flap door with a tiny arched top; 2) a round wicker basket hanging from a short rope with a metal hook at the top; 3) a big iron key ring hanging on a wall hook, with three keys whose handles are shaped like a star, a heart and a circle. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 12-5 미션용 열쇠 3개 (별·하트·동그라미)
+
+- 파일: `ch01_s1_obj_key_star.webp`, `ch01_s1_obj_key_heart.webp`, `ch01_s1_obj_key_circle.webp`
+- 바탕: 초록 배경
+- 메모: '열쇠 구멍이 무슨 모양이지? 같은 모양 열쇠를 콕!' 미션 판에 써.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three separate old-fashioned golden keys, each lying flat: 1) a key whose handle is a star; 2) a key whose handle is a heart; 3) a key whose handle is a circle. Same size, simple and clear shapes. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 12-6 하품하는 고양이·조는 깃발
+
+- 파일: `ch01_s1_obj_cat.webp`, `ch01_s1_obj_flag.webp`
+- 바탕: 초록 배경
+- 메모: 고양이가 고양이 문으로 쏙 들어가는 모습이 '작아지는 물약' 단서야. 깃발은 장난 포인트.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Two pieces: 1) a sleepy orange tabby cat sitting and yawning wide, cute and round; 2) a droopy pennant flag on a short pole, soft blue with a gold edge, hanging limp as if sleepy. Draw the 2 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 12-7 1-1 도구 5개
+
+- 파일: `tool_fishing_rod.webp`, `tool_rope.webp`, `tool_potion_small.webp`, `tool_feather.webp`, `tool_trumpet.webp`
+- 바탕: 초록 배경
+- 메모: 낚싯대(열쇠), 밧줄(도르래 바구니), 작아지는 물약(고양이 문), 깃털(숨은 정답: 문지기 코), 나팔(엉뚱).
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Five simple game item icons: 1) a small wooden fishing rod with a red float; 2) a coiled brown rope; 3) a small round glass bottle with sparkly pink liquid and a cork; 4) a soft white feather; 5) a shiny golden trumpet. No green anywhere. No letters. Draw the 5 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+## 묶음 13 · 1-3 물레 방 (마지막)
+
+기울이기라는 새 조작이 들어가서 챕터 1에서 제일 나중에 만들어. 그림만 미리 해 두면 좋아. '수정' 줄은 바로 앞 그림을 첨부하고 그 문장만.
+
+### 13-1 물레 방 배경
+
+- 파일: `ch01_s3_bg.webp`
+- 바탕: 배경 그림
+- 메모: 계단 문(오른쪽 가운데)을 실 거미줄(13-3)이 가려. 창문은 따로(13-4). 왼쪽 아래 탁자 밑 어두운 구석은 손전등 단서 자리야.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A cozy round stone room in a castle tower: a wooden door to a staircase in the right-center of the back wall, a plain stone wall on the left where a window will be added later, an old wooden chair, a low wooden table on the lower left with a dark shadowy corner under it, soft afternoon light, a few baskets of wool. The middle of the floor is open and empty. Wide landscape picture, 16:9. Paint all the way to every edge, no white border. Keep the right quarter and the bottom fifth of the picture calm and simple. No characters, no animals, no text. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 13-2 물레
+
+- 파일: `ch01_s3_obj_wheel.webp`
+- 바탕: 초록 배경
+- 메모: 게임이 빙글빙글 돌리는 그림이야. 뾰족한 바늘은 빼.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. An old wooden spinning wheel seen from the side, a big round wheel with spokes, a small seat and a foot pedal, warm honey-brown wood, a few loose threads, no sharp needle or spindle. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 13-3 엉킨 실 거미줄 (문을 가림)
+
+- 파일: `ch01_s3_obj_web.webp`
+- 바탕: 초록 배경
+- 메모: 문 위에 겹쳐서 길을 막아. 풀면 사라져.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A big messy tangle of colorful threads in red, blue and yellow, stretched like a giant tangled web in a tall rounded rectangle shape, with gaps between the threads. No green anywhere. One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 13-4 닫힌 창문
+
+- 파일: `ch01_s3_obj_window_closed.webp`
+- 바탕: 초록 배경
+- 메모: 창밖 나뭇잎이 바람에 날리는 게 '창문 열기' 단서야.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. A round-topped wooden window with two closed shutters, a little rattling as if wind is outside, a few autumn-orange leaves flying past outside the glass. Square picture (1:1). One object only, isolated and centered, the whole object visible with a wide empty margin. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 13-5 열린 창문 (13-4 수정)
+
+- 파일: `ch01_s3_obj_window_open.webp`
+- 바탕: 초록 배경
+- 메모: 13-4 결과를 첨부하고 이 문장만.
+
+```
+Edit this picture: the two shutters are now swung wide open and a breeze blows in with a few orange leaves and soft swirls of wind. Keep the same window shape, size, colors and position, and the plain solid pure green background (#00FF00). No letters.
+```
+
+### 13-6 실뭉치·실 끝·거미·실패
+
+- 파일: `ch01_s3_obj_yarnball.webp`, `ch01_s3_obj_thread_end.webp`, `ch01_s3_obj_spider.webp`, `ch01_s3_obj_spool.webp`
+- 바탕: 초록 배경
+- 메모: 실뭉치는 기울이기 정답, 실 끝은 손전등 정답, 거미·실패는 장난 포인트.
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Four pieces: 1) a big round ball of red yarn; 2) a single loose thread end with a little tassel; 3) a cute round little spider with big friendly eyes hanging from a thread, not scary; 4) a wooden thread spool. No green anywhere. Draw the 4 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 13-7 엉뚱 결과 4개 (털뭉치 빗자루·실국수·바큇살 그림자·노래하는 새)
+
+- 파일: `ch01_s3_obj_fuzzbroom.webp`, `ch01_s3_obj_noodles.webp`, `ch01_s3_obj_wheel_shadow.webp`, `ch01_s3_obj_birds.webp`
+- 바탕: 초록 배경
+- 메모: 엉뚱한 반응을 '말로만'이 아니라 눈에 보이게 하려는 그림이야(기획 v0.15).
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Four pieces: 1) a broom completely wrapped in colorful threads like a big fuzzy ball; 2) a little pile of cut colorful threads that looks like a bowl-less heap of noodles; 3) the soft gray shadow shape of a spinning wheel's round spokes, like a shadow on a wall; 4) two little round birds singing with tiny music notes. No green anywhere. No letters. Draw the 4 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
+```
+
+### 13-8 1-3 도구 3개 (가위는 있는 것)
+
+- 파일: `tool_flashlight.webp`, `tool_music_box.webp`, `tool_broom.webp`
+- 바탕: 초록 배경
+- 메모: 손전등(실 끝), 오르골(숨은 정답: 물레에게 느린 노래), 빗자루(엉뚱).
+
+```
+New separate picture, not an edit of an earlier picture. Use the pictures attached at the start of this chat only as a style reference; do not copy what is in them. Three simple game item icons: 1) a cute yellow flashlight with a soft beam; 2) a small wooden music box with a tiny crank; 3) a small straw broom. No green anywhere. No letters. Draw the 3 pieces in one row from left to right, each separate with wide empty space between them, about the same size, nothing else in the picture. Plain solid pure green background (#00FF00) filling the whole picture, no ground, no shadow. Style: soft watercolor children's picture book illustration, light watercolor wash, a gentle dark pencil outline around every shape, warm pastel colors, paper texture, round cute simple shapes, friendly and not scary, for 5-year-olds. No text, no letters, no signature.
 ```
 
 ## 저장 전 검수
