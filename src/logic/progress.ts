@@ -91,17 +91,19 @@ export function placeStates(
 ): Map<number, PlaceState> {
   const out = new Map<number, PlaceState>();
   const sorted = [...places].sort((a, b) => a.scene_no - b.scene_no);
-  let prevCleared = true;
+  // 순서대로 열기: 앞 장소를 "모두" 깨야 열림 (v0.18 — 1-5는 앞 네 곳을 다 깬 뒤. 옛 저장에서
+  // 1-2·1-4만 깬 경우에도 1-1부터 차례로)
+  let allBeforeCleared = true;
   for (const pl of sorted) {
     const scene = sceneFor(pl.scene_no);
     const cleared = !!scene && !!pr.scenes[scene.id]?.cleared;
     let state: PlaceState;
     if (!scene) state = 'drawing';
     else if (cleared) state = 'cleared';
-    else if (unlockInOrder && !prevCleared) state = 'locked';
+    else if (unlockInOrder && !allBeforeCleared) state = 'locked';
     else state = 'open';
     out.set(pl.scene_no, state);
-    prevCleared = cleared;
+    allBeforeCleared = allBeforeCleared && cleared;
   }
   return out;
 }

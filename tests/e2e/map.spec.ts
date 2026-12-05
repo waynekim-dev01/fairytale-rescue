@@ -1,24 +1,26 @@
 import { expect } from '@playwright/test';
 import { test } from './game';
 
-/** 챕터 지도 (기획안 v0.12): 잠긴 장소, 저장된 도장·깬 장소, 옛 저장 변환, 깡충깡충 건너뛰기 */
+/** 챕터 지도 (기획안 v0.12, v0.18 순서대로 열기): 잠긴 장소, 저장된 도장·깬 장소, 옛 저장 변환, 깡충깡충 건너뛰기 */
 
-test('그리는 중인 장소: 자물쇠 + "여긴 아직 그리는 중이야!", 지도에 그대로', async ({ g }) => {
+test('잠긴 장소: 순서대로 열기 — 처음엔 1-1만 열림, 잠긴 곳은 "여긴 아직이야!", 지도에 그대로', async ({
+  g,
+}) => {
   await g.open();
   await g.openMap();
-  expect(await g.placeInfo(3)).toEqual({ state: 'drawing', stamps: 0 });
-  expect(await g.placeInfo(2)).toEqual({ state: 'open', stamps: 0 });
+  expect(await g.placeInfo(1)).toEqual({ state: 'open', stamps: 0 });
+  for (const no of [2, 3, 4, 5]) expect((await g.placeInfo(no)).state).toBe('locked');
   await g.tapPlace(3);
   // 진짜 녹음 파일이 들어오면 앞 대사(지도 첫 말)가 끝난 뒤에 말하므로 고정 시간 대신 기다린다
   await expect
     .poll(
       async () =>
-        (await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_common_map_drawing'),
+        (await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_common_map_locked'),
       { timeout: 8000 },
     )
     .toBe(true);
   const events = await g.events();
-  expect(events.find((e) => e.ev === 'map_tap')).toMatchObject({ place: 3, state: 'drawing' });
+  expect(events.find((e) => e.ev === 'map_tap')).toMatchObject({ place: 3, state: 'locked' });
   expect(await g.screen()).toBe('map');
   g.expectClean();
 });
@@ -56,7 +58,7 @@ test('저장된 진행: 깬 장소·도장이 다시 켜도 남고, 옛 저장(�
         };
       }),
   );
-  expect(migrated).toEqual({ v: 4, backup: 1, labels: 'off' });
+  expect(migrated).toEqual({ v: 5, backup: 1, labels: 'off' });
 
   // 1-2를 깨고 도장 2개(정답 1 + 숨은 정답 1), 지금 장소 1-2
   await g.seedSave({
@@ -75,12 +77,15 @@ test('저장된 진행: 깬 장소·도장이 다시 켜도 남고, 옛 저장(�
   );
   await g.openMap();
   expect(await g.placeInfo(2)).toEqual({ state: 'cleared', stamps: 2 });
-  expect(await g.placeInfo(4)).toEqual({ state: 'open', stamps: 0 });
+  // 순서대로 열기 (v0.18): 1-1을 아직 안 깼으니 1-3·1-4는 잠김, 1-1부터
+  expect(await g.placeInfo(1)).toEqual({ state: 'open', stamps: 0 });
+  expect(await g.placeInfo(4)).toEqual({ state: 'locked', stamps: 0 });
   g.expectClean();
 });
 
 test('1-4를 누르고 뛰는 중에 탭하면 바로 도착해서 장면 시작', async ({ g }) => {
   await g.open();
+  await g.clearBefore(4);
   await g.openMap();
   await g.tapPlace(4);
   await g.page.waitForTimeout(150);

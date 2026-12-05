@@ -180,12 +180,32 @@ export class Game {
   }
 
   /**
+   * 지도 순서대로 열기 (기획안 v0.18, config map.unlock_in_order): 그 장소 앞의 챕터 1 장소를 모두
+   * "깸"으로 저장에 적는다 (도장 없이) — 장면 시험이 앞 장소를 먼저 깨지 않아도 들어가게
+   */
+  async clearBefore(no: number): Promise<void> {
+    await this.page.evaluate((n) => {
+      const ids = ['ch01_s1_gate', 'ch01_s2_thorns', 'ch01_s3_wheel', 'ch01_s4_dragon'];
+      const pr = (
+        window as unknown as {
+          __ftr: { progress(): { scenes: Record<string, { cleared: boolean; found: string[] }> } };
+        }
+      ).__ftr.progress();
+      ids.slice(0, n - 1).forEach((id) => {
+        pr.scenes[id] ??= { cleared: true, found: [] };
+        pr.scenes[id].cleared = true;
+      });
+    }, no);
+  }
+
+  /**
    * 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용).
-   * 시범은 건너뛴다 — 시범을 시험할 때는 { demos: true }
+   * 앞 장소는 깬 것으로 적는다 (순서대로 열기). 시범은 건너뛴다 — 시범을 시험할 때는 { demos: true }
    */
   async startScene(index: number, opts: { demos?: boolean } = {}): Promise<void> {
     const no = [2, 4][index];
     if (no === undefined) throw new Error(`장면 ${index}가 없어요`);
+    await this.clearBefore(no);
     await this.openMap(opts);
     await this.tapPlace(no);
     await this.page.waitForFunction(
@@ -195,8 +215,12 @@ export class Game {
     );
   }
 
-  /** 시작 → 지도 → 장소(장면 번호) 탭 → 장면. 시범은 건너뛴다 ({ demos: true }면 그대로) */
+  /**
+   * 시작 → 지도 → 장소(장면 번호) 탭 → 장면. 앞 장소는 깬 것으로 적는다 (순서대로 열기).
+   * 시범은 건너뛴다 ({ demos: true }면 그대로)
+   */
   async startPlace(no: number, opts: { demos?: boolean } = {}): Promise<void> {
+    await this.clearBefore(no);
     await this.openMap(opts);
     await this.tapPlace(no);
     await this.page.waitForFunction(

@@ -56,9 +56,12 @@ test.describe('1-4 마녀와 용', () => {
     expect(said.indexOf('vo_ch01_s4_witch_happy')).toBeGreaterThan(
       said.indexOf('vo_ch01_s4_witch_sad'),
     );
-    // 1-5는 아직 그리는 중이라 "공주님 깨우러"는 안 나옴 (다음 반짝 장소 = 1-2)
-    expect(after.find((e) => e.ev === 'outro_next')).toMatchObject({ next: 2, line: null });
-    expect(said).not.toContain('vo_ch01_s4_outro_s5');
+    // 앞 장소를 다 깼으니(순서대로 열기, v0.18) 다음 반짝 장소는 1-5 → "공주님 깨우러 가자!"
+    expect(after.find((e) => e.ev === 'outro_next')).toMatchObject({
+      next: 5,
+      line: 'vo_ch01_s4_outro_s5',
+    });
+    expect(said).toContain('vo_ch01_s4_outro_s5');
     g.expectClean();
   });
 

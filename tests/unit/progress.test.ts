@@ -72,6 +72,28 @@ describe('지도 장소 상태와 다음 장소', () => {
     expect(st.get(4)).toBe('locked');
   });
 
+  it('순서 열기: 앞 장소를 "모두" 깨야 열림 — 옛 저장에서 1-2·1-4만 깼어도 1-3·1-5는 잠김 (v0.18)', () => {
+    const all = (no: number) =>
+      bundle.scenes.find((x) => x.chapter === 'ch01' && x.scene_no === no);
+    const pr = emptyProgress();
+    let st = placeStates(places, all, pr, true);
+    expect([...st.values()]).toEqual(['open', 'locked', 'locked', 'locked', 'locked']);
+    recordSolve(pr, thorns, 'ans_mole');
+    recordSolve(pr, dragon, 'ans_snow');
+    st = placeStates(places, all, pr, true);
+    expect([...st.entries()]).toEqual([
+      [1, 'open'],
+      [2, 'cleared'],
+      [3, 'locked'],
+      [4, 'cleared'],
+      [5, 'locked'],
+    ]);
+    // 1-1·1-3까지 깨면 1-5가 열림
+    for (const id of ['ch01_s1_gate', 'ch01_s3_wheel'])
+      pr.scenes[id] = { cleared: true, found: [] };
+    expect(placeStates(places, all, pr, true).get(5)).toBe('open');
+  });
+
   it('깬 곳은 깸, 다음 장소는 안 깬 첫 열린 곳 → 다 깼으면 도장이 덜 찬 곳', () => {
     const pr = emptyProgress();
     expect(nextPlace(placeStates(places, sceneFor, pr, false), sceneFor, pr)).toBe(2);

@@ -27,14 +27,19 @@ jobs:
       - run: npm run verify
 
   e2e:
-    # 브라우저 시험은 느려서(GitHub 컴퓨터는 그래픽을 소프트웨어로 그림) 시험 하나씩 19조각으로 나눠 동시에 돈다
-    name: 브라우저 시험 ${{ matrix.shard }}/19
+    # 브라우저 시험은 느려서(GitHub 컴퓨터는 그래픽을 소프트웨어로 그림) 시험 하나씩 30조각으로 나눠 동시에 돈다
+    # (GitHub 무료 계정은 동시에 20대까지 — 나머지 10조각은 앞 조각이 끝나면 이어서 돈다)
+    name: 브라우저 시험 ${{ matrix.shard }}/30
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        shard:
+          [
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+            26, 27, 28, 29, 30,
+          ]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -44,4 +49,4 @@ jobs:
       - run: npm ci
       # package.json에 고정한 @playwright/test 버전에 맞는 크롬을 받는다
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/19
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/30
