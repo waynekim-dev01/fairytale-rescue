@@ -159,7 +159,11 @@ export function sceneImageIds(scene: Scene, particleIds: readonly string[]): str
   for (const t of scene.tools) ids.add(t.icon);
   for (const m of scene.missions) for (const r of missionImageRefs(m)) ids.add(r.id);
   for (const cues of Object.values(scene.anims)) {
-    for (const cue of cues) if (cue.do === 'swap') ids.add(cue.img);
+    for (const cue of cues) {
+      if (cue.do === 'swap') ids.add(cue.img);
+      // 도구 대신 다녀오는 그림 (v0.18 1-3 털뭉치 빗자루)
+      if (cue.do === 'tool_visit' && cue.img) ids.add(cue.img);
+    }
   }
   for (const r of useImageRefs(scene)) ids.add(r.id);
   for (const p of particleIds) ids.add(p);

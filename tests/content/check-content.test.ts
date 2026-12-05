@@ -34,6 +34,11 @@ const gate = (p: Project) => {
   if (!s) throw new Error('성문 장면이 없어요');
   return s.data;
 };
+const wheel = (p: Project) => {
+  const s = p.scenes.find((x) => x.data.id === 'ch01_s3_wheel');
+  if (!s) throw new Error('물레 방 장면이 없어요');
+  return s.data;
+};
 /** 장면의 첫 미션이 숫자 미션이면 그것 */
 const numMission = (s: Scene) => {
   const m = s.missions[0];
@@ -430,6 +435,8 @@ describe('E. 대사·자막 원칙', () => {
   it('E2 장면 파일이 아직 없는 장면의 대사는 긴 자막도 경고까지만', () => {
     const issues = run((p) => {
       row(p, 'vo_ch01_s3_intro').subtitle = '물레가 혼자서 빙글빙글 돌아요!';
+      // 장면 파일이 아직 없는 장면 흉내 (v0.18에 다섯 장면이 다 생김)
+      p.scenes = p.scenes.filter((x) => x.data.id !== 'ch01_s3_wheel');
     });
     const e2 = issues.filter((i) => i.code === 'E2' && i.where === 'vo_ch01_s3_intro');
     expect(e2.map((i) => i.level)).toEqual(['warn']);
@@ -507,6 +514,42 @@ describe('D. 연결 (v0.18 1-1)', () => {
     expect(s1?.idle_clue).toEqual({ anim: 'c_cat_peek', wait: 'short' });
     expect(s4?.idle_clue?.wait).toBe('long');
     expect(p.config.clue.idle_sec).toEqual({ short: 12, long: 25 });
+  });
+});
+
+describe('1-3 물레 방 검사 (v0.18)', () => {
+  it('굴리기 답(roll:)을 낼 tilt_roll 단계가 없으면 D3', () => {
+    const issues = run((p) => {
+      const st = wheel(p).steps.solve;
+      if (st) st.interactions = st.interactions.filter((u) => u.type !== 'tilt_roll');
+    });
+    expect(
+      issues.some((i) => i.code === 'D3' && i.level === 'error' && i.message.includes('roll:web')),
+    ).toBe(true);
+  });
+  it('기울이기 시범이 굴리는 실뭉치를 움직이면 F11', () => {
+    const issues = run((p) => {
+      wheel(p).anims.d_tilt?.push({ do: 'motion', obj: 'yarnball', preset: 'pop' });
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('stop으로 restless가 아닌 물체를 멈추려 하면 D3', () => {
+    const issues = run((p) => {
+      wheel(p).anims.a_lullaby?.push({ do: 'stop', obj: 'wheel' });
+    });
+    expect(issues.some((i) => i.code === 'D3' && i.message.includes('restless'))).toBe(true);
+  });
+  it('flow의 demo:tilt인데 demos.tilt가 없으면 D3', () => {
+    const issues = run((p) => {
+      delete wheel(p).demos;
+    });
+    expect(issues.some((i) => i.code === 'D3' && i.message.includes('demos.tilt'))).toBe(true);
+  });
+  it('몸 동작 두 개(기울이기 + 그리기)면 F8', () => {
+    const issues = run((p) => {
+      wheel(p).steps.solve?.interactions.push({ type: 'draw_connect' });
+    });
+    expect(codes(issues, 'error')).toContain('F8');
   });
 });
 

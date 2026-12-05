@@ -447,6 +447,7 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
   for (const m of s.missions) refs.push(...missionImageRefs(m));
   for (const { animId, cue } of allCues(s)) {
     if (cue.do === 'swap') refs.push({ id: cue.img, what: `연출 ${animId}` });
+    if (cue.do === 'tool_visit' && cue.img) refs.push({ id: cue.img, what: `연출 ${animId}` });
     if (cue.do === 'sfx') refs.push({ id: cue.id, what: `연출 ${animId} 효과음` });
     if (cue.do === 'particles')
       refs.push({ id: particleAssetId(cue.kind), what: `연출 ${animId} 파티클` });
