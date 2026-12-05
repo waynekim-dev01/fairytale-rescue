@@ -155,6 +155,7 @@ export class MapScreen extends Phaser.Scene {
     this.showNextGlow();
     this.homeButton();
     this.storyButton();
+    this.chapterStamp();
 
     voice.attach(new SubtitleView(this, 5000, ui));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => voice.detach());
@@ -393,6 +394,20 @@ export class MapScreen extends Phaser.Scene {
       this.time.delayedCall(150, () => this.scene.start('start'));
     });
     this.layers.ui.add(btn);
+  }
+
+  /** 챕터를 끝냈으면(결말 장면, v0.18) 지도 오른쪽 위에 큰 챕터 도장 — 성 자리가 있으면 그 옆 */
+  private chapterStamp(): void {
+    if (!progress().chapters[this.chapter.id]?.done) return;
+    const size = config.ui.chapter_stamp_px;
+    const m = config.ui.margin_px;
+    const W = config.screen.design_width;
+    const img = this.add
+      .image(W - m - size / 2, m + size / 2, ensureTexture(this, 'ui_stamp'))
+      .setDisplaySize(size, size)
+      .setAngle(-12)
+      .setDepth(650);
+    this.layers.ui.add(img);
   }
 
   /** 처음으로 버튼 옆 "이야기" — 프롤로그 다시 보기 (PR-A2). 끝나면 이 지도로 돌아온다 */

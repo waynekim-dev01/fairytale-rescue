@@ -225,13 +225,20 @@ export const SceneSchema = z.strictObject({
   demos: Demos.optional(),
   /** 도구 쓰기 단계에서 가만히 config clue.idle_sec초면 나오는 단서 연출 (v0.15, 1-4 꼬르륵) */
   idle_clue: Id.optional(),
-  tools: z.array(Tool).min(1),
+  /** 챕터 결말 장면 (v0.18 1-5): 끝나면 화면 사진이 결말 그림이 되고 챕터 도장 */
+  ending: z.literal(true).optional(),
+  /** 이어지는 장면에서 같은 조작을 다시 쓰는 이유 — check-content A5 "연달아 금지"를 봐 줌 (v0.18) */
+  repeat_ok: z.record(z.string(), z.string().min(1)).optional(),
+  /** 가방 도구. 결말 장면(도구 쓰기 단계가 없는 장면, v0.18 1-5)은 비워도 된다 */
+  tools: z.array(Tool),
   combos: z.array(z.strictObject({ a: Id, b: Id, result: Id, anim: Id })),
   objects: z.array(SceneObject).min(1),
   steps: z.record(Id, Step),
   flow: z.array(FlowItem).min(1),
-  answers: z.array(Answer).min(1),
-  hints: Hints,
+  /** 정답·숨은 정답·엉뚱한 답. 결말 장면은 비워도 된다 (v0.18) */
+  answers: z.array(Answer),
+  /** 힌트 3단계 — 도구 쓰기 단계가 있는 장면만 (check-content F5) */
+  hints: Hints.optional(),
   missions: z.array(Mission),
   fallback: z.record(ToolKind, Id).optional(),
   anims: z.record(Id, z.array(Cue).min(1)),

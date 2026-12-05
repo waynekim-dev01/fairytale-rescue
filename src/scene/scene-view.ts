@@ -52,6 +52,8 @@ export class SceneView {
   private readonly bagX: number;
   /** 끄는 중인 도구 (v0.15) */
   private draggingId: string | null = null;
+  /** 누를 때 나오는 연출을 바꾼 물체 (연출 큐 set_tap, v0.18 — 잠든 → 깬 뒤) */
+  private readonly tapAnims = new Map<string, string>();
 
   onObjectTap: (id: string, pointer: Phaser.Input.Pointer) => void = () => {};
   onToolTap: (toolId: string, pointer: Phaser.Input.Pointer) => void = () => {};
@@ -150,19 +152,22 @@ export class SceneView {
       scene.events.off(Phaser.Scenes.Events.UPDATE, follow),
     );
 
-    // 가방 띠 (오른쪽 또는 왼쪽, config bag.side — 형 결정 ②)
+    // 가방 띠 (오른쪽 또는 왼쪽, config bag.side — 형 결정 ②).
+    // 도구가 없는 결말 장면(v0.18 1-5)은 가방 띠·칸·냄비를 그리지 않는다 (배경이 그대로 보임)
+    const hasBag = data.tools.length > 0;
     const strip = bagStrip(bag.side, bag.width_px, W);
     this.bagX = strip.cx;
-    ui.add(
-      scene.add
-        .rectangle(strip.x0, 0, bag.width_px, H, theme.panel, 0.92)
-        .setOrigin(0)
-        .setDepth(DEPTH.bag)
-        .setStrokeStyle(4, theme.panelLine),
-    );
+    if (hasBag)
+      ui.add(
+        scene.add
+          .rectangle(strip.x0, 0, bag.width_px, H, theme.panel, 0.92)
+          .setOrigin(0)
+          .setDepth(DEPTH.bag)
+          .setStrokeStyle(4, theme.panelLine),
+      );
     this.bagSlots = bagSlotYs(bag.slots, bag.icon_px, bag.slot_gap_px, config.ui.margin_px);
     // 가방 칸 그림 ui_bag_slot (그림 3차, 예전 둥근 네모 대신)
-    for (const y of this.bagSlots) {
+    for (const y of hasBag ? this.bagSlots : []) {
       ui.add(
         scene.add
           .image(strip.cx, y, ensureTexture(scene, 'ui_bag_slot', bag.icon_px, bag.icon_px))
@@ -179,9 +184,11 @@ export class SceneView {
     this.pot.setInteractive();
     this.pot.setData('pot', true);
     this.pot.on('pointerup', (p: Phaser.Input.Pointer) => this.onPotTap(p));
-    this.actorLabels.push(
-      labelText(scene, strip.cx, this.pot.y - bag.pot_h / 2, '뚝딱 냄비').setDepth(DEPTH.bag + 2),
-    );
+    if (hasBag)
+      this.actorLabels.push(
+        labelText(scene, strip.cx, this.pot.y - bag.pot_h / 2, '뚝딱 냄비').setDepth(DEPTH.bag + 2),
+      );
+    else this.pot.setVisible(false).disableInteractive();
     ui.add(this.actorLabels);
 
     // 시작 가방: 숨은 도구(found_at)와 냄비로 만드는 도구(made)는 처음에 없다 (형 결정 4)
@@ -280,6 +287,15 @@ export class SceneView {
       this.layers.ui.add(img);
     });
     this.applyLabels();
+  }
+
+  setTapAnim(id: string, anim: string): void {
+    this.tapAnims.set(id, anim);
+  }
+
+  /** 이 물체를 눌렀을 때 나올 연출 (바뀌었으면 바뀐 것) */
+  tapAnimOf(id: string): string | undefined {
+    return this.tapAnims.get(id);
   }
 
   /** 끄는 중인 도구 (칸에 흐리게). null이면 끝 */

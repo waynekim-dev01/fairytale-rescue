@@ -26,7 +26,7 @@ export interface PlayContext {
   /** 장면 JSON(또는 공통 반응)의 연출 하나 */
   runAnim(animId: string, target?: string): Promise<void>;
   /** 대사 (기본은 반응 순위 2, 도움 대사는 힌트 순위 4로) */
-  say(lineRef: string, priority?: 2 | 4): Promise<unknown>;
+  say(lineRef: string, priority?: 2 | 3 | 4): Promise<unknown>;
 }
 
 export interface InteractionPlugin {

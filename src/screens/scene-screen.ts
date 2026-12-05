@@ -33,6 +33,10 @@ export class SceneScreen extends Phaser.Scene {
   private still!: StillAlive;
   private play!: PlayController;
   private stopped = false;
+  /** 장면 왼쪽 위 버튼들 (결말 그림을 찍을 때 잠깐 숨김) */
+  private buttons: Phaser.GameObjects.Container[] = [];
+  /** 꿈 구름에 붙인 스티커 (결말 그림 재료, v0.18 1-5) */
+  private dream: { id: string; x: number; y: number }[] = [];
 
   constructor() {
     super('scene');
@@ -66,8 +70,13 @@ export class SceneScreen extends Phaser.Scene {
     voice.attach(new SubtitleView(this, 5000, this.layers.ui));
     this.sceneButtons();
     this.fpsReadout();
+    this.dream = [];
+    const offSticker = events.on((e) => {
+      if (e.ev === 'sticker') this.dream.push({ id: e.id, x: e.x, y: e.y });
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.stopped = true;
+      offSticker();
       voice.detach();
     });
 
@@ -100,6 +109,13 @@ export class SceneScreen extends Phaser.Scene {
       const pr = progress();
       const got = recordSolve(pr, this.story, this.play.solvedBy);
       pr.map_here[this.story.chapter] = this.story.scene_no;
+      // 챕터 결말 장면 (v0.18 1-5): 챕터 도장 + 결말 그림 재료(붙인 꿈 스티커) 저장
+      let chapterFirst = false;
+      if (this.story.ending) {
+        chapterFirst = !pr.chapters[this.story.chapter]?.done;
+        pr.chapters[this.story.chapter] = { done: true, dream: [...this.dream] };
+        events.emit({ ev: 'chapter_done', chapter: this.story.chapter, first: chapterFirst });
+      }
       void writeSave();
       events.emit({
         ev: 'stamp',
@@ -108,7 +124,10 @@ export class SceneScreen extends Phaser.Scene {
         new_stamp: got.newStamp,
         first_clear: got.firstClear,
       });
-      this.scene.start('end', { sceneId: this.story.id, ...got });
+      const go = (ending?: string) =>
+        this.scene.start('end', { sceneId: this.story.id, ...got, ending, chapterFirst });
+      if (this.story.ending) this.endingShot(go);
+      else go();
     });
   }
 
@@ -168,6 +187,27 @@ export class SceneScreen extends Phaser.Scene {
       b.setDepth(990);
       this.layers.ui.add(b);
     }
+    this.buttons = [listen, exit];
+  }
+
+  /**
+   * 결말 그림 (v0.18 1-5): 버튼·자막을 숨기고 화면을 사진으로 찍어 끝 화면에 넘긴다.
+   * 사진은 이번에 보여 주기만 한다 (저장하지 않음 — 용량, 설계안 16-1 PR-D).
+   */
+  private endingShot(go: (key?: string) => void): void {
+    for (const b of this.buttons) b.setVisible(false);
+    voice.detach();
+    const key = `ending_${this.story.chapter}`;
+    this.game.renderer.snapshot((img) => {
+      if (!this.scene.isActive()) return;
+      if (!(img instanceof HTMLImageElement)) {
+        go();
+        return;
+      }
+      if (this.textures.exists(key)) this.textures.remove(key);
+      this.textures.addImage(key, img);
+      go(key);
+    });
   }
 
   private stageCenter(): { x: number; y: number } {

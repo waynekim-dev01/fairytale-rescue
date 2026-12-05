@@ -240,7 +240,8 @@ describe('D. 연결·형식', () => {
   });
   it('D2 없는 대사', () => {
     const issues = run((p) => {
-      thorns(p).hints[1].line = 'vo_ch01_s2_hint_9';
+      const h = thorns(p).hints;
+      if (h) h[1].line = 'vo_ch01_s2_hint_9';
     });
     expect(codes(issues, 'error')).toContain('D2');
   });
@@ -499,7 +500,8 @@ describe('F. 장면 구성', () => {
   });
   it('F5 힌트 3단계가 숨은 도구를 반짝이면', () => {
     const issues = run((p) => {
-      thorns(p).hints[2].glow = 'bandage';
+      const h = thorns(p).hints;
+      if (h) h[2].glow = 'bandage';
     });
     expect(codes(issues, 'error')).toContain('F5');
   });
@@ -567,6 +569,38 @@ describe('F10. 숫자 카드에 맞는 조합이 있다', () => {
       if (use) use.cards = [1, 3, 5, 7, 9];
     });
     expect(codes(issues, 'error')).toContain('F10');
+  });
+});
+
+describe('결말 장면과 이어지는 조작 (기획안 v0.18 1-5)', () => {
+  const dream = (p: Project) => {
+    const s = p.scenes.find((x) => x.data.id === 'ch01_s5_dream');
+    if (!s) throw new Error('1-5 장면이 없어요');
+    return s.data;
+  };
+  it('결말 장면(도구 쓰기 단계 없음)은 정답·엉뚱한 답·힌트 검사를 받지 않는다', () => {
+    const issues = run(() => {}).filter((i) => i.where === 'ch01_s5_dream' && i.level === 'error');
+    expect(issues).toEqual([]);
+  });
+  it('A5 repeat_ok가 없으면 1-4·1-5 숫자 카드가 연달아라 오류', () => {
+    const issues = run((p) => {
+      dream(p).repeat_ok = undefined;
+    });
+    expect(codes(issues, 'error')).toContain('A5');
+  });
+  it('F10 더하기 카드 목표 중 하나라도 만들 수 없으면', () => {
+    const issues = run((p) => {
+      const use = dream(p).steps.wake?.interactions[0];
+      if (use) use.targets = [5, 9];
+    });
+    expect(codes(issues, 'error')).toContain('F10');
+  });
+  it('D3 스티커 놓는 자리 물체가 없으면', () => {
+    const issues = run((p) => {
+      const use = dream(p).steps.dream?.interactions[0];
+      if (use) use.zone = 'no_cloud';
+    });
+    expect(codes(issues, 'error')).toContain('D3');
   });
 });
 

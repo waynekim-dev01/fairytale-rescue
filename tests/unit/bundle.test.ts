@@ -8,7 +8,10 @@ describe('게임 안 콘텐츠 묶음', () => {
 
   it('장면 파일을 자동으로 찾고 오류가 없다', () => {
     expect(bundle.errors).toEqual([]);
-    expect(bundle.scenes.map((s) => s.id)).toEqual(['ch01_s2_thorns', 'ch01_s4_dragon']);
+    const ids = bundle.scenes.map((s) => s.id);
+    expect(ids).toContain('ch01_s2_thorns');
+    expect(ids).toContain('ch01_s4_dragon');
+    expect(ids).toContain('ch01_s5_dream');
   });
 
   it('자산 목록은 파일 이름이 곧 ID다', () => {

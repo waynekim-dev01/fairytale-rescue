@@ -44,6 +44,8 @@ export const Cue = z.union([
     z.strictObject({ do: z.literal('take_tool'), tool: Id }),
     // 그리기 시범: 가리키는 손이 path를 따라 선을 그어 보이고 사라짐 (그림 3차). 정답 자리는 피해서
     z.strictObject({ do: z.literal('hand_draw'), path: z.array(Pos).min(2) }),
+    // 그 물체를 눌렀을 때 나오는 연출 바꾸기 — 잠든 → 깬 뒤 (v0.18 1-5)
+    z.strictObject({ do: z.literal('set_tap'), obj: Id, anim: Id }),
     // 쓴 도구가 대상 자리에 나타나 프리셋대로 움직이고(burst 파티클) 가방 칸으로 톡 돌아감 (v0.15)
     z.strictObject({
       do: z.literal('tool_visit'),
@@ -73,6 +75,7 @@ export const CUE_NAMES = [
   'take_tool',
   'hand_draw',
   'tool_visit',
+  'set_tap',
 ] as const;
 
 /**

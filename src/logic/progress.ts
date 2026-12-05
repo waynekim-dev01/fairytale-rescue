@@ -20,6 +20,13 @@ export interface Progress {
   missions: Record<string, number>;
   /** 한 번 본 이야기·화면 ("ch01_s0_prologue", "map:ch01") — 처음 한 번만 나오는 것들 (PR-A2) */
   seen: string[];
+  /** 챕터 결말 (v0.18): 결말 장면을 끝냈나 + 결말 그림 재료(붙인 꿈 스티커와 자리) */
+  chapters: Record<string, ChapterProgress>;
+}
+
+export interface ChapterProgress {
+  done: boolean;
+  dream: { id: string; x: number; y: number }[];
 }
 
 export const emptyProgress = (): Progress => ({
@@ -27,6 +34,7 @@ export const emptyProgress = (): Progress => ({
   map_here: {},
   missions: {},
   seen: [],
+  chapters: {},
 });
 
 type SceneLike = Pick<Scene, 'id' | 'answers'>;

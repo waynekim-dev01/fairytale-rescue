@@ -244,6 +244,9 @@ export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<vo
       case 'hand_draw':
         await handDraw(ctx, cue.path);
         break;
+      case 'set_tap':
+        view.setTapAnim(cue.obj, cue.anim);
+        break;
       case 'tool_visit': {
         const t = toolOf(cue.tool);
         const at = objOf(cue.at);

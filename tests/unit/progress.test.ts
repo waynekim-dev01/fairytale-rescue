@@ -22,8 +22,11 @@ const thorns = bundle.scenes.find((s) => s.id === 'ch01_s2_thorns');
 const dragon = bundle.scenes.find((s) => s.id === 'ch01_s4_dragon');
 if (!ch01 || !thorns || !dragon) throw new Error('시험 데이터가 없어요');
 const places = ch01.map.places;
-const sceneFor = (no: number) =>
-  bundle.scenes.find((s) => s.chapter === 'ch01' && s.scene_no === no);
+/**
+ * 시험은 1-2·1-4 두 장면만 있는 지도로 한다 — 장면 파일이 늘어도(v0.18 1-1·1-3·1-5) 결과가 안 바뀌게.
+ * (나머지 장소는 "그리는 중")
+ */
+const sceneFor = (no: number) => [thorns, dragon].find((s) => s.scene_no === no);
 
 describe('찾은 방법 도장 (기획안 v0.12)', () => {
   it('정답·숨은 정답만 도장, 같은 방법은 한 번만, 처음 깬 때를 안다', () => {

@@ -38,6 +38,8 @@ export const GameConfigSchema = z.strictObject({
     hand_draw_sec: pos,
     hand_fade_sec: pos,
     end_stamp_px: pos,
+    ending_w_px: pos,
+    chapter_stamp_px: pos,
   }),
   actors: z.strictObject({
     hero_w: pos,
@@ -61,6 +63,20 @@ export const GameConfigSchema = z.strictObject({
     ghost_offset_px: nonneg,
     return_sec: pos,
     hover_brighten: z.number().min(0).max(1),
+  }),
+  place_sticker: z.strictObject({
+    need: count.min(1),
+    sticker_px: pos,
+    placed_px: pos,
+    tray_y_px: pos,
+    tray_gap_px: nonneg,
+    zone_inner: z.number().min(0.1).max(1),
+  }),
+  spell: z.strictObject({
+    auto_sec: pos,
+    font_px: pos,
+    y_px: pos,
+    gap_px: nonneg,
   }),
   demo: z.strictObject({
     combine_after_sec: pos,
@@ -114,6 +130,8 @@ export const GameConfigSchema = z.strictObject({
     lift_px: nonneg,
     help_step_sec: pos,
     help_line_sec: pos,
+    sum_wrong_before_help: count.min(1),
+    less_hold_sec: pos,
   }),
   hint: z.strictObject({
     op_sec: pos,

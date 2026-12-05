@@ -738,13 +738,15 @@ export class PlayController {
         const n = this.clueTaps.get(id) ?? 0;
         this.clueTaps.set(id, n + 1);
         events.emit({ ev: 'clue', id, n: n + 1 });
-        const anim = o.anims[Math.min(n, o.anims.length - 1)];
+        const anim = this.view.tapAnimOf(id) ?? o.anims[Math.min(n, o.anims.length - 1)];
         if (anim) void this.perform(anim, id, 2, false);
         return;
       }
-      default:
-        if (o.role === 'deco' && o.anim) void this.perform(o.anim, id, 5);
+      default: {
+        const anim = this.view.tapAnimOf(id) ?? (o.role === 'deco' ? o.anim : undefined);
+        if (anim) void this.perform(anim, id, 5);
         else void playOnce(this.scene, v.sprite, 'squash');
+      }
     }
   }
 
@@ -759,7 +761,7 @@ export class PlayController {
     const { full, nudge } = this.pranks.tap(id);
     events.emit({ ev: 'prank', id, full });
     if (full) {
-      await this.perform(o.anim, id, 5, false);
+      await this.perform(this.view.tapAnimOf(id) ?? o.anim, id, 5, false);
       return;
     }
     void playOnce(this.scene, v.sprite, 'squash');

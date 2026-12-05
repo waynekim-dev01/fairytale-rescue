@@ -58,6 +58,22 @@ export function normalize(raw: Raw | null, defaults: Settings): SaveData {
   const seen = Array.isArray(p.seen)
     ? [...new Set(p.seen.filter((x): x is string => typeof x === 'string'))]
     : [];
+  const chapters: Progress['chapters'] = {};
+  if (isObj(p.chapters)) {
+    for (const [ch, v] of Object.entries(p.chapters)) {
+      if (!isObj(v)) continue;
+      const dream = Array.isArray(v.dream)
+        ? v.dream.filter(
+            (x): x is { id: string; x: number; y: number } =>
+              isObj(x) &&
+              typeof x.id === 'string' &&
+              typeof x.x === 'number' &&
+              typeof x.y === 'number',
+          )
+        : [];
+      chapters[ch] = { done: v.done === true, dream };
+    }
+  }
   const mode = s.dev_label_mode;
   return {
     ...r,
@@ -71,7 +87,7 @@ export function normalize(raw: Raw | null, defaults: Settings): SaveData {
         : defaults.dev_label_mode,
       dev_fps: typeof s.dev_fps === 'boolean' ? s.dev_fps : defaults.dev_fps,
     },
-    progress: { ...p, scenes, map_here: mapHere, missions, seen },
+    progress: { ...p, scenes, map_here: mapHere, missions, seen, chapters },
   };
 }
 

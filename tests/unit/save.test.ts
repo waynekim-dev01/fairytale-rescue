@@ -13,17 +13,17 @@ const V1 = {
 const defaults = { dev_label_mode: 'scene' as const, dev_fps: false };
 
 describe('저장 버전 변환 (설계안 10절)', () => {
-  it('지금 번호는 4', () => {
-    expect(SAVE_VERSION).toBe(4);
+  it('지금 번호는 5', () => {
+    expect(SAVE_VERSION).toBe(5);
   });
 
   it('1 → 2 → 3: 진행 칸이 생기고, 라벨 끔은 3단의 "끔"으로', () => {
     const r = migrate(V1);
     expect(r).toMatchObject({ from: 1, changed: true });
     expect(r.data).toMatchObject({
-      save_version: 4,
+      save_version: 5,
       settings: { dev_label_mode: 'off', dev_fps: true },
-      progress: { scenes: {}, map_here: {}, missions: {}, seen: [] },
+      progress: { scenes: {}, map_here: {}, missions: {}, seen: [], chapters: {} },
     });
     expect(r.data?.settings).not.toHaveProperty('dev_labels');
   });
@@ -40,9 +40,9 @@ describe('저장 버전 변환 (설계안 10절)', () => {
     const r = migrate(v2);
     expect(r).toMatchObject({ from: 2, changed: true });
     expect(r.data).toMatchObject({
-      save_version: 4,
+      save_version: 5,
       settings: { dev_label_mode: 'scene', dev_fps: false },
-      progress: { ...v2.progress, missions: {}, seen: [] },
+      progress: { ...v2.progress, missions: {}, seen: [], chapters: {} },
     });
   });
 
@@ -61,21 +61,39 @@ describe('저장 버전 변환 (설계안 10절)', () => {
     const r = migrate(v3);
     expect(r).toMatchObject({ from: 3, changed: true });
     expect(r.data).toMatchObject({
-      save_version: 4,
+      save_version: 5,
       progress: { ...v3.progress, seen: [] },
     });
   });
 
-  it('저장이 없으면 바꾸지 않고, 이미 4면 그대로, 더 새 번호도 그대로', () => {
-    expect(migrate(undefined)).toEqual({ data: null, from: null, changed: false });
+  it('4 → 5: 챕터 결말 칸 (v0.18 1-5 결말 그림·챕터 도장)', () => {
     const v4 = {
       ...V1,
       save_version: 4,
       settings: { dev_label_mode: 'on', dev_fps: true },
-      progress: { scenes: {}, map_here: { ch01: 4 }, missions: {}, seen: ['ch01_s0_prologue'] },
+      progress: { scenes: {}, map_here: { ch01: 4 }, missions: {}, seen: ['map:ch01'] },
     };
-    expect(migrate(v4)).toMatchObject({ from: 4, changed: false, data: v4 });
-    expect(migrate({ ...v4, save_version: 5 })).toMatchObject({ from: 5, changed: false });
+    const r = migrate(v4);
+    expect(r).toMatchObject({ from: 4, changed: true });
+    expect(r.data).toMatchObject({ save_version: 5, progress: { ...v4.progress, chapters: {} } });
+  });
+
+  it('저장이 없으면 바꾸지 않고, 이미 5면 그대로, 더 새 번호도 그대로', () => {
+    expect(migrate(undefined)).toEqual({ data: null, from: null, changed: false });
+    const v5 = {
+      ...V1,
+      save_version: 5,
+      settings: { dev_label_mode: 'on', dev_fps: true },
+      progress: {
+        scenes: {},
+        map_here: { ch01: 4 },
+        missions: {},
+        seen: ['ch01_s0_prologue'],
+        chapters: { ch01: { done: true, dream: [] } },
+      },
+    };
+    expect(migrate(v5)).toMatchObject({ from: 5, changed: false, data: v5 });
+    expect(migrate({ ...v5, save_version: 6 })).toMatchObject({ from: 6, changed: false });
   });
 
   it('읽은 진행을 정리: 모양이 틀린 칸은 버리고, 같은 도장은 한 번만', () => {

@@ -3,6 +3,7 @@
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
 import { LineBook } from '../../src/content/lines';
+import { useImageRefs, useLineRefs } from '../../src/content/refs';
 import {
   BOOGI_TAP_LINES,
   COMMON_LINES,
@@ -43,6 +44,9 @@ type SceneL = Located<Scene>;
 // ───────────────────────── 도우미 ─────────────────────────
 
 const good = (s: Scene) => s.answers.filter((a) => a.kind !== 'silly');
+/** 도구 쓰기 단계가 있는 장면인가 — 결말 장면(v0.18 1-5)은 정답·엉뚱한 답·힌트·도구 검사를 받지 않는다 */
+export const toolScene = (s: Scene) =>
+  Object.values(s.steps).some((st) => st.interactions.some((u) => u.type === 'tool_use'));
 const bagTools = (s: Scene) => s.tools.filter((t) => !t.made);
 
 /** 정답·숨은 정답에 쓰이는 도구 (냄비로 만든 도구면 재료까지) */
@@ -100,7 +104,8 @@ function ruleA(p: Project, add: Add): void {
   for (const { file, data: s } of p.scenes) {
     const correct = s.answers.filter((a) => a.kind === 'correct').length;
     const hidden = s.answers.filter((a) => a.kind === 'hidden').length;
-    if (correct < check.min_correct) {
+    const tools = toolScene(s);
+    if (tools && correct < check.min_correct) {
       add({
         code: 'A1',
         level: 'error',
@@ -110,7 +115,7 @@ function ruleA(p: Project, add: Add): void {
         fix: 'answers에 "kind": "correct"인 답을 더 넣어 주세요.',
       });
     }
-    if (hidden < check.min_hidden) {
+    if (tools && hidden < check.min_hidden) {
       add({
         code: 'A1',
         level: 'error',
@@ -229,7 +234,10 @@ function ruleA(p: Project, add: Add): void {
       }
     }
     // A5: 같은 조작은 연달아 X, 챕터당 최대 N번, 두 번째는 변형 (tool_use 같은 기본 조작은 예외)
-    const usage = new Map<string, { no: number; variant: string; file: string }[]>();
+    const usage = new Map<
+      string,
+      { no: number; variant: string; file: string; repeatOk?: string }[]
+    >();
     for (const s of list) {
       const types = new Map<string, string>();
       for (const use of interactionUses(s.data)) {
@@ -239,7 +247,7 @@ function ruleA(p: Project, add: Add): void {
       for (const [type, variant] of types) {
         usage.set(type, [
           ...(usage.get(type) ?? []),
-          { no: s.data.scene_no, variant, file: s.file },
+          { no: s.data.scene_no, variant, file: s.file, repeatOk: s.data.repeat_ok?.[type] },
         ]);
       }
     }
@@ -249,7 +257,8 @@ function ruleA(p: Project, add: Add): void {
       for (let i = 1; i < uses.length; i++) {
         const prev = uses[i - 1];
         const cur = uses[i];
-        if (prev && cur && cur.no === prev.no + 1) {
+        // 뒤 장면 JSON의 repeat_ok에 이유가 있으면 "연달아"만 봐 준다 (v0.18 1-5 숫자 카드)
+        if (prev && cur && cur.no === prev.no + 1 && !cur.repeatOk) {
           add({
             code: 'A5',
             level: 'error',
@@ -434,6 +443,7 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
     if (cue.do === 'tool_visit' && cue.burst)
       refs.push({ id: particleAssetId(cue.burst), what: `연출 ${animId} 파티클` });
   }
+  refs.push(...useImageRefs(s));
   return refs;
 }
 
@@ -443,16 +453,9 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
   for (const [no, id] of Object.entries(s.outro_next ?? {}))
     refs.push({ id, what: `outro_next.${no}` });
   if (s.goal) refs.push({ id: s.goal.line, what: '끝 그림(goal)' });
-  for (const [stepId, st] of Object.entries(s.steps)) {
-    for (const use of st.interactions) {
-      if (use.type === 'tap_go' && typeof use.line === 'string')
-        refs.push({ id: use.line, what: `단계 ${stepId} 콕 누르기 대사` });
-      if (use.type === 'number_cards' && typeof use.help_line === 'string')
-        refs.push({ id: use.help_line, what: `단계 ${stepId} 숫자 카드 도움 대사` });
-    }
-  }
+  refs.push(...useLineRefs(s));
   const hintSets = [
-    s.hints,
+    ...(s.hints ? [s.hints] : []),
     ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
   ];
   for (const h of hintSets) {
@@ -637,7 +640,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         err(`물체 ${o.id}의 voice "${o.voice}"는 config voice.speakers에 없어요.`);
     }
     const hintSets = [
-      s.hints,
+      ...(s.hints ? [s.hints] : []),
       ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
     ];
     for (const h of hintSets) {
@@ -699,10 +702,23 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
       for (const use of st.interactions) {
         if (use.type === 'tap_go' && typeof use.target === 'string')
           needObj(use.target, `콕 누르기 조작`);
+        // v0.18: 스티커 놓는 자리·반응 물체·끝 연출, 더하기 카드의 깨는 사람
+        if (use.type === 'place_sticker') {
+          for (const key of ['zone', 'react'] as const)
+            if (typeof use[key] === 'string') needObj(use[key] as string, `스티커 놓기 ${key}`);
+          for (const key of ['wake_anim', 'wake_anim_silly'] as const)
+            if (typeof use[key] === 'string') needAnim(use[key] as string, `스티커 놓기 ${key}`);
+        }
+        if (use.type === 'number_cards' && Array.isArray(use.wake))
+          for (const w of use.wake) {
+            const obj = (w as { obj?: unknown }).obj;
+            if (typeof obj === 'string') needObj(obj, '더하기 카드 깨는 사람');
+          }
       }
     }
     if (s.idle_clue) needAnim(s.idle_clue, '가만히 단서(idle_clue)');
     for (const { animId, cue } of allCues(s)) {
+      if (cue.do === 'set_tap') needAnim(cue.anim, `연출 ${animId} set_tap`);
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
       if (cue.do === 'tool_visit' && cue.tool !== '$tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
@@ -933,7 +949,7 @@ function ruleE(p: Project, add: Add, lines: LineBook): void {
       if (ref) for (const r of lines.resolve(ref)) set.add(r.id);
     }
     for (const h of [
-      s.hints,
+      ...(s.hints ? [s.hints] : []),
       ...Object.values(s.steps).flatMap((st) => (st.hints ? [st.hints] : [])),
     ]) {
       if (h[0].line) for (const r of lines.resolve(h[0].line)) set.add(r.id);
@@ -1153,14 +1169,15 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
     const e = (code: string, message: string, level: 'error' | 'warn' = 'error') =>
       add({ code, level, where: s.id, file, message });
     const silly = s.answers.filter((a) => a.kind === 'silly').length;
-    if (silly < check.min_silly)
+    const tools = toolScene(s);
+    if (tools && silly < check.min_silly)
       e('F1', `엉뚱한 답이 ${silly}개예요. ${check.min_silly}개 이상 있어야 해요.`);
     const pranks = s.objects.filter((o) => o.role === 'prank').length;
     if (pranks < check.prank_min || pranks > check.prank_max) {
       e('F2', `장난 포인트가 ${pranks}개예요. ${check.prank_min}~${check.prank_max}개여야 해요.`);
     }
     const bag = bagTools(s);
-    if (bag.length < check.tools_min || bag.length > check.tools_max) {
+    if (tools && (bag.length < check.tools_min || bag.length > check.tools_max)) {
       e(
         'F3',
         `가방 도구가 ${bag.length}개예요. ${check.tools_min}~${check.tools_max}개가 좋아요.`,
@@ -1181,16 +1198,24 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
       if (u.type !== 'number_cards') continue;
       const cards = Array.isArray(u.cards) ? u.cards.map(Number) : [];
       const variant = (u.variant ?? 'run') as CardVariant;
-      const sum = typeof u.target_sum === 'number' ? u.target_sum : undefined;
-      if (variant === 'sum' && sum === undefined) {
-        e('F10', '합 카드(sum)인데 target_sum(만들 합)이 없어요.');
-      } else if (!findValidPick(cards, variant, Number(u.pick), sum)) {
-        e('F10', `숫자 카드 [${cards.join(', ')}]에서 ${u.pick}장으로 맞는 조합이 없어요.`);
+      // 만들 합: target_sum 하나, 또는 targets 목록 (다시 할 때 섞음, v0.18 1-5)
+      const sums: (number | undefined)[] = Array.isArray(u.targets)
+        ? u.targets.map(Number)
+        : [typeof u.target_sum === 'number' ? u.target_sum : undefined];
+      for (const sum of sums) {
+        if (variant === 'sum' && sum === undefined) {
+          e('F10', '합 카드(sum)인데 target_sum 또는 targets(만들 합)가 없어요.');
+        } else if (!findValidPick(cards, variant, Number(u.pick), sum)) {
+          e(
+            'F10',
+            `숫자 카드 [${cards.join(', ')}]에서 ${u.pick}장으로 ${sum ?? ''} 맞는 조합이 없어요.`,
+          );
+        }
       }
     }
     const used = answerToolIds(s);
     const unused = bag.filter((t) => !used.has(t.id)).length;
-    if (unused < check.unused_tools_min || unused > check.unused_tools_max) {
+    if (tools && (unused < check.unused_tools_min || unused > check.unused_tools_max)) {
       e(
         'F3',
         `정답에 안 쓰는 도구가 ${unused}개예요. ${check.unused_tools_min}~${check.unused_tools_max}개가 좋아요 (엉뚱한 답 재료).`,
@@ -1201,7 +1226,7 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
     const hiddenTools = answerToolIds(s, ['hidden']);
     const correctTools = answerToolIds(s, ['correct']);
     const found = s.tools.filter((t) => t.found_at);
-    if (found.length !== 1) {
+    if (tools && found.length !== 1) {
       e(
         'F4',
         `장면에서 찾는 도구(found_at)가 ${found.length}개예요. 숨은 정답 도구 1개만 찾게 해요 (형 결정 4).`,
@@ -1226,7 +1251,12 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
         .map((a) => a.tool as string),
     );
     const solveSteps = Object.entries(s.steps).filter(([, st]) => st.until === 'answer');
-    for (const h of [s.hints, ...solveSteps.flatMap(([, st]) => (st.hints ? [st.hints] : []))]) {
+    if (toolScene(s) && !s.hints)
+      e('F5', '도구 쓰기 장면인데 힌트 3단계(hints)가 없어요.', 'error');
+    for (const h of [
+      ...(s.hints ? [s.hints] : []),
+      ...solveSteps.flatMap(([, st]) => (st.hints ? [st.hints] : [])),
+    ]) {
       const glow = h[2].glow;
       if (!directCorrect.has(glow) || !startBag.has(glow)) {
         e('F5', `힌트 3단계에서 반짝일 "${glow}"는 처음부터 가방에 있는 정답 도구여야 해요.`);

@@ -37,6 +37,12 @@ export type GameEvent =
   | { ev: 'demo'; kind: string; state: 'start' | 'end' }
   /** 가만히 있으면 나오는 단서 (v0.15, 1-4 꼬르륵) */
   | { ev: 'idle_clue'; anim: string }
+  /** 꿈 구름에 스티커를 붙임 (v0.18 1-5) — 결말 그림 재료로 저장 */
+  | { ev: 'sticker'; id: string; x: number; y: number; silly: boolean; n: number }
+  /** 주문 덩어리 하나에 불이 켜짐 (v0.18 1-5): auto = 기다려서 저절로 */
+  | { ev: 'spell'; n: number; auto: boolean }
+  /** 챕터 결말 (v0.18 1-5): 결말 그림을 찍고 챕터 도장 */
+  | { ev: 'chapter_done'; chapter: string; first: boolean }
   | { ev: 'prank'; id: string; full: boolean }
   | { ev: 'mission_start'; id: string; problem: number; a: number; b: number; answer: number }
   | { ev: 'mission'; id: string; picked: number; right: boolean }

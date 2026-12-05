@@ -1,4 +1,5 @@
 import { LineBook, parseLineTable } from './lines';
+import { useImageRefs } from './refs';
 import {
   type Chapter,
   ChapterSchema,
@@ -160,6 +161,7 @@ export function sceneImageIds(scene: Scene, particleIds: readonly string[]): str
   for (const cues of Object.values(scene.anims)) {
     for (const cue of cues) if (cue.do === 'swap') ids.add(cue.img);
   }
+  for (const r of useImageRefs(scene)) ids.add(r.id);
   for (const p of particleIds) ids.add(p);
   return [...ids];
 }
