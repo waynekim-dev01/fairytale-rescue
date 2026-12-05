@@ -86,7 +86,7 @@ export const GameConfigSchema = z.strictObject({
     press_sec: pos,
   }),
   clue: z.strictObject({
-    idle_sec: pos,
+    idle_sec: z.strictObject({ short: pos, long: pos }),
   }),
   pot: z.strictObject({
     capacity: count.min(2),
@@ -164,6 +164,12 @@ export const GameConfigSchema = z.strictObject({
     stone_gap_px: nonneg,
     stones_y_px: pos,
     stone_font_px: pos,
+    choice_px: pos,
+    choice_gap_px: nonneg,
+    choice_y_px: pos,
+    lock_px: pos,
+    lock_y_px: pos,
+    choice_fly_sec: pos,
   }),
   anim: z.strictObject({
     correct_min_sec: pos,
@@ -174,6 +180,8 @@ export const GameConfigSchema = z.strictObject({
     particles: z.strictObject({ few: count, some: count, many: count }),
     hero_walk_px_per_sec: pos,
     tool_visit_fly_sec: pos,
+    move_px_per_sec: pos,
+    hero_scale_sec: pos,
   }),
   still: z.strictObject({
     saturation: ratio,

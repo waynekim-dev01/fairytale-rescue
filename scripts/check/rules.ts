@@ -3,7 +3,12 @@
  * B묶음(챕터 간 연결 아이템)은 챕터 2를 만들 때 켠다 (형 결정) — 지금은 검사하지 않는다.
  */
 import { LineBook } from '../../src/content/lines';
-import { useImageRefs, useLineRefs } from '../../src/content/refs';
+import {
+  missionImageRefs,
+  missionLineRefs,
+  useImageRefs,
+  useLineRefs,
+} from '../../src/content/refs';
 import {
   BOOGI_TAP_LINES,
   COMMON_LINES,
@@ -11,7 +16,12 @@ import {
   numberPiece,
   REQUIRED_ASSETS,
 } from '../../src/content/required';
-import type { Answer, Scene, SceneObject } from '../../src/content/schema/scene';
+import {
+  type Answer,
+  isNumberMission,
+  type Scene,
+  type SceneObject,
+} from '../../src/content/schema/scene';
 import {
   COMMON_SCENE_LABELS,
   LICENSE_COLUMNS,
@@ -434,7 +444,7 @@ function sceneAssetRefs(s: Scene): { id: string; what: string }[] {
   const refs: { id: string; what: string }[] = [{ id: s.background, what: '배경' }];
   for (const o of s.objects) if ('img' in o) refs.push({ id: o.img, what: `물체 ${o.id}` });
   for (const t of s.tools) refs.push({ id: t.icon, what: `도구 ${t.id} 아이콘` });
-  for (const m of s.missions) refs.push({ id: m.item, what: `미션 ${m.id} 물건` });
+  for (const m of s.missions) refs.push(...missionImageRefs(m));
   for (const { animId, cue } of allCues(s)) {
     if (cue.do === 'swap') refs.push({ id: cue.img, what: `연출 ${animId}` });
     if (cue.do === 'sfx') refs.push({ id: cue.id, what: `연출 ${animId} 효과음` });
@@ -463,13 +473,7 @@ function sceneLineRefs(s: Scene): { id: string; what: string }[] {
     refs.push({ id: h[1].line, what: '힌트 2단계' });
     if (h[2].line) refs.push({ id: h[2].line, what: '힌트 3단계' });
   }
-  for (const m of s.missions) {
-    m.problems.forEach((q, i) => {
-      refs.push({ id: q.line, what: `미션 ${m.id} 문제 ${i + 1}` });
-    });
-    for (const [n, id] of Object.entries(m.right))
-      refs.push({ id, what: `미션 ${m.id} 정답 ${n}` });
-  }
+  for (const m of s.missions) refs.push(...missionLineRefs(m));
   for (const { animId, cue } of allCues(s)) {
     if (cue.do === 'line') refs.push({ id: cue.id, what: `연출 ${animId}` });
   }
@@ -636,6 +640,7 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
         for (const a of bareAnims(o)) needAnim(a, `물체 ${o.id}의 맨손 반응`);
       if (o.role === 'prank' || o.role === 'deco') needAnim(o.anim, `물체 ${o.id}`);
       if (o.role === 'clue') for (const a of o.anims) needAnim(a, `단서 ${o.id}`);
+      if (o.role === 'hide_spot') needAnim(o.pickup_anim, `숨김 자리 ${o.id}의 줍기 연출`);
       if (o.role === 'target' && o.voice && !(o.voice in p.config.voice.speakers))
         err(`물체 ${o.id}의 voice "${o.voice}"는 config voice.speakers에 없어요.`);
     }
@@ -716,13 +721,22 @@ function ruleD(p: Project, add: Add, lines: LineBook): void {
           }
       }
     }
-    if (s.idle_clue) needAnim(s.idle_clue, '가만히 단서(idle_clue)');
+    if (s.idle_clue) needAnim(s.idle_clue.anim, '가만히 단서(idle_clue)');
     for (const { animId, cue } of allCues(s)) {
       if (cue.do === 'set_tap') needAnim(cue.anim, `연출 ${animId} set_tap`);
       if (cue.do === 'give_tool' || cue.do === 'take_tool') needTool(cue.tool, `연출 ${animId}`);
       if (cue.do === 'tool_visit' && cue.tool !== '$tool') needTool(cue.tool, `연출 ${animId}`);
       const ref = 'obj' in cue ? cue.obj : 'to' in cue ? cue.to : 'at' in cue ? cue.at : undefined;
       if (ref && ref !== '$target' && ref !== '$hero') needObj(ref, `연출 ${animId}`);
+      // v0.18 move: 옮길 곳·같이 옮겨지는 것도 물체여야 (자리 {x,y}·"$hero"·"$home"은 빼고)
+      if (cue.do === 'move') {
+        if (typeof cue.to === 'string' && !cue.to.startsWith('$'))
+          needObj(cue.to, `연출 ${animId} move 옮길 곳`);
+        if (cue.with && !cue.with.startsWith('$')) needObj(cue.with, `연출 ${animId} move with`);
+        for (const r of [cue.obj, cue.with])
+          if (r && objects.get(r)?.role === 'draw_target')
+            err(`연출 ${animId}: 그리기 받침 "${r}"은 옮길 수 없어요.`);
+      }
     }
     if (p.chapters.every((c) => c.data.id !== s.chapter)) {
       err(`챕터 "${s.chapter}"의 chapter.json이 없어요.`);
@@ -1264,6 +1278,7 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
     }
     // F6 미션: 문제마다 답이 숫자 돌 범위 안, 답 숫자의 정답 대사, 같이 셀 숫자 조각 (기획안 v0.13)
     for (const m of s.missions) {
+      if (!isNumberMission(m)) continue; // 고르기 미션은 아래 F6b
       if (m.problems.length < 2) {
         e(
           'F6',
@@ -1288,6 +1303,18 @@ function ruleF(p: Project, add: Add, lines: LineBook): void {
             e('F6', `${what}을 같이 셀 숫자 조각 "${numberPiece(n)}"이 대사표에 없어요.`);
         }
       });
+    }
+    // F6b 고르기 미션 (v0.18): 고를 것 ID·모양·색이 겹치지 않아야 (같은 것이 둘이면 맞는 게 둘)
+    for (const m of s.missions) {
+      if (isNumberMission(m)) continue;
+      const dup = (keys: string[]) => keys.filter((k, i) => keys.indexOf(k) !== i);
+      for (const id of new Set(dup(m.choices.map((c) => c.id))))
+        e('F6', `미션 "${m.id}"에 고를 것 "${id}"가 두 번 있어요.`);
+      const looks = m.choices.map((c) =>
+        m.kind === 'shape' ? `모양 ${c.shape}` : `색 ${c.tint?.toLowerCase()}`,
+      );
+      for (const k of new Set(dup(looks)))
+        e('F6', `미션 "${m.id}"에 ${k}이 둘 이상이에요 — 맞는 게 하나여야 해요.`);
     }
     // F7 맨손 반응
     const handTargets = new Set(s.answers.filter((a) => a.tool === 'hand').map((a) => a.target));
@@ -1489,6 +1516,21 @@ function ruleG(p: Project, add: Add, lines: LineBook): void {
           const dur = Math.max(config.subtitle.min_show_sec, chars * config.subtitle.sec_per_char);
           const start = speechEnd > 0 ? Math.max(t, speechEnd + config.audio.line_gap_sec) : t;
           speechEnd = start + dur;
+        } else if (cue.do === 'hero_scale') {
+          t += config.anim.hero_scale_sec;
+        } else if (cue.do === 'move') {
+          // 어림: 옮길 것의 처음 자리 → 옮길 곳 (자리·물체만 셈, 아니면 0.5초)
+          const from = cue.obj === '$hero' ? hero : center(cue.obj);
+          const to =
+            typeof cue.to === 'object' ? cue.to : cue.to.startsWith('$') ? null : center(cue.to);
+          t +=
+            from && to
+              ? Math.max(
+                  0.2,
+                  Math.hypot(to.x - from.x, to.y - from.y) / config.anim.move_px_per_sec,
+                )
+              : 0.5;
+          if (cue.obj === '$hero' && to) hero = to;
         } else if (cue.do === 'move_hero' && cue.to !== '$target') {
           const c = center(cue.to);
           if (c) {
@@ -1733,7 +1775,7 @@ function clueCallers(s: Scene): Set<string> {
     for (const a of bareAnims(o)) out.add(a);
     if (o.role === 'clue') for (const a of o.anims) out.add(a);
   }
-  if (s.idle_clue) out.add(s.idle_clue);
+  if (s.idle_clue) out.add(s.idle_clue.anim);
   for (const a of s.answers) if (a.kind === 'silly') out.add(a.anim);
   if (s.demos?.draw) out.add(s.demos.draw.anim);
   return out;

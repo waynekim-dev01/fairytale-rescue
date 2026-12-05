@@ -57,6 +57,8 @@ export const SceneObject = z.discriminatedUnion('role', [
     name: z.string().min(1),
     img: AssetId,
     ...Box,
+    /** 숨은 도구를 주울 때 공통 "오, 이게 뭐지?" 대신 이 연출 (v0.18 5-3절 ① — 1-1 깃발, 1-3 실패) */
+    pickup_anim: Id.optional(),
   }),
   /** 단서 물체 (PR-A2, 1-2 보라 리본): 누를 때마다 다음 연출, 끝까지 가면 마지막 것을 되풀이 */
   z.strictObject({
@@ -164,10 +166,10 @@ export const MissionProblem = z.strictObject({
 });
 
 /**
- * 학습 미션 (기획안 v0.13 미션 셔플): 나올 때마다 problems 중 하나를 무작위로, 바로 전 문제는 빼고.
+ * 숫자 미션 (기획안 v0.13 미션 셔플): 나올 때마다 problems 중 하나를 무작위로, 바로 전 문제는 빼고.
  * 맞히면 right에서 답 숫자의 대사. 같이 세기는 엔진 공용(같이 세어 볼까? + 숫자 조각).
  */
-export const Mission = z.strictObject({
+export const NumberMission = z.strictObject({
   id: Id,
   kind: z.enum(['add', 'sub']),
   /** 세는 물건 그림 */
@@ -176,6 +178,46 @@ export const Mission = z.strictObject({
   /** 답 숫자("3") → 정답 대사 */
   right: z.record(z.string().regex(/^\d+$/), LineRef),
 });
+
+/** 자물쇠 구멍 모양 (코드가 그림) */
+export const LOCK_SHAPES = ['star', 'heart', 'circle'] as const;
+
+/** 고르기 미션의 고를 것 하나: 묻는 대사(ask)와 맞혔을 때 대사(right) */
+export const MissionChoice = z.strictObject({
+  id: Id,
+  img: AssetId,
+  /** shape: 이 열쇠가 맞는 자물쇠 구멍 모양 */
+  shape: z.enum(LOCK_SHAPES).optional(),
+  /** color: 같은 그림을 물들일 색 "#rrggbb" */
+  tint: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+  ask: LineRef,
+  right: LineRef,
+});
+
+/**
+ * 고르기 미션 (기획안 v0.18 1-1 shape·1-3 color, 설계안 5-3절 ③): 나올 때마다 choices 중 하나를 묻는다
+ * (무작위, 바로 전 것 빼기 — 숫자 미션 셔플과 같은 저장 칸). 판에는 고를 것들이 크게 한 줄.
+ */
+export const ChoiceMission = z
+  .strictObject({
+    id: Id,
+    kind: z.enum(['shape', 'color']),
+    choices: z.array(MissionChoice).min(2),
+  })
+  .superRefine((m, ctx) => {
+    for (const c of m.choices) {
+      if (m.kind === 'shape' && !c.shape)
+        ctx.addIssue({ code: 'custom', message: `모양 미션의 "${c.id}"에 shape가 없어요` });
+      if (m.kind === 'color' && !c.tint)
+        ctx.addIssue({ code: 'custom', message: `색 미션의 "${c.id}"에 tint(#rrggbb)가 없어요` });
+    }
+  });
+
+/** 학습 미션: 숫자(add·sub) 또는 고르기(shape·color) */
+export const Mission = z.discriminatedUnion('kind', [NumberMission, ChoiceMission]);
 
 /**
  * 장면 순서 한 칸: line:<lines 이름> / play:<단계> / mission:<미션> / revive / anim:<연출> / outro_next /
@@ -223,8 +265,11 @@ export const SceneSchema = z.strictObject({
   goal: Goal.optional(),
   /** 처음 한 번 시범 (v0.15) */
   demos: Demos.optional(),
-  /** 도구 쓰기 단계에서 가만히 config clue.idle_sec초면 나오는 단서 연출 (v0.15, 1-4 꼬르륵) */
-  idle_clue: Id.optional(),
+  /**
+   * 가만히 단서 (v0.15, v0.18 5-3절 ①): 도구 쓰기 단계에서 가만히 config clue.idle_sec[wait]초마다 되풀이되는
+   * 단서 연출 — 1-1 고양이(short 12초), 1-4 꼬르륵(long 25초)
+   */
+  idle_clue: z.strictObject({ anim: Id, wait: z.enum(['short', 'long']) }).optional(),
   /** 챕터 결말 장면 (v0.18 1-5): 끝나면 화면 사진이 결말 그림이 되고 챕터 도장 */
   ending: z.literal(true).optional(),
   /** 이어지는 장면에서 같은 조작을 다시 쓰는 이유 — check-content A5 "연달아 금지"를 봐 줌 (v0.18) */
@@ -250,6 +295,13 @@ export type Answer = z.infer<typeof Answer>;
 export type Tool = z.infer<typeof Tool>;
 export type Step = z.infer<typeof Step>;
 export type Mission = z.infer<typeof Mission>;
+export type NumberMission = z.infer<typeof NumberMission>;
+export type ChoiceMission = z.infer<typeof ChoiceMission>;
+
+/** 숫자 미션인가 (아니면 고르기 미션) */
+export function isNumberMission(m: Mission): m is NumberMission {
+  return m.kind === 'add' || m.kind === 'sub';
+}
 export type Hints = z.infer<typeof Hints>;
 
 /** 지도 위 장소 하나 (기획안 v0.12). 장면 파일은 scene_no로 자기 장소를 찾는다 — 아직 없는 장면의 장소도 있다 */

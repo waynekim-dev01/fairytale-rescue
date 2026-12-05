@@ -1,5 +1,5 @@
 import { LineBook, parseLineTable } from './lines';
-import { useImageRefs } from './refs';
+import { missionImageRefs, useImageRefs } from './refs';
 import {
   type Chapter,
   ChapterSchema,
@@ -157,7 +157,7 @@ export function sceneImageIds(scene: Scene, particleIds: readonly string[]): str
   const ids = new Set<string>([scene.background]);
   for (const o of scene.objects) if ('img' in o) ids.add(o.img);
   for (const t of scene.tools) ids.add(t.icon);
-  for (const m of scene.missions) ids.add(m.item);
+  for (const m of scene.missions) for (const r of missionImageRefs(m)) ids.add(r.id);
   for (const cues of Object.values(scene.anims)) {
     for (const cue of cues) if (cue.do === 'swap') ids.add(cue.img);
   }

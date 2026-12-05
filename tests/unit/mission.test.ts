@@ -8,6 +8,7 @@ import {
   missionAnswer,
   missionKey,
   missionLayout,
+  pickChoice,
   pickQuestion,
 } from '../../src/logic/mission';
 import { pickIndex, seeded } from '../../src/logic/rng';
@@ -83,6 +84,49 @@ describe('미션 셔플 (기획안 v0.13)', () => {
 
   it('저장 열쇠는 장면/미션', () => {
     expect(missionKey('ch01_s2_thorns', 'm_flowers')).toBe('ch01_s2_thorns/m_flowers');
+  });
+});
+
+describe('고르기 미션 (기획안 v0.18 1-1 모양·1-3 색)', () => {
+  const m = {
+    choices: [
+      { id: 'star', img: 'k_star', shape: 'star' as const, ask: 'ask_star', right: 'right_star' },
+      {
+        id: 'heart',
+        img: 'k_heart',
+        shape: 'heart' as const,
+        ask: 'ask_heart',
+        right: 'right_heart',
+      },
+      {
+        id: 'circle',
+        img: 'k_circle',
+        shape: 'circle' as const,
+        ask: 'ask_circle',
+        right: 'right_circle',
+      },
+    ],
+  };
+
+  it('묻는 것은 바로 전 것을 빼고 섞이고, 셋 다 나온다', () => {
+    const rand = seeded(3);
+    const seen = new Set<string>();
+    let last: number | undefined;
+    for (let i = 0; i < 100; i++) {
+      const q = pickChoice(m, last, rand);
+      expect(q.index).not.toBe(last);
+      expect(q.choice).toBe(m.choices[q.index]);
+      seen.add(q.choice.id);
+      last = q.index;
+    }
+    expect([...seen].sort()).toEqual(['circle', 'heart', 'star']);
+  });
+
+  it('틀리면 흔들기만, 정한 횟수째엔 부기가 맞는 것을 가리킴 (같은 판정 MissionTry)', () => {
+    const t = new MissionTry(2, 2);
+    expect(t.pick(0)).toBe('try_again');
+    expect(t.pick(1)).toBe('count_together');
+    expect(new MissionTry(1, 1).pick(1)).toBe('right');
   });
 });
 

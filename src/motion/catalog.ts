@@ -46,10 +46,11 @@ export const PRESETS: Record<string, PresetInfo> = {
     strength: 'overshoot',
   },
   // 기획안 v0.15 "엉뚱함은 한 걸음 + 말로만 X": 쑥 커졌다 돌아오기, 부르르 떨기
+  // v0.18: 0.2까지 — 작아졌다 돌아오기도 (1-1 "문지기가 콩알만 해졌다가 돌아옴")
   grow: {
     title: '쑥',
     ready: true,
-    params: { scale: [1, 1.5], hold_sec: [0, 6], dur_sec: [0.05, 2] },
+    params: { scale: [0.2, 1.5], hold_sec: [0, 6], dur_sec: [0.05, 2] },
     strength: 'scale',
   },
   wiggle: {
@@ -58,8 +59,14 @@ export const PRESETS: Record<string, PresetInfo> = {
     params: { amp_px: [0, 30], dur_sec: [0.1, 3] },
     strength: 'amp_px',
   },
+  // v0.18 1-1: 폴짝 뛰어도 안 닿는 열쇠, 깜짝 놀라 깡충 뛰는 문지기
+  hop: {
+    title: '깡충',
+    ready: true,
+    params: { height_px: [0, 300], dur_sec: [0.1, 2] },
+    strength: 'height_px',
+  },
   // 이름만 예약 (기획안 9장 기본 프리셋 나머지)
-  hop: { title: '깡충', ready: false, params: {} },
   blink: { title: '깜빡', ready: false, params: { period_sec: [0.34, 10] }, flashes: true },
   talk: { title: '말하기', ready: false, params: {} },
   flutter: { title: '날갯짓', ready: false, params: {} },

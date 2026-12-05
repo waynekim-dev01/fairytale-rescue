@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadProject, schemaIssues } from '../../scripts/check/load';
 import { chainProblem, runChecks } from '../../scripts/check/rules';
 import type { Issue, Project } from '../../scripts/check/types';
-import { SceneSchema } from '../../src/content/schema/scene';
+import { isNumberMission, type Scene, SceneSchema } from '../../src/content/schema/scene';
 import { subtitleLength } from '../../src/content/schema/tables';
 import { firstReadyFallback, INTERACTIONS } from '../../src/interactions/catalog';
 
@@ -28,6 +28,11 @@ const thorns = (p: Project) => {
   const s = p.scenes.find((x) => x.data.id === 'ch01_s2_thorns');
   if (!s) throw new Error('가시덤불 장면이 없어요');
   return s.data;
+};
+/** 장면의 첫 미션이 숫자 미션이면 그것 */
+const numMission = (s: Scene) => {
+  const m = s.missions[0];
+  return m && isNumberMission(m) ? m : undefined;
 };
 const dragon = (p: Project) => {
   const s = p.scenes.find((x) => x.data.id === 'ch01_s4_dragon');
@@ -507,7 +512,7 @@ describe('F. 장면 구성', () => {
   });
   it('F6 미션 문제의 답이 9를 넘으면', () => {
     const issues = run((p) => {
-      const q = thorns(p).missions[0]?.problems[0];
+      const q = numMission(thorns(p))?.problems[0];
       if (q) {
         q.a = 8;
         q.b = 5;
@@ -517,7 +522,7 @@ describe('F. 장면 구성', () => {
   });
   it('F6 답 숫자의 정답 대사가 없으면', () => {
     const issues = run((p) => {
-      const m = thorns(p).missions[0];
+      const m = numMission(thorns(p));
       if (m) delete m.right['5'];
     });
     expect(codes(issues, 'error')).toContain('F6');
@@ -530,7 +535,7 @@ describe('F. 장면 구성', () => {
   });
   it('F6 문제가 하나뿐이면 경고', () => {
     const issues = run((p) => {
-      const m = thorns(p).missions[0];
+      const m = numMission(thorns(p));
       if (m) m.problems = m.problems.slice(0, 1);
     });
     expect(codes(issues, 'warn')).toContain('F6');
@@ -763,7 +768,7 @@ describe('G. 움직임·안전', () => {
   it('G1 아직 엔진에 없는 프리셋', () => {
     const issues = run((p) => {
       const o = thorns(p).objects.find((x) => x.id === 'cloud_1');
-      if (o && o.role === 'deco') o.alive = { preset: 'hop' };
+      if (o && o.role === 'deco') o.alive = { preset: 'flutter' };
     });
     expect(codes(issues, 'error')).toContain('G1');
   });

@@ -6,7 +6,7 @@ import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
 import { BOOGI_TAP_LINES, COMMON_LINES, ENGINE_SFX } from '../content/required';
-import type { Answer, Scene, Step } from '../content/schema/scene';
+import { type Answer, isNumberMission, type Scene, type Step } from '../content/schema/scene';
 import type { Cue } from '../cues/catalog';
 import { runCues } from '../cues/runner';
 import { PLUGINS } from '../interactions/index';
@@ -17,7 +17,7 @@ import { isTap } from '../logic/gestures';
 import { PrankCounter } from '../logic/hints';
 import { judgeDraw, judgeUse, solves } from '../logic/judge';
 import { bagStrip } from '../logic/layout';
-import { missionKey, pickQuestion } from '../logic/mission';
+import { missionKey, pickChoice, pickQuestion } from '../logic/mission';
 import { gameRandom, pickIndex } from '../logic/rng';
 import { StepWatch } from '../logic/step-watch';
 import { burst } from '../motion/particles';
@@ -25,6 +25,7 @@ import { playOnce } from '../motion/presets';
 import { cutTweens, takeTurn, tweenAsync } from '../motion/tween';
 import { progress, writeSave } from '../storage/save';
 import { ripple } from '../ui/widgets';
+import { ChoiceBoard } from './choice-board';
 import { DemoHand } from './demo-hand';
 import { HintDirector } from './hint-director';
 import type { Layers } from './layers';
@@ -498,7 +499,7 @@ export class PlayController {
         combineAfterSec: c.combine_after_sec,
         drawAfterSec: c.draw_after_sec,
         drawAfterSilly: c.draw_after_silly,
-        idleClueSec: config.clue.idle_sec,
+        idleClueSec: config.clue.idle_sec[this.story.idle_clue?.wait ?? 'long'],
       },
       {
         combine:
@@ -526,7 +527,7 @@ export class PlayController {
       return;
     }
     // 가만히 단서: 판정을 막지 않는 연출, 대사는 힌트처럼 기다렸다 나옴
-    const anim = this.story.idle_clue;
+    const anim = this.story.idle_clue?.anim;
     this.watch.shown('idle_clue');
     if (!anim) return;
     events.emit({ ev: 'idle_clue', anim });
@@ -727,7 +728,10 @@ export class PlayController {
         this.bag.pickup(tool);
         this.meaningful();
         events.emit({ ev: 'pickup', tool, spot: id });
-        void this.perform(content.fallbacks?.pickup ?? '', id, 2).then(() => this.renderBag());
+        // 숨김 자리마다 다른 줍기 연출 (v0.18 pickup_anim — 1-1 깃발, 1-3 실패), 없으면 공통
+        void this.perform(o.pickup_anim ?? content.fallbacks?.pickup ?? '', id, 2).then(() =>
+          this.renderBag(),
+        );
         return;
       }
       case 'prank':
@@ -781,34 +785,40 @@ export class PlayController {
     if (!m) return Promise.resolve();
     const key = missionKey(this.story.id, m.id);
     const pr = progress();
-    const q = pickQuestion(m, pr.missions[key], gameRandom);
-    pr.missions[key] = q.index;
+    const host = {
+      scene: this.scene,
+      layers: this.layers,
+      view: this.view,
+      say: (r: string, p: Priority) => voice.say(r, p),
+    };
+    let make: (done: () => void) => InteractionPlugin & { stop(): void };
+    if (isNumberMission(m)) {
+      const q = pickQuestion(m, pr.missions[key], gameRandom);
+      pr.missions[key] = q.index;
+      events.emit({
+        ev: 'mission_start',
+        id: m.id,
+        problem: q.index,
+        a: q.a,
+        b: q.b,
+        answer: q.answer,
+      });
+      make = (done) => new MissionBoard(host, m, q, done);
+    } else {
+      // 고르기 미션 (v0.18): 물을 것도 바로 전 것은 빼고 (같은 저장 칸)
+      const { index, choice } = pickChoice(m, pr.missions[key], gameRandom);
+      pr.missions[key] = index;
+      events.emit({ ev: 'mission_start', id: m.id, problem: index, choice: choice.id });
+      make = (done) => new ChoiceBoard(host, m, index, done);
+    }
     void writeSave();
-    events.emit({
-      ev: 'mission_start',
-      id: m.id,
-      problem: q.index,
-      a: q.a,
-      b: q.b,
-      answer: q.answer,
-    });
     return new Promise<void>((resolve) => {
-      const board = new MissionBoard(
-        {
-          scene: this.scene,
-          layers: this.layers,
-          view: this.view,
-          say: (r, pr) => voice.say(r, pr),
-        },
-        m,
-        q,
-        () => {
-          board.stop();
-          this.overlay = null;
-          events.emit({ ev: 'mission_end', id: m.id });
-          resolve();
-        },
-      );
+      const board = make(() => {
+        board.stop();
+        this.overlay = null;
+        events.emit({ ev: 'mission_end', id: m.id });
+        resolve();
+      });
       this.overlay = board;
     });
   }

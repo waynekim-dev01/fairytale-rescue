@@ -30,10 +30,23 @@ describe('움직임 조절값', () => {
     expect(presetDuration(presetParams(config, 'breathe'))).toBe(3.2);
   });
 
-  it('준비된 프리셋 7종 (말랑·둥실·숨쉬기·흔들·팝 + v0.15 쑥·부르르)', () => {
+  it('준비된 프리셋 8종 (말랑·둥실·숨쉬기·흔들·팝 + v0.15 쑥·부르르 + v0.18 깡충)', () => {
     const ready = Object.entries(PRESETS)
       .filter(([, p]) => p.ready)
       .map(([n]) => n);
-    expect(ready.sort()).toEqual(['bob', 'breathe', 'grow', 'pop', 'squash', 'sway', 'wiggle']);
+    expect(ready.sort()).toEqual([
+      'bob',
+      'breathe',
+      'grow',
+      'hop',
+      'pop',
+      'squash',
+      'sway',
+      'wiggle',
+    ]);
+  });
+
+  it('쑥(grow)은 0.2까지 작아질 수 있다 (v0.18 문지기 콩알)', () => {
+    expect(PRESETS.grow?.params.scale).toEqual([0.2, 1.5]);
   });
 });

@@ -4,7 +4,7 @@
  * 시간이나 아이의 시도에 따라 "처음 한 번" 일이 생길 때를 알려 준다:
  * - combine_demo: 합치기 시범 — 정한 도구들(가위·장갑)을 다 한 번씩 써 봤거나, 놀이 시간이 지남
  * - draw_demo: 그리기 시범 — 엉뚱한 반응(엉뚱한 답 + 도구 공통 반응)을 정한 횟수만큼 봤거나, 놀이 시간이 지남
- * - idle_clue: 단서 — 의미 있는 입력 없이 정한 시간 (가만히 있을 때마다 한 번)
+ * - idle_clue: 단서 — 의미 있는 입력 없이 정한 시간마다 되풀이 (v0.18 1-1 고양이 "12초마다", 1-4 꼬르륵도)
  * 연출 중에는 세지 않는다 (부르는 쪽이 advance를 안 부름).
  */
 export interface WatchConfig {
@@ -31,7 +31,6 @@ export class StepWatch {
   private silly = 0;
   private readonly used = new Set<string>();
   private readonly done = new Set<WatchEvent>();
-  private idleFired = false;
 
   constructor(
     private readonly cfg: WatchConfig,
@@ -41,7 +40,6 @@ export class StepWatch {
   /** 의미 있는 입력 → 가만히 시계 처음부터 */
   meaningful(): void {
     this.idle = 0;
-    this.idleFired = false;
   }
 
   /** 아이가 도구를 대상에 썼다 (결과 상관없이) */
@@ -59,11 +57,13 @@ export class StepWatch {
     this.done.add(e);
   }
 
-  /** 시범·단서를 보여 준 뒤 — 가만히 시계 처음부터 (바로 이어 힌트·단서가 겹치지 않게) */
+  /**
+   * 시범·단서를 보여 준 뒤 — 가만히 시계 처음부터 (바로 이어 힌트·단서가 겹치지 않게).
+   * 단서는 계속 가만히 있으면 같은 간격 뒤에 또 나온다
+   */
   shown(e: WatchEvent): void {
     if (e !== 'idle_clue') this.done.add(e);
     this.meaningful();
-    if (e === 'idle_clue') this.idleFired = true;
   }
 
   /** dt초가 흘렀다. 지금 할 일 하나 (없으면 null) — 시범이 먼저, 단서는 그다음 */
@@ -85,8 +85,7 @@ export class StepWatch {
       (this.silly >= this.cfg.drawAfterSilly || this.played >= this.cfg.drawAfterSec)
     )
       return 'draw_demo';
-    if (this.spec.idleClue && !this.idleFired && this.idle >= this.cfg.idleClueSec)
-      return 'idle_clue';
+    if (this.spec.idleClue && this.idle >= this.cfg.idleClueSec) return 'idle_clue';
     return null;
   }
 }

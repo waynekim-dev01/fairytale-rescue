@@ -1,17 +1,18 @@
 import type Phaser from 'phaser';
+import type { z } from 'zod';
 import { config } from '../app/config';
 import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
 import { burst } from '../motion/particles';
-import { playOnce } from '../motion/presets';
-import { tweenAsync } from '../motion/tween';
+import { playOnce, rebase } from '../motion/presets';
+import { cutTweens, tweenAsync } from '../motion/tween';
 import type { Layers } from '../scene/layers';
 import type { SceneView } from '../scene/scene-view';
 import type { StillAlive } from '../scene/still-alive';
 import { theme } from '../ui/theme';
 import { ensureTexture } from '../ui/widgets';
-import type { Cue } from './catalog';
+import type { Cue, MoveTo } from './catalog';
 
 /**
  * 연출 큐 실행기 (설계안 6-2절). 장면 JSON의 연출 목록을 차례로 실행한다.
@@ -166,6 +167,125 @@ async function toolVisit(
   img.destroy();
 }
 
+type Movable = Phaser.GameObjects.Container;
+
+/**
+ * 옮길 것 (v0.18 move): "$hero"면 주인공(발 기준), 물체면 그 받침.
+ * at()은 지금 자리(주인공은 발, 물체는 가운데), put(x, y)는 그 자리가 (x, y)가 되게 받침 자리를 돌려줌
+ */
+function mover(
+  ctx: CueContext,
+  ref: string,
+):
+  | {
+      holder: Movable;
+      at(): { x: number; y: number };
+      put(p: { x: number; y: number }): { x: number; y: number };
+      id?: string;
+    }
+  | undefined {
+  const { view } = ctx;
+  if (ref === '$hero')
+    return {
+      holder: view.hero,
+      at: () => ({ x: view.hero.x, y: view.hero.y }),
+      put: (p) => p,
+    };
+  const id = ref === '$target' ? ctx.target : ref;
+  const v = id ? view.objects.get(id) : undefined;
+  if (!id || !v?.holder) return undefined;
+  const holder = v.holder;
+  return {
+    holder,
+    id,
+    at: () => view.centerOf(id) ?? { x: holder.x, y: holder.y },
+    put: (p) => {
+      const c = view.centerOf(id) ?? { x: holder.x, y: holder.y };
+      return { x: holder.x + (p.x - c.x), y: holder.y + (p.y - c.y) };
+    },
+  };
+}
+
+/** 옮길 곳 → 옮길 것의 기준점(주인공은 발, 물체는 가운데) 자리 */
+function destination(
+  ctx: CueContext,
+  who: string,
+  to: z.infer<typeof MoveTo>,
+): { x: number; y: number } | undefined {
+  const { view } = ctx;
+  const isHero = who === '$hero';
+  if (typeof to === 'object') return to;
+  if (to === '$home') {
+    if (isHero) return { x: view.data.actors.hero.x, y: view.heroGround };
+    const id = who === '$target' ? ctx.target : who;
+    const o = id ? view.objects.get(id)?.data : undefined;
+    return o && o.role !== 'draw_target' ? { x: o.x, y: o.y } : undefined;
+  }
+  if (to === '$hero') {
+    if (isHero) return undefined;
+    // 주인공 머리 위 (작아진 주인공이면 작아진 머리 위)
+    const top = view.hero.y - config.actors.hero_h * view.hero.scaleY;
+    return { x: view.hero.x, y: top - 40 };
+  }
+  const id = to === '$target' ? ctx.target : to;
+  if (!id) return undefined;
+  const c = view.centerOf(id);
+  const o = view.objects.get(id)?.data;
+  if (!c || !o) return undefined;
+  // 주인공은 그 물체 앞 바닥(아래 가운데)에 선다
+  if (isHero) return { x: c.x, y: o.role === 'draw_target' ? c.y : c.y + o.h / 2 };
+  return c;
+}
+
+/** 연출 move (v0.18): 물체·주인공을 옮긴다. with는 같은 만큼 같이 옮겨짐 */
+async function moveCue(
+  ctx: CueContext,
+  who: string,
+  to: z.infer<typeof MoveTo>,
+  withRef: string | undefined,
+): Promise<void> {
+  const { scene, view } = ctx;
+  const m = mover(ctx, who);
+  const dest = destination(ctx, who, to);
+  if (!m || !dest) return;
+  const from = m.at();
+  const dx = dest.x - from.x;
+  const dy = dest.y - from.y;
+  const ms = Math.max(200, (Math.hypot(dx, dy) / config.anim.move_px_per_sec) * 1000);
+  const rider = withRef ? mover(ctx, withRef) : undefined;
+  const go = (mv: NonNullable<typeof m>, target: { x: number; y: number }) =>
+    tweenAsync(scene, {
+      targets: mv.holder,
+      x: target.x,
+      y: target.y,
+      duration: ms,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        if (mv.id) view.followLabel(mv.id);
+      },
+    }).then(() => {
+      rebase(mv.holder, { x: mv.holder.x, y: mv.holder.y });
+      if (mv.id) view.followLabel(mv.id);
+    });
+  const target = m.put(dest);
+  const jobs = [go(m, target)];
+  if (rider) jobs.push(go(rider, { x: rider.holder.x + dx, y: rider.holder.y + dy }));
+  await Promise.all(jobs);
+}
+
+/** 연출 hero_scale (v0.18): 주인공 크기 바꾸기 (발 기준). 숨쉬기 중이면 숨쉬기는 멈춘다 */
+async function heroScale(ctx: CueContext, scale: number): Promise<void> {
+  const { scene, view } = ctx;
+  cutTweens(scene, view.hero);
+  await tweenAsync(scene, {
+    targets: view.hero,
+    scale,
+    duration: config.anim.hero_scale_sec * 1000,
+    ease: 'Back.easeOut',
+  });
+  rebase(view.hero, { sx: scale, sy: scale });
+}
+
 export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<void> {
   const { scene, view } = ctx;
   const speech: Promise<unknown>[] = [];
@@ -246,6 +366,12 @@ export async function runCues(cues: readonly Cue[], ctx: CueContext): Promise<vo
         break;
       case 'set_tap':
         view.setTapAnim(cue.obj, cue.anim);
+        break;
+      case 'move':
+        await moveCue(ctx, cue.obj, cue.to, cue.with);
+        break;
+      case 'hero_scale':
+        await heroScale(ctx, cue.scale);
         break;
       case 'tool_visit': {
         const t = toolOf(cue.tool);

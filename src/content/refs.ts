@@ -1,4 +1,4 @@
-import type { Scene } from './schema/scene';
+import { isNumberMission, type Mission, type Scene } from './schema/scene';
 
 /**
  * 조작 내용 칸(장면 JSON steps의 interactions)이 부르는 그림·대사 (Phaser·Vite 없음).
@@ -53,4 +53,23 @@ export function useLineRefs(scene: Scene): { id: string; what: string }[] {
     }
   }
   return out;
+}
+
+/** 미션이 부르는 그림 (숫자 미션은 세는 물건, 고르기 미션은 고를 것들, v0.18) */
+export function missionImageRefs(m: Mission): { id: string; what: string }[] {
+  if (isNumberMission(m)) return [{ id: m.item, what: `미션 ${m.id} 물건` }];
+  return m.choices.map((c) => ({ id: c.img, what: `미션 ${m.id} 고를 것 ${c.id}` }));
+}
+
+/** 미션이 부르는 대사 (숫자 미션은 문제·정답, 고르기 미션은 고를 것마다 묻기·정답) */
+export function missionLineRefs(m: Mission): { id: string; what: string }[] {
+  if (isNumberMission(m))
+    return [
+      ...m.problems.map((q, i) => ({ id: q.line, what: `미션 ${m.id} 문제 ${i + 1}` })),
+      ...Object.entries(m.right).map(([n, id]) => ({ id, what: `미션 ${m.id} 정답 ${n}` })),
+    ];
+  return m.choices.flatMap((c) => [
+    { id: c.ask, what: `미션 ${m.id} ${c.id} 묻기` },
+    { id: c.right, what: `미션 ${m.id} ${c.id} 정답` },
+  ]);
 }

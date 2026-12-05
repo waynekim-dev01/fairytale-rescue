@@ -1,4 +1,4 @@
-import type { Mission } from '../content/schema/scene';
+import type { ChoiceMission, NumberMission } from '../content/schema/scene';
 import { pickIndex, type Rand } from './rng';
 
 /**
@@ -33,7 +33,7 @@ export function missionKey(sceneId: string, missionId: string): string {
 
 /** 문제 고르기: 바로 전 문제(last)는 빼고 무작위 */
 export function pickQuestion(
-  m: Pick<Mission, 'kind' | 'problems'>,
+  m: Pick<NumberMission, 'kind' | 'problems'>,
   last: number | undefined,
   random: Rand,
 ): MissionQuestion {
@@ -75,4 +75,16 @@ export class MissionTry {
     this.wrong += 1;
     return this.wrong >= this.wrongBeforeCount ? 'count_together' : 'try_again';
   }
+}
+
+/** 고르기 미션 (v0.18 1-1 모양·1-3 색): 이번에 물을 것 — 바로 전에 물은 것(last)은 빼고 무작위 */
+export function pickChoice(
+  m: Pick<ChoiceMission, 'choices'>,
+  last: number | undefined,
+  random: Rand,
+): { index: number; choice: ChoiceMission['choices'][number] } {
+  const index = pickIndex(m.choices.length, last, random);
+  const choice = m.choices[index] ?? m.choices[0];
+  if (!choice) throw new Error('미션에 고를 것이 없어요');
+  return { index, choice };
 }

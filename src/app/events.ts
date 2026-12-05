@@ -45,7 +45,11 @@ export type GameEvent =
   | { ev: 'chapter_done'; chapter: string; first: boolean }
   | { ev: 'prank'; id: string; full: boolean }
   | { ev: 'mission_start'; id: string; problem: number; a: number; b: number; answer: number }
+  /** 고르기 미션 (v0.18): 물은 것 (choice ID) */
+  | { ev: 'mission_start'; id: string; problem: number; choice: string }
   | { ev: 'mission'; id: string; picked: number; right: boolean }
+  /** 고르기 미션: 고른 것 (choice ID), helped = 부기가 가리켜 줌 */
+  | { ev: 'mission'; id: string; picked: string; right: boolean; helped?: boolean }
   | { ev: 'mission_end'; id: string }
   | { ev: 'line'; id: string; src: string; speaker?: string; lag_ms?: number }
   | { ev: 'clue'; id: string; n: number }

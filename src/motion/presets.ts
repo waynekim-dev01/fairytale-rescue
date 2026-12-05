@@ -149,6 +149,17 @@ export async function playOnce(
       // 돌아오기가 끝날 때까지 이 움직임이 그림을 맡는다 (제자리로 바로 돌리지 않음)
       return;
     }
+    case 'hop': {
+      // 깡충: 위로 뛰었다 내려옴 (v0.18)
+      await tween(scene, {
+        targets: target,
+        y: b.y - (p.height_px ?? 60),
+        duration: ((p.dur_sec ?? 0.45) * 1000) / 2,
+        ease: 'Quad.easeOut',
+        yoyo: true,
+      });
+      break;
+    }
     case 'wiggle': {
       // 좌우로 잘게 떨다가 잦아듦 (밝기는 안 바뀜 — 번쩍임 규칙과 상관없음). 1초에 8번 오감
       const amp = p.amp_px ?? 8;
@@ -172,6 +183,22 @@ export async function playOnce(
   }
   // 그새 다른 움직임이 시작됐으면 제자리로 돌리지 않는다 (그 움직임이 이어서 맡음)
   if (stillMine()) target.setScale(b.sx, b.sy).setAngle(b.angle).setPosition(b.x, b.y);
+}
+
+/**
+ * 옮기거나 크기를 바꾼 뒤 (v0.18 move·hero_scale): 움직임 기준을 새 값으로 —
+ * 멈춤·살아남이 계속 움직이기를 바꿀 때 처음 자리·크기로 되돌리지 않게
+ */
+export function rebase(
+  target: Movable,
+  patch: Partial<{ x: number; y: number; sx: number; sy: number }>,
+): void {
+  const t = target as Movable & {
+    getData(k: string): unknown;
+    setData(k: string, v: unknown): void;
+  };
+  const b = t.getData('motionBase') as ReturnType<typeof base> | undefined;
+  if (b) t.setData('motionBase', { ...b, ...patch });
 }
 
 /** 계속 움직이기 (멈춘 장면의 숨쉬기, 살아난 뒤의 둥실·흔들 등). 멈추려면 돌려준 tween을 remove. */

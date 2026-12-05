@@ -31,4 +31,8 @@ export const theme = {
   shadow: 0x2b2238,
   glowLight: 0xfff3c4,
   lampLight: 0xffc46b,
+  /** 고르기 미션 자물쇠 판(쇠)과 구멍 (v0.18 1-1) */
+  lockPlate: 0x6b5a48,
+  lockRim: 0x3e3226,
+  lockHole: 0x1a140e,
 } as const;

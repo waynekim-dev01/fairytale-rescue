@@ -37,14 +37,22 @@ describe('놀이 단계 지켜보기: 시범·단서가 나올 때 (기획안 v0
     expect(both.advance(0)).toBe('draw_demo');
   });
 
-  it('단서: 가만히 25초마다 한 번, 의미 있는 입력이면 처음부터', () => {
+  it('단서: 가만히 있는 동안 정한 간격마다 되풀이, 의미 있는 입력이면 처음부터 (v0.18)', () => {
     const w = new StepWatch(cfg, { idleClue: true });
     expect(w.advance(24)).toBeNull();
     expect(w.advance(1)).toBe('idle_clue');
     w.shown('idle_clue');
-    expect(w.advance(30)).toBeNull();
+    expect(w.advance(24.9)).toBeNull();
+    expect(w.advance(0.2)).toBe('idle_clue'); // 또 가만히 25초 → 또
+    w.shown('idle_clue');
+    expect(w.advance(10)).toBeNull();
     w.meaningful();
     expect(w.advance(24.9)).toBeNull();
+    expect(w.advance(0.2)).toBe('idle_clue');
+  });
+  it('단서 간격 12초 (1-1 고양이, short)', () => {
+    const w = new StepWatch({ ...cfg, idleClueSec: 12 }, { idleClue: true });
+    expect(w.advance(11.9)).toBeNull();
     expect(w.advance(0.2)).toBe('idle_clue');
   });
 });

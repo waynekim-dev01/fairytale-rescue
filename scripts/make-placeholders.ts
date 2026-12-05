@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { csvRecords, parseCsv, stringifyCsv } from '../src/content/csv';
+import { missionImageRefs } from '../src/content/refs';
 import { REQUIRED_ASSETS } from '../src/content/required';
 import type { Chapter, Scene } from '../src/content/schema/scene';
 import { LICENSE_COLUMNS } from '../src/content/schema/tables';
@@ -210,7 +211,8 @@ function wantsFrom(scenes: Scene[], chapters: Chapter[]): Map<string, Want> {
       }
     }
     for (const t of s.tools) put({ id: t.icon, w: 256, h: 256, kind: '도구' });
-    for (const m of s.missions) put({ id: m.item, w: 160, h: 160, kind: '물체' });
+    for (const m of s.missions)
+      for (const r of missionImageRefs(m)) put({ id: r.id, w: 160, h: 160, kind: '물체' });
     for (const cues of Object.values(s.anims)) {
       for (const cue of cues) {
         if (cue.do === 'swap' && cue.obj !== '$target') {

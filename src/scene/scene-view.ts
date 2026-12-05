@@ -18,6 +18,8 @@ export interface ObjectView {
   holder?: Phaser.GameObjects.Container;
   sprite?: Phaser.GameObjects.Image;
   label?: Phaser.GameObjects.Text;
+  /** 받침의 처음 자리 — 옮긴 물체(연출 move, v0.18)의 가운데를 셀 때 */
+  home?: { x: number; y: number };
 }
 
 const DEPTH = { background: 0, objects: 10, actors: 500, labels: 900, bag: 1000 } as const;
@@ -101,6 +103,7 @@ export class SceneView {
         // 장식의 "touch": false — 위에 그려져도 아래 물체 누르기·놓기를 가로막지 않음 (1-2 두더지, v0.15)
         if (o.role === 'deco' && o.touch === false) sprite.disableInteractive();
         view.holder = holder;
+        view.home = { x: holder.x, y: holder.y };
         view.sprite = sprite;
         view.label = labelText(scene, o.x, o.y - o.h / 2, o.name).setDepth(DEPTH.labels);
         ui.add(view.label);
@@ -437,12 +440,33 @@ export class SceneView {
     });
   }
 
-  /** 물체의 가운데 (그리기 받침은 두 받침의 가운데) */
+  /** 물체의 가운데 (그리기 받침은 두 받침의 가운데). 옮긴 물체(연출 move)는 옮긴 자리 */
   centerOf(id: string): { x: number; y: number } | undefined {
-    const o = this.objects.get(id)?.data;
+    const v = this.objects.get(id);
+    const o = v?.data;
     if (!o) return undefined;
     if (o.role === 'draw_target') return { x: (o.a.x + o.b.x) / 2, y: (o.a.y + o.b.y) / 2 };
-    return { x: o.x, y: o.y };
+    const d = this.movedBy(id);
+    return { x: o.x + d.x, y: o.y + d.y };
+  }
+
+  /** 옮긴 거리 (연출 move, v0.18). 안 옮겼으면 0 */
+  movedBy(id: string): { x: number; y: number } {
+    const v = this.objects.get(id);
+    if (!v?.holder || !v.home) return { x: 0, y: 0 };
+    const base = v.holder.getData('motionBase') as { x: number; y: number } | undefined;
+    // 계속 움직이기(둥실)가 받침을 흔들고 있으면 그 기준 자리로 센다
+    const at = base ?? v.holder;
+    return { x: at.x - v.home.x, y: at.y - v.home.y };
+  }
+
+  /** 물체 이름표를 받침과 같이 옮김 (연출 move) */
+  followLabel(id: string): void {
+    const v = this.objects.get(id);
+    const o = v?.data;
+    if (!v?.label || !o || o.role === 'draw_target') return;
+    const d = this.movedBy(id);
+    v.label.setPosition(o.x + d.x, o.y - o.h / 2 + d.y);
   }
 
   private applyLabels(): void {
