@@ -64,7 +64,7 @@ test.describe('1-5 공주의 꿈', () => {
     expect(said(ev)).toContain('vo_ch01_s5_princess_silly');
     expect(said(ev)).not.toContain('vo_ch01_s5_princess_thanks');
 
-    // 주문: 첫 덩어리는 눌러서, 나머지는 기다리면 저절로 (config spell.auto_sec)
+    // 주문: 한 번 누르고 나머지는 기다리면 저절로 (config spell.auto_sec)
     // — 누르는 간격에 기대지 않게 (느린 GitHub 컴퓨터에서는 두 번째 누르기 전에 저절로 켜질 수 있음)
     await expect.poll(() => g.step(), { timeout: 300_000 }).toBe('chant');
     await g.tapAt(1300, 700);
@@ -76,11 +76,13 @@ test.describe('1-5 공주의 꿈', () => {
       },
     );
     const end = await g.events();
-    expect(end.filter((e) => e.ev === 'spell').map((e) => [e.n, e.auto])).toEqual([
-      [1, false],
-      [2, true],
-      [3, true],
-    ]);
+    // 덩어리 셋이 차례로 켜짐. 누른 것으로 켜진 게 있고, 마지막은(더 안 눌렀으니) 저절로.
+    // 몇 번째가 눌려서 켜졌는지는 따지지 않는다 — 느린 컴퓨터에서는 앞 단계에서 넘기려고 누른
+    // 손가락이 늦게 처리되어 첫 덩어리를 켤 수 있다
+    const spells = end.filter((e) => e.ev === 'spell');
+    expect(spells.map((e) => e.n)).toEqual([1, 2, 3]);
+    expect(spells.some((e) => e.auto === false)).toBe(true);
+    expect(spells.at(-1)?.auto).toBe(true);
     expect(said(end)).toEqual(
       expect.arrayContaining(['vo_ch01_s5_castle_wake', 'vo_ch01_s5_witch_come', 'vo_ch01_s5_end']),
     );
