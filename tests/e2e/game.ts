@@ -276,10 +276,23 @@ export class Game {
     await mouse.move(...(await this.toScreen(from.x, from.y)));
     await mouse.down();
     await mouse.move(...(await this.toScreen(from.x - 25, from.y - 25)), { steps: 3 });
+    await this.frames();
     await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.frames();
     await this.page.waitForTimeout(120);
     await mouse.up();
     await this.page.waitForTimeout(250);
+  }
+
+  /**
+   * 화면이 두 번 그려질 때까지 — 크롬은 손가락(마우스) 움직임을 화면을 그릴 때마다 모아서 넘긴다.
+   * GitHub 시험 컴퓨터처럼 화면이 아주 드물게 그려지면, 기다리지 않고 떼면 "뗌"이 모아 둔 "움직임"보다
+   * 먼저 게임에 닿아 끌기가 누르기로 바뀐다 [추정 — CI 기록: 끈 도구가 놓인 자리에서 맨손 누르기로 처리됨]
+   */
+  async frames(): Promise<void> {
+    await this.page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
   }
 
   /** 스티커 쟁반의 스티커 자리 (붙이지 않은 것만) */
@@ -457,7 +470,19 @@ export class Game {
     await mouse.move(...(await this.toScreen(from.x, from.y)));
     await mouse.down();
     await mouse.move(...(await this.toScreen(from.x - 30, from.y)), { steps: 3 });
+    // 게임이 끌기를 알아챌 때까지 (손가락을 떼기 전에 — 느린 시험 컴퓨터)
+    await this.page.waitForFunction(
+      (id) =>
+        (
+          (window as unknown as W).__ftr.game.scene.getScene('scene')?.play as unknown as {
+            dragging?: { id: string } | null;
+          }
+        )?.dragging?.id === id,
+      tool,
+      { timeout: WAIT_MS },
+    );
     await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.frames();
     await this.page.waitForTimeout(120);
     await mouse.up();
     await this.page.waitForTimeout(200);
