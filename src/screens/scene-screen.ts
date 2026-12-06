@@ -19,6 +19,7 @@ import { progress, writeSave } from '../storage/save';
 import { sayThenGo } from '../ui/say-then';
 import { theme } from '../ui/theme';
 import { imageButton } from '../ui/widgets';
+import { afterTurn, changeScreen } from './transition';
 
 /**
  * 장면 화면 (설계안 5절). 장면 JSON을 그리고, flow 목록대로 진행한다.
@@ -33,6 +34,10 @@ export class SceneScreen extends Phaser.Scene {
   private still!: StillAlive;
   private play!: PlayController;
   private stopped = false;
+  /** 장면 왼쪽 위 버튼들 (결말 그림을 찍을 때 잠깐 숨김) */
+  private buttons: Phaser.GameObjects.Container[] = [];
+  /** 꿈 구름에 붙인 스티커 (결말 그림 재료, v0.18 1-5) */
+  private dream: { id: string; x: number; y: number }[] = [];
 
   constructor() {
     super('scene');
@@ -66,14 +71,27 @@ export class SceneScreen extends Phaser.Scene {
     voice.attach(new SubtitleView(this, 5000, this.layers.ui));
     this.sceneButtons();
     this.fpsReadout();
+    this.dream = [];
+    const offSticker = events.on((e) => {
+      if (e.ev === 'sticker') this.dream.push({ id: e.id, x: e.x, y: e.y });
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.stopped = true;
+      offSticker();
       voice.detach();
     });
 
     // 다시 하는 장면이면 문제 설명을 줄인다 (기획안 4장) — 기기에 저장된 진행으로
     const replay = progress().scenes[this.story.id]?.cleared === true;
     events.emit({ ev: 'scene_start', scene: this.story.id, replay });
+    // 책장을 다 넘기고 조금 쉰 뒤에 첫 대사 (기획안 v0.19) — 그동안 장면은 색 빠진 채 거의 멈춰 있음
+    void afterTurn().then(() => {
+      if (!this.stopped) this.runStory(replay);
+    });
+  }
+
+  /** 장면 흐름 (여는 말 → 놀이 → 끝) */
+  private runStory(replay: boolean): void {
     void runFlow(
       this.story.flow,
       {
@@ -100,6 +118,13 @@ export class SceneScreen extends Phaser.Scene {
       const pr = progress();
       const got = recordSolve(pr, this.story, this.play.solvedBy);
       pr.map_here[this.story.chapter] = this.story.scene_no;
+      // 챕터 결말 장면 (v0.18 1-5): 챕터 도장 + 결말 그림 재료(붙인 꿈 스티커) 저장
+      let chapterFirst = false;
+      if (this.story.ending) {
+        chapterFirst = !pr.chapters[this.story.chapter]?.done;
+        pr.chapters[this.story.chapter] = { done: true, dream: [...this.dream] };
+        events.emit({ ev: 'chapter_done', chapter: this.story.chapter, first: chapterFirst });
+      }
       void writeSave();
       events.emit({
         ev: 'stamp',
@@ -108,7 +133,16 @@ export class SceneScreen extends Phaser.Scene {
         new_stamp: got.newStamp,
         first_clear: got.firstClear,
       });
-      this.scene.start('end', { sceneId: this.story.id, ...got });
+      // 챕터 끝(결말 장면)은 책장을 넘겨, 그 밖은 짧게 흐려졌다 나타나며 끝 화면으로 (기획안 v0.19)
+      const go = (ending?: string) =>
+        changeScreen(
+          this,
+          'end',
+          { sceneId: this.story.id, ...got, ending, chapterFirst },
+          this.story.ending ? 'page-forward' : 'fade',
+        );
+      if (this.story.ending) this.endingShot(go);
+      else go();
     });
   }
 
@@ -158,16 +192,43 @@ export class SceneScreen extends Phaser.Scene {
       'ui_btn_map',
       sayThenGo(this, COMMON_LINES.btnMap, () => {
         events.emit({ ev: 'scene_exit', scene: this.story.id });
-        this.scene.start('map', {
-          chapterId: this.story.chapter,
-          from: { sceneId: this.story.id, firstClear: false, newStamp: false },
-        });
+        // 지도로 돌아갈 땐 책장을 거꾸로 (기획안 v0.19)
+        changeScreen(
+          this,
+          'map',
+          {
+            chapterId: this.story.chapter,
+            from: { sceneId: this.story.id, firstClear: false, newStamp: false },
+          },
+          'page-back',
+        );
       }),
     );
     for (const b of [listen, exit]) {
       b.setDepth(990);
       this.layers.ui.add(b);
     }
+    this.buttons = [listen, exit];
+  }
+
+  /**
+   * 결말 그림 (v0.18 1-5): 버튼·자막을 숨기고 화면을 사진으로 찍어 끝 화면에 넘긴다.
+   * 사진은 이번에 보여 주기만 한다 (저장하지 않음 — 용량, 설계안 16-1 PR-D).
+   */
+  private endingShot(go: (key?: string) => void): void {
+    for (const b of this.buttons) b.setVisible(false);
+    voice.detach();
+    const key = `ending_${this.story.chapter}`;
+    this.game.renderer.snapshot((img) => {
+      if (!this.scene.isActive()) return;
+      if (!(img instanceof HTMLImageElement)) {
+        go();
+        return;
+      }
+      if (this.textures.exists(key)) this.textures.remove(key);
+      this.textures.addImage(key, img);
+      go(key);
+    });
   }
 
   private stageCenter(): { x: number; y: number } {

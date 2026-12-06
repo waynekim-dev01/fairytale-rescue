@@ -1,5 +1,11 @@
 import { appVersion } from '../app/config';
-import { devState, LABEL_MODES, type LabelMode } from '../dev/dev-state';
+import {
+  devState,
+  LABEL_MODES,
+  type LabelMode,
+  SUBTITLE_MODES,
+  type SubtitleMode,
+} from '../dev/dev-state';
 import { emptyProgress, type Progress } from '../logic/progress';
 import { getKv, setKv } from './db';
 import { isoLocal } from './log-format';
@@ -24,6 +30,8 @@ export interface Settings {
   /** 임시 그림 라벨: 장면대로 · 켬 · 끔 (저장 3) */
   dev_label_mode: LabelMode;
   dev_fps: boolean;
+  /** 자막: 소리를 못 낼 때만 · 늘 (기획안 v0.19). 칸만 늘어서 저장 버전은 그대로 */
+  dev_subtitle_mode: SubtitleMode;
 }
 
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -58,6 +66,22 @@ export function normalize(raw: Raw | null, defaults: Settings): SaveData {
   const seen = Array.isArray(p.seen)
     ? [...new Set(p.seen.filter((x): x is string => typeof x === 'string'))]
     : [];
+  const chapters: Progress['chapters'] = {};
+  if (isObj(p.chapters)) {
+    for (const [ch, v] of Object.entries(p.chapters)) {
+      if (!isObj(v)) continue;
+      const dream = Array.isArray(v.dream)
+        ? v.dream.filter(
+            (x): x is { id: string; x: number; y: number } =>
+              isObj(x) &&
+              typeof x.id === 'string' &&
+              typeof x.x === 'number' &&
+              typeof x.y === 'number',
+          )
+        : [];
+      chapters[ch] = { done: v.done === true, dream };
+    }
+  }
   const mode = s.dev_label_mode;
   return {
     ...r,
@@ -70,14 +94,18 @@ export function normalize(raw: Raw | null, defaults: Settings): SaveData {
         ? (mode as LabelMode)
         : defaults.dev_label_mode,
       dev_fps: typeof s.dev_fps === 'boolean' ? s.dev_fps : defaults.dev_fps,
+      dev_subtitle_mode: (SUBTITLE_MODES as readonly unknown[]).includes(s.dev_subtitle_mode)
+        ? (s.dev_subtitle_mode as SubtitleMode)
+        : defaults.dev_subtitle_mode,
     },
-    progress: { ...p, scenes, map_here: mapHere, missions, seen },
+    progress: { ...p, scenes, map_here: mapHere, missions, seen, chapters },
   };
 }
 
 const settingsNow = (): Settings => ({
   dev_label_mode: devState.labelMode,
   dev_fps: devState.fps,
+  dev_subtitle_mode: devState.subtitleMode,
 });
 
 let current: SaveData = normalize(null, settingsNow());
@@ -91,12 +119,18 @@ export async function loadSave(): Promise<void> {
   if (r.data) {
     devState.setLabelMode(current.settings.dev_label_mode);
     devState.setFps(current.settings.dev_fps);
+    devState.setSubtitleMode(current.settings.dev_subtitle_mode);
   }
   devState.subscribe(() => {
     // 장면마다 바뀌는 이름표 기본값(sceneLabels)은 저장하지 않는다 — 형 메뉴 설정이 바뀔 때만 쓴다
     const next = settingsNow();
     const prev = current.settings;
-    if (next.dev_label_mode === prev.dev_label_mode && next.dev_fps === prev.dev_fps) return;
+    if (
+      next.dev_label_mode === prev.dev_label_mode &&
+      next.dev_fps === prev.dev_fps &&
+      next.dev_subtitle_mode === prev.dev_subtitle_mode
+    )
+      return;
     current.settings = next;
     void writeSave();
   });

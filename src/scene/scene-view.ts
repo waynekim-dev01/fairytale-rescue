@@ -4,6 +4,7 @@ import type { Scene, SceneObject } from '../content/schema/scene';
 import { devState } from '../dev/dev-state';
 import type { DropHit } from '../logic/drag';
 import { bagSlotYs, bagStrip, fitScale, hitRect } from '../logic/layout';
+import { startLoop } from '../motion/presets';
 import { theme } from '../ui/theme';
 import { ensureTexture, labelText } from '../ui/widgets';
 import type { Layers } from './layers';
@@ -18,9 +19,13 @@ export interface ObjectView {
   holder?: Phaser.GameObjects.Container;
   sprite?: Phaser.GameObjects.Image;
   label?: Phaser.GameObjects.Text;
+  /** 받침의 처음 자리 — 옮긴 물체(연출 move, v0.18)의 가운데를 셀 때 */
+  home?: { x: number; y: number };
 }
 
 const DEPTH = { background: 0, objects: 10, actors: 500, labels: 900, bag: 1000 } as const;
+/** veiled 물체의 진하기 — 안 보이지만 0은 아님 (Phaser는 진하기 0인 그림의 누르기를 안 받음) */
+const VEILED_ALPHA = 0.01;
 
 /**
  * 장면 화면 그리기 (설계안 5절 화면 배치). 장면 JSON대로만 그린다 — 장면 내용을 모른다.
@@ -52,6 +57,12 @@ export class SceneView {
   private readonly bagX: number;
   /** 끄는 중인 도구 (v0.15) */
   private draggingId: string | null = null;
+  /** 멈춘 장면에서도 움직이는 물체의 계속 움직이기 (v0.18 restless) */
+  private readonly restless = new Map<string, Phaser.Tweens.Tween>();
+  /** 옮겨져 제자리에 없는 물체 — 다시 보여도 누를 수 없음 (연출 move, v0.18) */
+  private readonly away = new Set<string>();
+  /** 누를 때 나오는 연출을 바꾼 물체 (연출 큐 set_tap, v0.18 — 잠든 → 깬 뒤) */
+  private readonly tapAnims = new Map<string, string>();
 
   onObjectTap: (id: string, pointer: Phaser.Input.Pointer) => void = () => {};
   onToolTap: (toolId: string, pointer: Phaser.Input.Pointer) => void = () => {};
@@ -99,10 +110,19 @@ export class SceneView {
         // 장식의 "touch": false — 위에 그려져도 아래 물체 누르기·놓기를 가로막지 않음 (1-2 두더지, v0.15)
         if (o.role === 'deco' && o.touch === false) sprite.disableInteractive();
         view.holder = holder;
+        view.home = { x: holder.x, y: holder.y };
         view.sprite = sprite;
         view.label = labelText(scene, o.x, o.y - o.h / 2, o.name).setDepth(DEPTH.labels);
         ui.add(view.label);
         if ('hidden' in o && o.hidden) this.setObjectVisible(o.id, false, view);
+        // 처음엔 안 보이지만 누를 수 있음 (v0.18 1-3 어두운 구석의 실 끝). 0이면 Phaser가 누르기를 안 받음
+        if ('veiled' in o && o.veiled) sprite.setAlpha(VEILED_ALPHA);
+        // 멈춘 장면에서도 계속 움직이는 문제 물체 (v0.18 1-3 물레 바퀴)
+        if ('restless' in o && o.restless) {
+          const { preset, ...spec } = o.restless as Record<string, unknown> & { preset: string };
+          const tw = startLoop(scene, holder, preset, spec);
+          if (tw) this.restless.set(o.id, tw);
+        }
       } else if (o.role === 'draw_target') {
         const g = scene.add.graphics().setDepth(DEPTH.labels - 1);
         for (const c of [o.a, o.b]) dashedCircle(g, c.x, c.y, config.draw_connect.anchor_radius_px);
@@ -150,19 +170,22 @@ export class SceneView {
       scene.events.off(Phaser.Scenes.Events.UPDATE, follow),
     );
 
-    // 가방 띠 (오른쪽 또는 왼쪽, config bag.side — 형 결정 ②)
+    // 가방 띠 (오른쪽 또는 왼쪽, config bag.side — 형 결정 ②).
+    // 도구가 없는 결말 장면(v0.18 1-5)은 가방 띠·칸·냄비를 그리지 않는다 (배경이 그대로 보임)
+    const hasBag = data.tools.length > 0;
     const strip = bagStrip(bag.side, bag.width_px, W);
     this.bagX = strip.cx;
-    ui.add(
-      scene.add
-        .rectangle(strip.x0, 0, bag.width_px, H, theme.panel, 0.92)
-        .setOrigin(0)
-        .setDepth(DEPTH.bag)
-        .setStrokeStyle(4, theme.panelLine),
-    );
+    if (hasBag)
+      ui.add(
+        scene.add
+          .rectangle(strip.x0, 0, bag.width_px, H, theme.panel, 0.92)
+          .setOrigin(0)
+          .setDepth(DEPTH.bag)
+          .setStrokeStyle(4, theme.panelLine),
+      );
     this.bagSlots = bagSlotYs(bag.slots, bag.icon_px, bag.slot_gap_px, config.ui.margin_px);
     // 가방 칸 그림 ui_bag_slot (그림 3차, 예전 둥근 네모 대신)
-    for (const y of this.bagSlots) {
+    for (const y of hasBag ? this.bagSlots : []) {
       ui.add(
         scene.add
           .image(strip.cx, y, ensureTexture(scene, 'ui_bag_slot', bag.icon_px, bag.icon_px))
@@ -179,9 +202,11 @@ export class SceneView {
     this.pot.setInteractive();
     this.pot.setData('pot', true);
     this.pot.on('pointerup', (p: Phaser.Input.Pointer) => this.onPotTap(p));
-    this.actorLabels.push(
-      labelText(scene, strip.cx, this.pot.y - bag.pot_h / 2, '뚝딱 냄비').setDepth(DEPTH.bag + 2),
-    );
+    if (hasBag)
+      this.actorLabels.push(
+        labelText(scene, strip.cx, this.pot.y - bag.pot_h / 2, '뚝딱 냄비').setDepth(DEPTH.bag + 2),
+      );
+    else this.pot.setVisible(false).disableInteractive();
     ui.add(this.actorLabels);
 
     // 시작 가방: 숨은 도구(found_at)와 냄비로 만드는 도구(made)는 처음에 없다 (형 결정 4)
@@ -280,6 +305,15 @@ export class SceneView {
       this.layers.ui.add(img);
     });
     this.applyLabels();
+  }
+
+  setTapAnim(id: string, anim: string): void {
+    this.tapAnims.set(id, anim);
+  }
+
+  /** 이 물체를 눌렀을 때 나올 연출 (바뀌었으면 바뀐 것) */
+  tapAnimOf(id: string): string | undefined {
+    return this.tapAnims.get(id);
   }
 
   /** 끄는 중인 도구 (칸에 흐리게). null이면 끝 */
@@ -398,12 +432,33 @@ export class SceneView {
     return this.bagIcons.get(id);
   }
 
+  /** restless 움직임을 sec초 동안 천천히 멈춤 (연출 stop, v0.18 1-3 물레) */
+  stopRestless(id: string, sec: number): Promise<void> {
+    const tw = this.restless.get(id);
+    if (!tw) return Promise.resolve();
+    this.restless.delete(id);
+    return new Promise((resolve) => {
+      this.scene.tweens.add({
+        targets: tw,
+        timeScale: 0,
+        duration: sec * 1000,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          tw.remove();
+          resolve();
+        },
+      });
+    });
+  }
+
   setObjectVisible(id: string, visible: boolean, view = this.objects.get(id)): void {
     if (!view?.holder) return;
     view.holder.setVisible(visible);
+    // veiled 물체는 보이게 할 때 진하게 (v0.18)
+    if (visible && 'veiled' in view.data && view.data.veiled) view.sprite?.setAlpha(1);
     // 숨은 물체는 누를 수 없다 (Phaser도 숨은 받침 아래는 안 잡지만 확실히)
     const o = view.data;
-    const touchable = !(o.role === 'deco' && o.touch === false);
+    const touchable = !(o.role === 'deco' && o.touch === false) && !this.away.has(o.id);
     if (view.sprite?.input) view.sprite.input.enabled = visible && touchable;
     view.label?.setVisible(visible && devState.labels);
   }
@@ -421,12 +476,58 @@ export class SceneView {
     });
   }
 
-  /** 물체의 가운데 (그리기 받침은 두 받침의 가운데) */
+  /** 물체의 가운데 (그리기 받침은 두 받침의 가운데). 옮긴 물체(연출 move)는 옮긴 자리 */
   centerOf(id: string): { x: number; y: number } | undefined {
-    const o = this.objects.get(id)?.data;
+    const v = this.objects.get(id);
+    const o = v?.data;
     if (!o) return undefined;
     if (o.role === 'draw_target') return { x: (o.a.x + o.b.x) / 2, y: (o.a.y + o.b.y) / 2 };
-    return { x: o.x, y: o.y };
+    const d = this.movedBy(id);
+    return { x: o.x + d.x, y: o.y + d.y };
+  }
+
+  /** 옮긴 거리 (연출 move, v0.18). 안 옮겼으면 0 */
+  movedBy(id: string): { x: number; y: number } {
+    const v = this.objects.get(id);
+    if (!v?.holder || !v.home) return { x: 0, y: 0 };
+    const base = v.holder.getData('motionBase') as { x: number; y: number } | undefined;
+    // 계속 움직이기(둥실)가 받침을 흔들고 있으면 그 기준 자리로 센다
+    const at = base ?? v.holder;
+    return { x: at.x - v.home.x, y: at.y - v.home.y };
+  }
+
+  /**
+   * 옮기는 물체를 앞으로 (연출 move, v0.18): 뒤에 적힌 물체(성문)에 가려지지 않게, 주인공보다도 앞에
+   * (바구니에 탄 주인공 다리를 바구니가 가림). 처음 자리로 돌아오면 원래 순서로
+   */
+  bringFront(id: string, front: boolean): void {
+    const v = this.objects.get(id);
+    if (!v?.holder) return;
+    const i = this.data.objects.findIndex((o) => o.id === id);
+    v.holder.setDepth(front ? DEPTH.actors + 2 : DEPTH.objects + i);
+  }
+
+  /**
+   * 옮기는 동안·옮겨진 동안은 누를 수 없게 (연출 move, v0.18) — 고양이가 고양이 문 앞에 있을 때
+   * 문에 놓은 물약을 고양이가 가로채지 않게. 제자리로 돌아오면 다시 (숨김·touch:false는 그대로)
+   */
+  setTouchable(id: string, on: boolean): void {
+    const v = this.objects.get(id);
+    const o = v?.data;
+    if (on) this.away.delete(id);
+    else this.away.add(id);
+    if (!v?.sprite?.input || !o) return;
+    const touchable = !(o.role === 'deco' && o.touch === false);
+    v.sprite.input.enabled = on && touchable && (v.holder?.visible ?? true);
+  }
+
+  /** 물체 이름표를 받침과 같이 옮김 (연출 move) */
+  followLabel(id: string): void {
+    const v = this.objects.get(id);
+    const o = v?.data;
+    if (!v?.label || !o || o.role === 'draw_target') return;
+    const d = this.movedBy(id);
+    v.label.setPosition(o.x + d.x, o.y - o.h / 2 + d.y);
   }
 
   private applyLabels(): void {

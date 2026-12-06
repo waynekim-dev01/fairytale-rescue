@@ -5,7 +5,7 @@ import { voice } from '../app/voice';
 import { playSfx } from '../audio/sfx';
 import type { Priority } from '../audio/voice-queue';
 import { COMMON_LINES, ENGINE_SFX, numberPiece } from '../content/required';
-import type { Mission } from '../content/schema/scene';
+import type { NumberMission } from '../content/schema/scene';
 import type { InteractionPlugin } from '../interactions/types';
 import { cardXs, stageSpan } from '../logic/layout';
 import { countTargets, type MissionQuestion, MissionTry, missionLayout } from '../logic/mission';
@@ -57,7 +57,7 @@ export class MissionBoard implements InteractionPlugin {
 
   constructor(
     private readonly host: MissionHost,
-    private readonly m: Mission,
+    private readonly m: NumberMission,
     private readonly q: MissionQuestion,
     private readonly done: () => void,
   ) {

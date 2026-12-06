@@ -41,6 +41,15 @@ const NumberCardsParams = z
     target_sum: z.number().int().min(2).optional(),
     /** 카드를 config number_cards.help_line_sec 동안 안 누르면 하는 도움 대사 (v0.15 "하나 다음엔 뭐가 올까?") */
     help_line: z.string().min(1).optional(),
+    /** (sum, v0.18 1-5) 만들 합 후보 — 처음은 첫 번째, 다시 할 때는 바로 전과 다른 것 */
+    targets: z.array(z.number().int().min(2)).min(1).optional(),
+    /** (sum) 합만큼 깨는 사람들: 물체 ID + 깬 그림. 목표보다 뒤에 있는 사람은 숨긴다 */
+    wake: z.array(z.strictObject({ obj: z.string().min(1), awake: z.string().min(1) })).optional(),
+    /** (sum) 목표 수 → 묻는 대사 / 넘쳤을 때 대사 */
+    ask: z.record(z.string().regex(/^\d+$/), z.string().min(1)).optional(),
+    more: z.record(z.string().regex(/^\d+$/), z.string().min(1)).optional(),
+    /** (sum) 모자랄 때 대사 */
+    less_line: z.string().min(1).optional(),
   })
   .superRefine((p, ctx) => {
     if (p.pick > p.cards.length) {
@@ -97,6 +106,56 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
     params: NumberCardsParams,
   },
   // 이야기 장면에서 아이가 한 번 콕 눌러 넘기기 (PR-A2, 1-4 초대장) — 퍼즐이 아니라 겹침 규칙 예외
+  // 스티커 놓기 (v0.18 1-5 꿈 꾸미기): 쟁반의 스티커를 놓는 자리(zone)에 끌어다 놓기·콕-콕
+  place_sticker: {
+    title: '스티커 놓기',
+    ready: true,
+    needs: 'none',
+    variants: ['basic'],
+    params: z.strictObject({
+      zone: z.string().min(1),
+      stickers: z.array(z.string().min(1)).min(1),
+      silly: z.array(z.string().min(1)),
+      smile_at: z.array(z.number().int().min(1)),
+      smile_line: z.string().min(1),
+      giggle_line: z.string().min(1),
+      react: z.string().min(1),
+      demo_line: z.string().min(1).optional(),
+      wake_anim: z.string().min(1),
+      wake_anim_silly: z.string().min(1),
+      thanks_line: z.string().min(1),
+      silly_line: z.string().min(1),
+    }),
+  },
+  // 주문 따라 하기 (v0.18 1-5): 글자 덩어리를 탭으로 하나씩 켬, 기다리면 저절로. 마이크 안 씀
+  spell: {
+    title: '주문 따라 하기',
+    ready: true,
+    needs: 'none',
+    variants: ['basic'],
+    params: z.strictObject({ parts: z.array(z.string().min(1)).min(1) }),
+  },
+  // 기울여 굴리기 (v0.18 1-3): 기울기 센서로 공을 굴려 목표에 닿게. 센서가 없으면 안에서 끌어 굴리기로
+  tilt_roll: {
+    title: '기울여 굴리기',
+    ready: true,
+    needs: 'tilt',
+    fallback: ['drag_roll'],
+    body: true,
+    variants: ['basic'],
+    params: z.strictObject({
+      /** 굴러가는 물체 (대상) */
+      ball: z.string().min(1),
+      /** 닿으면 답 "roll:<goal>"인 물체 (대상) */
+      goal: z.string().min(1),
+      /** 공이 굴러다니는 가로 범위 */
+      track: z.strictObject({ x0: z.number(), x1: z.number() }),
+      /** 너무 세게 기울였을 때 연출 (답 아님) */
+      strong_anim: z.string().min(1).optional(),
+      /** 센서가 없어 끌어 굴리기로 바뀌면 그 장면에서 한 번 하는 대사 */
+      drag_line: z.string().min(1).optional(),
+    }),
+  },
   tap_go: {
     title: '콕 누르기',
     ready: true,
@@ -114,7 +173,6 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
   timing_tap: later('타이밍 탭'),
   blow: later('불기', { needs: 'mic', fallback: ['face_expression', 'rub'], body: true }),
   voice_level: later('목소리 크기', { needs: 'mic', fallback: ['three_step_handle'] }),
-  spell: later('주문 외치기', { needs: 'mic', fallback: ['boogi_says'] }),
   sound_draw: later('소리로 그리기', { needs: 'mic', fallback: ['screen_tap'] }),
   face_expression: later('표정 (확장 아이디어)', {
     needs: 'camera',
@@ -139,6 +197,8 @@ export const INTERACTIONS: Record<string, InteractionInfo> = {
   decorate: later('꾸미기'),
 
   // ── 대체 사슬 끝에 오는 장비 없는 조작 ──
+  // tilt_roll이 센서가 없을 때 안에서 바로 바꾸는 끌어 굴리기 (따로 쓰지 않음, v0.18)
+  drag_roll: later('끌어 굴리기 (기울여 굴리기 안에서)'),
   arrow_buttons: later('화면 양옆 큰 화살표 버튼'),
   three_step_handle: later('화면의 큰 3단 손잡이'),
   boogi_says: later('부기가 대신 외치기'),

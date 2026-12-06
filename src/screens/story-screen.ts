@@ -16,6 +16,7 @@ import { tweenAsync } from '../motion/tween';
 import { progress, writeSave } from '../storage/save';
 import { theme } from '../ui/theme';
 import { ensureTexture, ripple } from '../ui/widgets';
+import { changeScreen } from './transition';
 
 /** 이야기가 끝나면 갈 화면 */
 export interface StoryNext {
@@ -126,7 +127,8 @@ export class StoryScreen extends Phaser.Scene {
     if (!pr.seen.includes(this.story.id)) pr.seen.push(this.story.id);
     void writeSave();
     events.emit({ ev: 'story_end', id: this.story.id });
-    this.scene.start(this.next.key, this.next.data);
+    // 프롤로그 → 지도는 책장을 넘겨 (기획안 v0.19)
+    changeScreen(this, this.next.key, this.next.data, 'page-forward');
   }
 
   // ───────────── 실행 ─────────────

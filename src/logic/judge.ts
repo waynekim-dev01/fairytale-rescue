@@ -57,7 +57,17 @@ export function bareAnims(obj: Scene['objects'][number] | undefined): string[] {
 
 /** 그려서 이었을 때의 답 (via "draw:<받침 ID>") */
 export function judgeDraw(scene: Scene, drawTarget: string): Answer | undefined {
-  return scene.answers.find((a) => a.via === `draw:${drawTarget}`);
+  return judgeVia(scene, `draw:${drawTarget}`);
+}
+
+/** 조작으로 낸 답 (v0.18): "draw:<받침>" 그려서 잇기, "roll:<대상>" 기울여 굴리기 */
+export function judgeVia(scene: Scene, via: string): Answer | undefined {
+  return scene.answers.find((a) => a.via === via);
+}
+
+/** 조작 답의 대상 ID ("roll:web" → "web") */
+export function viaTarget(via: string): string {
+  return via.slice(via.indexOf(':') + 1);
 }
 
 /** 이 답이 장면을 풀었나 (정답·숨은 정답) */

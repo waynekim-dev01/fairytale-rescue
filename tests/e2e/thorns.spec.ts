@@ -49,6 +49,11 @@ test.describe('1-2 가시덤불', () => {
       ).__ftr.game.scene.isActive('map'),
     );
     expect(await g.placeInfo(2)).toEqual({ state: 'cleared', stamps: 1 });
+    // 장면 → 끝 화면은 짧게 흐려졌다 나타남, 끝 화면 → 지도는 책장을 거꾸로 (기획안 v0.19)
+    const turns = (await g.events()).filter((e) => e.ev === 'transition' && e.state === 'start');
+    expect(turns.map((e) => `${e.to}:${e.kind}:${e.dir}`)).toEqual(
+      expect.arrayContaining(['end:fade:forward', 'map:page:back']),
+    );
     // 끝 화면 그림 버튼은 부기가 말로 알려 준 뒤 넘어감 (그림 3차)
     expect((await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_common_btn_map')).toBe(
       true,

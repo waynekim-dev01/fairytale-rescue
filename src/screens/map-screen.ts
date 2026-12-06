@@ -29,6 +29,7 @@ import { StillAlive, type StillHost } from '../scene/still-alive';
 import { progress, writeSave } from '../storage/save';
 import { theme } from '../ui/theme';
 import { ensureTexture, ripple } from '../ui/widgets';
+import { afterTurn, changeScreen } from './transition';
 
 interface PlaceView {
   data: MapPlace;
@@ -155,6 +156,7 @@ export class MapScreen extends Phaser.Scene {
     this.showNextGlow();
     this.homeButton();
     this.storyButton();
+    this.chapterStamp();
 
     voice.attach(new SubtitleView(this, 5000, ui));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => voice.detach());
@@ -169,6 +171,16 @@ export class MapScreen extends Phaser.Scene {
 
     // 성 쪽 물감 길: 이미 깬 만큼은 바로 (PR-A2)
     this.paintTrails(justCleared, false);
+    // 책장을 다 넘기고 조금 쉰 뒤에 지도 연출·첫 말 (기획안 v0.19)
+    void afterTurn().then(() => {
+      if (this.scene.isActive()) this.arrive(justCleared);
+    });
+  }
+
+  /** 지도에 도착한 뒤: 방금 깬 장소 색 번짐, 지도 첫 말, 챕터 완성 */
+  private arrive(justCleared: number | undefined): void {
+    const { design_width: W, design_height: H } = config.screen;
+    const ui = this.layers.ui;
     // 방금 처음 깬 장소: 그 자리부터 색이 번지고, 성 쪽 길이 자란다
     if (justCleared !== undefined) {
       this.time.delayedCall(300, () => {
@@ -395,6 +407,20 @@ export class MapScreen extends Phaser.Scene {
     this.layers.ui.add(btn);
   }
 
+  /** 챕터를 끝냈으면(결말 장면, v0.18) 지도 오른쪽 위에 큰 챕터 도장 — 성 자리가 있으면 그 옆 */
+  private chapterStamp(): void {
+    if (!progress().chapters[this.chapter.id]?.done) return;
+    const size = config.ui.chapter_stamp_px;
+    const m = config.ui.margin_px;
+    const W = config.screen.design_width;
+    const img = this.add
+      .image(W - m - size / 2, m + size / 2, ensureTexture(this, 'ui_stamp'))
+      .setDisplaySize(size, size)
+      .setAngle(-12)
+      .setDepth(650);
+    this.layers.ui.add(img);
+  }
+
   /** 처음으로 버튼 옆 "이야기" — 프롤로그 다시 보기 (PR-A2). 끝나면 이 지도로 돌아온다 */
   private storyButton(): void {
     const id = this.chapter.prologue;
@@ -469,7 +495,8 @@ export class MapScreen extends Phaser.Scene {
     progress().map_here[this.chapter.id] = no;
     void writeSave();
     this.time.delayedCall(mc.start_delay_sec * 1000, () => {
-      if (this.scene.isActive()) this.scene.start('scene', { sceneId: scene.id });
+      // 책장을 넘겨 장면으로 (기획안 v0.19)
+      if (this.scene.isActive()) changeScreen(this, 'scene', { sceneId: scene.id }, 'page-forward');
     });
   }
 

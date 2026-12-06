@@ -9,6 +9,8 @@ import { MapScreen } from './screens/map-screen';
 import { SceneScreen } from './screens/scene-screen';
 import { StartScreen } from './screens/start-screen';
 import { StoryScreen } from './screens/story-screen';
+import { turning } from './screens/transition';
+import { TurnScreen } from './screens/turn-screen';
 import { type PlayLogger, startLogging } from './storage/play-log';
 import { progress } from './storage/save';
 
@@ -31,7 +33,8 @@ const game = new Phaser.Game({
   // 시험 빌드만: 화면이 느려도 게임 시계가 실제 시계대로 가게 (설계안 9절 "시험할 때 주의" ⓒ)
   fps: { smoothStep: import.meta.env.MODE !== 'test' },
   banner: false,
-  scene: [BootScreen, StartScreen, StoryScreen, MapScreen, SceneScreen, EndScreen],
+  // 넘기는 종이(TurnScreen)는 맨 끝 = 늘 맨 위에 그려짐 (기획안 v0.19 책장 넘기기)
+  scene: [BootScreen, StartScreen, StoryScreen, MapScreen, SceneScreen, EndScreen, TurnScreen],
 });
 
 // 플레이 기록 (지시서 8번): 사건을 받아 적어 기기에 저장
@@ -52,7 +55,8 @@ if (import.meta.env.MODE === 'test') {
         logger: PlayLogger;
         voice: typeof voice;
         progress: typeof progress;
+        turning: typeof turning;
       };
     }
-  ).__ftr = { game, log, logger, voice, progress };
+  ).__ftr = { game, log, logger, voice, progress, turning };
 }

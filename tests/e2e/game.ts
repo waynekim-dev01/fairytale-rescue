@@ -100,8 +100,21 @@ export class Game {
   }
 
   async tapAt(x: number, y: number): Promise<void> {
+    await this.settle();
     const [sx, sy] = await this.toScreen(x, y);
     await this.page.mouse.click(sx, sy);
+  }
+
+  /**
+   * 화면 전환(책장 넘기기·흐려짐, 기획안 v0.19)이 끝날 때까지 — 넘기는 동안은 터치가 막혀서
+   * 누르면 사라진다. 시험 빌드는 전환 시간이 짧다 (config transition.test_time_scale)
+   */
+  async settle(): Promise<void> {
+    await this.page.waitForFunction(
+      () => !(window as unknown as { __ftr: { turning?: () => boolean } }).__ftr.turning?.(),
+      null,
+      { timeout: WAIT_MS },
+    );
   }
 
   /** 지금 켜진 화면 */
@@ -122,7 +135,7 @@ export class Game {
       const pr = (
         window as unknown as { __ftr: { progress(): { seen: string[] } } }
       ).__ftr.progress();
-      for (const k of ['demo:bag', 'demo:combine', 'demo:draw'])
+      for (const k of ['demo:bag', 'demo:combine', 'demo:draw', 'demo:sticker', 'demo:tilt'])
         if (!pr.seen.includes(k)) pr.seen.push(k);
     });
   }
@@ -180,17 +193,128 @@ export class Game {
   }
 
   /**
+   * 지도 순서대로 열기 (기획안 v0.18, config map.unlock_in_order): 그 장소 앞의 챕터 1 장소를 모두
+   * "깸"으로 저장에 적는다 (도장 없이) — 장면 시험이 앞 장소를 먼저 깨지 않아도 들어가게
+   */
+  async clearBefore(no: number): Promise<void> {
+    await this.page.evaluate((n) => {
+      const ids = ['ch01_s1_gate', 'ch01_s2_thorns', 'ch01_s3_wheel', 'ch01_s4_dragon'];
+      const pr = (
+        window as unknown as {
+          __ftr: { progress(): { scenes: Record<string, { cleared: boolean; found: string[] }> } };
+        }
+      ).__ftr.progress();
+      ids.slice(0, n - 1).forEach((id) => {
+        pr.scenes[id] ??= { cleared: true, found: [] };
+        pr.scenes[id].cleared = true;
+      });
+    }, no);
+  }
+
+  /**
    * 시작 → 지도 → 장소 탭 → 깡충깡충 → 장면 (index 0 = 1-2 가시덤불, 1 = 1-4 마녀와 용).
-   * 시범은 건너뛴다 — 시범을 시험할 때는 { demos: true }
+   * 앞 장소는 깬 것으로 적는다 (순서대로 열기). 시범은 건너뛴다 — 시범을 시험할 때는 { demos: true }
    */
   async startScene(index: number, opts: { demos?: boolean } = {}): Promise<void> {
     const no = [2, 4][index];
     if (no === undefined) throw new Error(`장면 ${index}가 없어요`);
+    await this.clearBefore(no);
     await this.openMap(opts);
     await this.tapPlace(no);
     await this.page.waitForFunction(
       () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
       null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  /**
+   * 시작 → 지도 → 장소(장면 번호) 탭 → 장면. 앞 장소는 깬 것으로 적는다 (순서대로 열기).
+   * 시범은 건너뛴다 ({ demos: true }면 그대로)
+   */
+  async startPlace(no: number, opts: { demos?: boolean } = {}): Promise<void> {
+    await this.clearBefore(no);
+    await this.openMap(opts);
+    await this.tapPlace(no);
+    await this.page.waitForFunction(
+      () => !!(window as unknown as W).__ftr.game.scene.getScene('scene')?.play,
+      null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  /** 숫자 카드를 값으로 누른다 */
+  async tapCardValue(v: number): Promise<void> {
+    const pos = await this.page.evaluate((value) => {
+      const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+        ?.plugins[0] as unknown as { cards?: { box: Pos; value: number }[] } | undefined;
+      const c = pl?.cards?.find((k) => k.value === value);
+      return c ? { x: c.box.x, y: c.box.y } : null;
+    }, v);
+    if (!pos) throw new Error(`카드 ${v}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
+    await this.page.waitForTimeout(200);
+  }
+
+  /** 숫자 카드를 다시 고를 수 있을 때까지 (판정·연출 중엔 잠겨 있음) */
+  async waitCardsReady(): Promise<void> {
+    await this.page.waitForFunction(
+      () => {
+        const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+          ?.plugins[0] as unknown as { locked?: boolean; chosen?: unknown[] } | undefined;
+        return !!pl && pl.locked === false && (pl.chosen?.length ?? 0) === 0;
+      },
+      null,
+      { timeout: WAIT_MS },
+    );
+  }
+
+  /** 게임 좌표 from → to 로 손가락 끌기 */
+  async dragPoints(from: Pos, to: Pos): Promise<void> {
+    await this.settle();
+    const { mouse } = this.page;
+    await mouse.move(...(await this.toScreen(from.x, from.y)));
+    await mouse.down();
+    await mouse.move(...(await this.toScreen(from.x - 25, from.y - 25)), { steps: 3 });
+    await this.frames();
+    await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.frames();
+    await this.page.waitForTimeout(120);
+    await mouse.up();
+    await this.page.waitForTimeout(250);
+  }
+
+  /**
+   * 화면이 두 번 그려질 때까지 — 크롬은 손가락(마우스) 움직임을 화면을 그릴 때마다 모아서 넘긴다.
+   * GitHub 시험 컴퓨터처럼 화면이 아주 드물게 그려지면, 기다리지 않고 떼면 "뗌"이 모아 둔 "움직임"보다
+   * 먼저 게임에 닿아 끌기가 누르기로 바뀐다 [추정 — CI 기록: 끈 도구가 놓인 자리에서 맨손 누르기로 처리됨]
+   */
+  async frames(): Promise<void> {
+    await this.page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
+  }
+
+  /** 스티커 쟁반의 스티커 자리 (붙이지 않은 것만) */
+  async stickerPos(id: string): Promise<Pos> {
+    const pos = await this.page.evaluate((sid) => {
+      const pl = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play?.active
+        ?.plugins[0] as unknown as
+        | { stickers?: { id: string; home: Pos; placed: boolean }[] }
+        | undefined;
+      const s = pl?.stickers?.find((k) => k.id === sid && !k.placed);
+      return s ? { ...s.home } : null;
+    }, id);
+    if (!pos) throw new Error(`스티커 ${id}가 쟁반에 없어요`);
+    return pos;
+  }
+
+  /** 사건이 하나 생길 때까지 (조건은 브라우저 안에서) */
+  async waitEvent(pred: string): Promise<void> {
+    await this.page.waitForFunction(
+      // biome-ignore lint/security/noGlobalEval: 시험 도우미 — 사건 조건 글자를 브라우저에서 실행
+      (src) => (window as unknown as W).__ftr.log.some(eval(src) as (e: LoggedEvent) => boolean),
+      pred,
       { timeout: WAIT_MS },
     );
   }
@@ -255,7 +379,8 @@ export class Game {
   }
 
   /**
-   * 이 장면에서 시간·횟수로 나오는 시범(합치기 40초·그리기 엉뚱 2번, 기획안 v0.15)을 끈다.
+   * 이 장면에서 시간·횟수로 나오는 시범(합치기 40초·그리기 엉뚱 2번, 기획안 v0.15)과
+   * 가만히 단서(v0.18 1-1 고양이 12초마다·1-4 꼬르륵)를 끈다.
    * 느린 시험 컴퓨터에서 40초가 금방 지나 시범 연출 중에 누른 손짓이 말랑만 하고 묻히지 않게.
    * 시범 자체는 demo.spec.ts가 시험한다.
    */
@@ -266,6 +391,29 @@ export class Game {
       };
       if (play) play.timedDemos = false;
     });
+  }
+
+  /** 고르기 미션 (v0.18): 지금 묻는 것 (mission_start 사건의 choice) */
+  async missionChoice(): Promise<string> {
+    const start = (await this.events()).filter((e) => e.ev === 'mission_start').at(-1);
+    if (!start?.choice) throw new Error('고르기 미션이 아직 시작되지 않았어요');
+    return String(start.choice);
+  }
+
+  /** 고르기 미션 판에서 고를 것을 ID로 누른다 */
+  async tapChoice(id: string): Promise<void> {
+    const pos = await this.page.evaluate((cid) => {
+      const ov = (window as unknown as W).__ftr.game.scene.getScene('scene')?.play
+        ?.overlay as unknown as {
+        picks?: (Pos & { index: number })[];
+        m?: { choices: { id: string }[] };
+      } | null;
+      const i = ov?.m?.choices.findIndex((c) => c.id === cid) ?? -1;
+      const p = ov?.picks?.find((x) => x.index === i);
+      return p ? { x: p.x, y: p.y } : null;
+    }, id);
+    if (!pos) throw new Error(`미션 판에 ${id}가 없어요`);
+    await this.tapAt(pos.x, pos.y);
   }
 
   /** 연출이 끝날 때까지 */
@@ -316,12 +464,25 @@ export class Game {
 
   /** 가방 도구를 손가락으로 끌어다 놓기 (기획안 v0.15): to = 게임 좌표 */
   async dragTool(tool: string, to: Pos): Promise<void> {
+    await this.settle();
     const from = await this.toolPos(tool);
     const { mouse } = this.page;
     await mouse.move(...(await this.toScreen(from.x, from.y)));
     await mouse.down();
     await mouse.move(...(await this.toScreen(from.x - 30, from.y)), { steps: 3 });
+    // 게임이 끌기를 알아챌 때까지 (손가락을 떼기 전에 — 느린 시험 컴퓨터)
+    await this.page.waitForFunction(
+      (id) =>
+        (
+          (window as unknown as W).__ftr.game.scene.getScene('scene')?.play as unknown as {
+            dragging?: { id: string } | null;
+          }
+        )?.dragging?.id === id,
+      tool,
+      { timeout: WAIT_MS },
+    );
     await mouse.move(...(await this.toScreen(to.x, to.y)), { steps: 12 });
+    await this.frames();
     await this.page.waitForTimeout(120);
     await mouse.up();
     await this.page.waitForTimeout(200);

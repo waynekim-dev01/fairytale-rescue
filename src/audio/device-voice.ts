@@ -67,14 +67,17 @@ export class DeviceVoice {
 
   /**
    * 말하기 준비. run()이 끝나면 다 말한 것.
-   * 기기 음성이 "끝" 신호를 안 주는 경우가 있어서, 어림 시간 + 여유가 지나면 끝난 것으로 본다.
+   * - 기기 음성이 "끝" 신호를 안 주는 경우가 있어서, 어림 시간 + 여유가 지나면 끝난 것으로 본다.
+   * - onStart(heard): 진짜 말하기 시작 신호면 true. startWaitSec 안에 신호가 없거나 오류가 나면 false
+   *   (소리를 못 낸 것 → 부르는 쪽이 자막을 띄움, 기획안 v0.19). 오류면 글자 수만큼 기다렸다 끝
    */
   speaker(
     text: string,
     rate: number,
     pitch: number,
     estimateSec: number,
-    onStart: () => void,
+    startWaitSec: number,
+    onStart: (heard: boolean) => void,
   ): Speaker {
     let finish: () => void = () => {};
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -90,8 +93,8 @@ export class DeviceVoice {
           };
           const synth = this.synth;
           if (!synth || !this.voice) {
-            onStart();
-            finish();
+            onStart(false);
+            timer = setTimeout(() => finish(), estimateSec * 1000);
             return;
           }
           const u = new SpeechSynthesisUtterance(speakableText(text));
@@ -100,18 +103,24 @@ export class DeviceVoice {
           u.rate = rate;
           u.pitch = pitch;
           let started = false;
-          const start = () => {
-            if (started) return;
+          u.onstart = () => {
             started = true;
-            onStart();
+            onStart(true);
           };
-          u.onstart = start;
           u.onend = () => finish();
-          u.onerror = () => finish();
+          u.onerror = () => {
+            if (started) return finish();
+            // 말을 못 했으면 자막으로 글자 수만큼
+            onStart(false);
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => finish(), estimateSec * 1000);
+          };
           synth.cancel();
           synth.speak(u);
-          // 시작 신호가 늦어도 자막은 띄운다
-          setTimeout(start, 400);
+          // 시작 신호가 늦으면 소리를 못 낸 것으로 보고 자막을 띄운다 (말은 그대로 기다림)
+          setTimeout(() => {
+            if (!started && !done) onStart(false);
+          }, startWaitSec * 1000);
           timer = setTimeout(() => finish(), (estimateSec * 2 + 3) * 1000);
         }),
       stop: () => {

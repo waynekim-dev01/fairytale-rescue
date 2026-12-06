@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadProject, schemaIssues } from '../../scripts/check/load';
 import { chainProblem, runChecks } from '../../scripts/check/rules';
 import type { Issue, Project } from '../../scripts/check/types';
-import { SceneSchema } from '../../src/content/schema/scene';
+import { isNumberMission, type Scene, SceneSchema } from '../../src/content/schema/scene';
 import { subtitleLength } from '../../src/content/schema/tables';
 import { firstReadyFallback, INTERACTIONS } from '../../src/interactions/catalog';
 
@@ -28,6 +28,21 @@ const thorns = (p: Project) => {
   const s = p.scenes.find((x) => x.data.id === 'ch01_s2_thorns');
   if (!s) throw new Error('가시덤불 장면이 없어요');
   return s.data;
+};
+const gate = (p: Project) => {
+  const s = p.scenes.find((x) => x.data.id === 'ch01_s1_gate');
+  if (!s) throw new Error('성문 장면이 없어요');
+  return s.data;
+};
+const wheel = (p: Project) => {
+  const s = p.scenes.find((x) => x.data.id === 'ch01_s3_wheel');
+  if (!s) throw new Error('물레 방 장면이 없어요');
+  return s.data;
+};
+/** 장면의 첫 미션이 숫자 미션이면 그것 */
+const numMission = (s: Scene) => {
+  const m = s.missions[0];
+  return m && isNumberMission(m) ? m : undefined;
 };
 const dragon = (p: Project) => {
   const s = p.scenes.find((x) => x.data.id === 'ch01_s4_dragon');
@@ -240,7 +255,8 @@ describe('D. 연결·형식', () => {
   });
   it('D2 없는 대사', () => {
     const issues = run((p) => {
-      thorns(p).hints[1].line = 'vo_ch01_s2_hint_9';
+      const h = thorns(p).hints;
+      if (h) h[1].line = 'vo_ch01_s2_hint_9';
     });
     expect(codes(issues, 'error')).toContain('D2');
   });
@@ -335,6 +351,8 @@ describe('D. 연결·형식', () => {
   it('D7 아무 데서도 안 부르는 대사는 경고, 장면 파일이 없는 장면의 대사는 참고', () => {
     const issues = run((p) => {
       thorns(p).lines.praise = 'vo_ch01_s2_outro';
+      // 장면 파일이 아직 없는 장면 흉내: 1-1 장면 파일을 뺌 (v0.18에 다섯 장면이 다 생김)
+      p.scenes = p.scenes.filter((x) => x.data.id !== 'ch01_s1_gate');
     });
     const d7 = issues.filter((i) => i.code === 'D7');
     expect(d7.some((i) => i.level === 'warn' && i.message.includes('vo_ch01_s2_praise'))).toBe(
@@ -417,6 +435,8 @@ describe('E. 대사·자막 원칙', () => {
   it('E2 장면 파일이 아직 없는 장면의 대사는 긴 자막도 경고까지만', () => {
     const issues = run((p) => {
       row(p, 'vo_ch01_s3_intro').subtitle = '물레가 혼자서 빙글빙글 돌아요!';
+      // 장면 파일이 아직 없는 장면 흉내 (v0.18에 다섯 장면이 다 생김)
+      p.scenes = p.scenes.filter((x) => x.data.id !== 'ch01_s3_wheel');
     });
     const e2 = issues.filter((i) => i.code === 'E2' && i.where === 'vo_ch01_s3_intro');
     expect(e2.map((i) => i.level)).toEqual(['warn']);
@@ -464,6 +484,75 @@ describe('E. 대사·자막 원칙', () => {
   });
 });
 
+describe('D. 연결 (v0.18 1-1)', () => {
+  it('D3 연출 move의 옮길 곳·같이 옮겨지는 것이 없는 물체면', () => {
+    const issues = run((p) => {
+      const cues = gate(p).anims.a_borrow_keys;
+      const mv = cues?.find((c) => c.do === 'move' && c.with);
+      if (mv && mv.do === 'move') {
+        mv.to = 'no_such_door';
+        mv.with = 'no_such_keys';
+      }
+    });
+    const d3 = issues.filter((i) => i.code === 'D3').map((i) => i.message);
+    expect(d3.some((m) => m.includes('no_such_door'))).toBe(true);
+    expect(d3.some((m) => m.includes('no_such_keys'))).toBe(true);
+  });
+  it('D3 숨김 자리의 줍기 연출(pickup_anim)이 anims에 없으면', () => {
+    const issues = run((p) => {
+      const flag = gate(p).objects.find((o) => o.id === 'flag');
+      if (flag?.role === 'hide_spot') flag.pickup_anim = 'k_nothing';
+    });
+    expect(
+      issues.some((i) => i.code === 'D3' && i.level === 'error' && i.message.includes('k_nothing')),
+    ).toBe(true);
+  });
+  it('가만히 단서 idle_clue는 { anim, wait } — 1-1 short, 1-4 long', async () => {
+    const p = await loadProject('.');
+    const s1 = p.scenes.find((x) => x.data.id === 'ch01_s1_gate')?.data;
+    const s4 = p.scenes.find((x) => x.data.id === 'ch01_s4_dragon')?.data;
+    expect(s1?.idle_clue).toEqual({ anim: 'c_cat_peek', wait: 'short' });
+    expect(s4?.idle_clue?.wait).toBe('long');
+    expect(p.config.clue.idle_sec).toEqual({ short: 12, long: 25 });
+  });
+});
+
+describe('1-3 물레 방 검사 (v0.18)', () => {
+  it('굴리기 답(roll:)을 낼 tilt_roll 단계가 없으면 D3', () => {
+    const issues = run((p) => {
+      const st = wheel(p).steps.solve;
+      if (st) st.interactions = st.interactions.filter((u) => u.type !== 'tilt_roll');
+    });
+    expect(
+      issues.some((i) => i.code === 'D3' && i.level === 'error' && i.message.includes('roll:web')),
+    ).toBe(true);
+  });
+  it('기울이기 시범이 굴리는 실뭉치를 움직이면 F11', () => {
+    const issues = run((p) => {
+      wheel(p).anims.d_tilt?.push({ do: 'motion', obj: 'yarnball', preset: 'pop' });
+    });
+    expect(codes(issues, 'error')).toContain('F11');
+  });
+  it('stop으로 restless가 아닌 물체를 멈추려 하면 D3', () => {
+    const issues = run((p) => {
+      wheel(p).anims.a_lullaby?.push({ do: 'stop', obj: 'wheel' });
+    });
+    expect(issues.some((i) => i.code === 'D3' && i.message.includes('restless'))).toBe(true);
+  });
+  it('flow의 demo:tilt인데 demos.tilt가 없으면 D3', () => {
+    const issues = run((p) => {
+      delete wheel(p).demos;
+    });
+    expect(issues.some((i) => i.code === 'D3' && i.message.includes('demos.tilt'))).toBe(true);
+  });
+  it('몸 동작 두 개(기울이기 + 그리기)면 F8', () => {
+    const issues = run((p) => {
+      wheel(p).steps.solve?.interactions.push({ type: 'draw_connect' });
+    });
+    expect(codes(issues, 'error')).toContain('F8');
+  });
+});
+
 describe('F. 장면 구성', () => {
   it('F1 엉뚱한 답이 4개보다 적으면', () => {
     const issues = run((p) => {
@@ -480,6 +569,25 @@ describe('F. 장면 구성', () => {
       s.objects = s.objects.filter((o) => o.id !== 'humming_bee');
     });
     expect(codes(issues, 'error')).toContain('F2');
+  });
+  it('F2 장난 포인트를 겸하는 물체(prank_point)도 센다 — 1-1은 깃발·고양이·문지기 (v0.18)', () => {
+    expect(
+      codes(
+        run(() => {}),
+        'error',
+      ),
+    ).not.toContain('F2');
+    const issues = run((p) => {
+      for (const o of gate(p).objects) if ('prank_point' in o) delete o.prank_point;
+    });
+    expect(codes(issues, 'error')).toContain('F2');
+  });
+  it('F6 고르기 미션에 같은 모양이 둘이면 (v0.18)', () => {
+    const issues = run((p) => {
+      const m = gate(p).missions[0];
+      if (m && !isNumberMission(m) && m.choices[1]) m.choices[1].shape = 'star';
+    });
+    expect(codes(issues, 'error')).toContain('F6');
   });
   it('F3 정답에 안 쓰는 도구가 너무 많으면 경고', () => {
     const issues = run((p) => {
@@ -499,13 +607,14 @@ describe('F. 장면 구성', () => {
   });
   it('F5 힌트 3단계가 숨은 도구를 반짝이면', () => {
     const issues = run((p) => {
-      thorns(p).hints[2].glow = 'bandage';
+      const h = thorns(p).hints;
+      if (h) h[2].glow = 'bandage';
     });
     expect(codes(issues, 'error')).toContain('F5');
   });
   it('F6 미션 문제의 답이 9를 넘으면', () => {
     const issues = run((p) => {
-      const q = thorns(p).missions[0]?.problems[0];
+      const q = numMission(thorns(p))?.problems[0];
       if (q) {
         q.a = 8;
         q.b = 5;
@@ -515,7 +624,7 @@ describe('F. 장면 구성', () => {
   });
   it('F6 답 숫자의 정답 대사가 없으면', () => {
     const issues = run((p) => {
-      const m = thorns(p).missions[0];
+      const m = numMission(thorns(p));
       if (m) delete m.right['5'];
     });
     expect(codes(issues, 'error')).toContain('F6');
@@ -528,7 +637,7 @@ describe('F. 장면 구성', () => {
   });
   it('F6 문제가 하나뿐이면 경고', () => {
     const issues = run((p) => {
-      const m = thorns(p).missions[0];
+      const m = numMission(thorns(p));
       if (m) m.problems = m.problems.slice(0, 1);
     });
     expect(codes(issues, 'warn')).toContain('F6');
@@ -567,6 +676,38 @@ describe('F10. 숫자 카드에 맞는 조합이 있다', () => {
       if (use) use.cards = [1, 3, 5, 7, 9];
     });
     expect(codes(issues, 'error')).toContain('F10');
+  });
+});
+
+describe('결말 장면과 이어지는 조작 (기획안 v0.18 1-5)', () => {
+  const dream = (p: Project) => {
+    const s = p.scenes.find((x) => x.data.id === 'ch01_s5_dream');
+    if (!s) throw new Error('1-5 장면이 없어요');
+    return s.data;
+  };
+  it('결말 장면(도구 쓰기 단계 없음)은 정답·엉뚱한 답·힌트 검사를 받지 않는다', () => {
+    const issues = run(() => {}).filter((i) => i.where === 'ch01_s5_dream' && i.level === 'error');
+    expect(issues).toEqual([]);
+  });
+  it('A5 repeat_ok가 없으면 1-4·1-5 숫자 카드가 연달아라 오류', () => {
+    const issues = run((p) => {
+      dream(p).repeat_ok = undefined;
+    });
+    expect(codes(issues, 'error')).toContain('A5');
+  });
+  it('F10 더하기 카드 목표 중 하나라도 만들 수 없으면', () => {
+    const issues = run((p) => {
+      const use = dream(p).steps.wake?.interactions[0];
+      if (use) use.targets = [5, 9];
+    });
+    expect(codes(issues, 'error')).toContain('F10');
+  });
+  it('D3 스티커 놓는 자리 물체가 없으면', () => {
+    const issues = run((p) => {
+      const use = dream(p).steps.dream?.interactions[0];
+      if (use) use.zone = 'no_cloud';
+    });
+    expect(codes(issues, 'error')).toContain('D3');
   });
 });
 
@@ -722,14 +863,14 @@ describe('G. 움직임·안전', () => {
   it('G1 없는 프리셋', () => {
     const issues = run((p) => {
       const o = thorns(p).objects.find((x) => x.id === 'cloud_1');
-      if (o && o.role === 'deco') o.alive = { preset: 'spin' };
+      if (o && o.role === 'deco') o.alive = { preset: 'twirl' };
     });
     expect(codes(issues, 'error')).toContain('G1');
   });
   it('G1 아직 엔진에 없는 프리셋', () => {
     const issues = run((p) => {
       const o = thorns(p).objects.find((x) => x.id === 'cloud_1');
-      if (o && o.role === 'deco') o.alive = { preset: 'hop' };
+      if (o && o.role === 'deco') o.alive = { preset: 'flutter' };
     });
     expect(codes(issues, 'error')).toContain('G1');
   });

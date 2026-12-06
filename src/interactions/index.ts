@@ -1,7 +1,10 @@
 import { drawConnect } from './draw-connect';
 import { numberCards } from './number-cards';
+import { placeSticker } from './place-sticker';
+import { spell } from './spell';
 import { tapGo } from './tap-go';
 import { tapMash } from './tap-mash';
+import { tiltRoll } from './tilt-roll';
 import type { PluginFactory } from './types';
 
 /**
@@ -16,4 +19,7 @@ export const PLUGINS: Record<string, PluginFactory | 'core'> = {
   tap_mash: tapMash,
   number_cards: numberCards,
   tap_go: tapGo,
+  place_sticker: placeSticker,
+  spell,
+  tilt_roll: tiltRoll,
 };

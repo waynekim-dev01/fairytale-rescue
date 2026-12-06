@@ -20,6 +20,13 @@ export interface Progress {
   missions: Record<string, number>;
   /** 한 번 본 이야기·화면 ("ch01_s0_prologue", "map:ch01") — 처음 한 번만 나오는 것들 (PR-A2) */
   seen: string[];
+  /** 챕터 결말 (v0.18): 결말 장면을 끝냈나 + 결말 그림 재료(붙인 꿈 스티커와 자리) */
+  chapters: Record<string, ChapterProgress>;
+}
+
+export interface ChapterProgress {
+  done: boolean;
+  dream: { id: string; x: number; y: number }[];
 }
 
 export const emptyProgress = (): Progress => ({
@@ -27,6 +34,7 @@ export const emptyProgress = (): Progress => ({
   map_here: {},
   missions: {},
   seen: [],
+  chapters: {},
 });
 
 type SceneLike = Pick<Scene, 'id' | 'answers'>;
@@ -83,17 +91,19 @@ export function placeStates(
 ): Map<number, PlaceState> {
   const out = new Map<number, PlaceState>();
   const sorted = [...places].sort((a, b) => a.scene_no - b.scene_no);
-  let prevCleared = true;
+  // 순서대로 열기: 앞 장소를 "모두" 깨야 열림 (v0.18 — 1-5는 앞 네 곳을 다 깬 뒤. 옛 저장에서
+  // 1-2·1-4만 깬 경우에도 1-1부터 차례로)
+  let allBeforeCleared = true;
   for (const pl of sorted) {
     const scene = sceneFor(pl.scene_no);
     const cleared = !!scene && !!pr.scenes[scene.id]?.cleared;
     let state: PlaceState;
     if (!scene) state = 'drawing';
     else if (cleared) state = 'cleared';
-    else if (unlockInOrder && !prevCleared) state = 'locked';
+    else if (unlockInOrder && !allBeforeCleared) state = 'locked';
     else state = 'open';
     out.set(pl.scene_no, state);
-    prevCleared = cleared;
+    allBeforeCleared = allBeforeCleared && cleared;
   }
   return out;
 }

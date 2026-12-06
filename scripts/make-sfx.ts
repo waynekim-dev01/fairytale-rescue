@@ -86,6 +86,18 @@ export const RECIPES: Recipe[] = [
     sec: 1.1,
     expr: '0.3*sin(2*PI*(95+40*sin(2*PI*7*t))*t)*(0.6+0.4*sin(2*PI*5*t))*exp(-2.2*t)*(1-exp(-30*t))',
   },
+  {
+    id: 'sfx_ui_page_01',
+    what: '종이 책장 넘기는 소리 (사르륵, 기획안 v0.19 화면 전환)',
+    sec: 0.8,
+    expr: '0.35*(2*random(0)-1)*(0.55+0.45*sin(2*PI*9*t))*sin(PI*t/0.8)*sin(PI*t/0.8)',
+  },
+  {
+    id: 'sfx_silly_creak_01',
+    what: '물레가 힘겹게 삐걱 (끼익거리는 소리 두 번, v0.18 1-3 용)',
+    sec: 1,
+    expr: '0.22*sin(2*PI*(420+180*sin(2*PI*3*t))*t)*(0.5+0.5*sin(2*PI*2*t-PI/2))*(1-exp(-25*t))*exp(-1.2*t)',
+  },
 ];
 
 const ROOT = 'assets/audio/sfx';

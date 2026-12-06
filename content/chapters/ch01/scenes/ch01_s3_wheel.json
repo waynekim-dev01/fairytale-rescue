@@ -1,0 +1,196 @@
+{
+  "id": "ch01_s3_wheel",
+  "chapter": "ch01",
+  "scene_no": 3,
+  "title": "물레 방",
+  "labels": false,
+  "beat": "explore",
+  "time_budget_sec": 150,
+  "background": "ch01_s3_bg",
+  "actors": { "hero": { "x": 900, "y": 1300 }, "boogi": { "x": 1250, "y": 300 } },
+  "lines": {
+    "intro": "vo_ch01_s3_intro",
+    "problem": "vo_ch01_s3_problem",
+    "try": "vo_common_try",
+    "praise": "vo_ch01_s3_praise"
+  },
+  "outro_next": { "4": "vo_ch01_s3_outro" },
+  "goal": { "line": "vo_ch01_s3_goal", "at": { "x": 1990, "y": 470 } },
+  "demos": { "tilt": { "anim": "d_tilt" } },
+  "idle_clue": { "anim": "b_wheel_2", "wait": "long" },
+  "tools": [
+    { "id": "flashlight", "name": "손전등", "kind": "light", "icon": "tool_flashlight" },
+    { "id": "scissors", "name": "가위", "kind": "tool", "icon": "tool_scissors" },
+    { "id": "broom", "name": "빗자루", "kind": "tool", "icon": "tool_broom" },
+    { "id": "music_box", "name": "오르골", "kind": "sound", "icon": "tool_music_box", "found_at": "spool" }
+  ],
+  "combos": [],
+  "objects": [
+    { "id": "window", "role": "target", "name": "덜컹 창문", "img": "ch01_s3_obj_window_closed", "x": 440, "y": 470, "w": 560, "h": 415 },
+    { "id": "birds", "role": "deco", "name": "노래하는 새", "img": "ch01_s3_obj_birds", "x": 440, "y": 600, "w": 240, "h": 194, "hidden": true, "touch": false },
+    { "id": "wall_shadow", "role": "deco", "name": "바큇살 그림자", "img": "ch01_s3_obj_wheel_shadow", "x": 960, "y": 430, "w": 380, "h": 423, "hidden": true, "touch": false },
+    { "id": "spider", "role": "prank", "name": "실 그네 거미", "img": "ch01_s3_obj_spider", "x": 1700, "y": 260, "w": 110, "h": 228, "anim": "k_spider", "alive": { "preset": "sway", "deg": 6 } },
+    { "id": "web", "role": "target", "name": "엉킨 실", "img": "ch01_s3_obj_web", "x": 1990, "y": 810, "w": 430, "h": 568, "bare_hand": "b_web" },
+    { "id": "noodles", "role": "deco", "name": "실 국수", "img": "ch01_s3_obj_noodles", "x": 1990, "y": 1170, "w": 300, "h": 153, "hidden": true, "touch": false },
+    { "id": "wheel", "role": "target", "name": "물레", "img": "ch01_s3_obj_wheel", "x": 1450, "y": 960, "w": 520, "h": 541, "bare_hand": ["b_wheel", "b_wheel_2"] },
+    { "id": "wheel_spin", "role": "deco", "name": "도는 바퀴", "img": "ch01_s3_obj_wheel_shadow", "x": 1557, "y": 853, "w": 295, "h": 328, "touch": false, "restless": { "preset": "spin", "period_sec": 1.2 } },
+    { "id": "yarnball", "role": "target", "name": "실뭉치", "img": "ch01_s3_obj_yarnball", "x": 1180, "y": 1335, "w": 150, "h": 150, "bare_hand": "b_yarn", "prank_point": true },
+    { "id": "thread_end", "role": "target", "name": "실 끝", "img": "ch01_s3_obj_thread_end", "x": 640, "y": 1320, "w": 100, "h": 227, "bare_hand": "b_corner", "veiled": true },
+    { "id": "spool", "role": "hide_spot", "name": "실패", "img": "ch01_s3_obj_spool", "x": 520, "y": 1045, "w": 90, "h": 131, "pickup_anim": "k_spool_roll", "prank_point": true }
+  ],
+  "steps": {
+    "solve": {
+      "interactions": [
+        { "type": "tool_use" },
+        { "type": "tilt_roll", "ball": "yarnball", "goal": "web", "track": { "x0": 900, "x1": 2050 }, "strong_anim": "s_yarn_hat", "drag_line": "vo_ch01_s3_drag_roll" }
+      ],
+      "until": "answer"
+    }
+  },
+  "flow": ["line:intro?first", "line:problem?first", "goal", "demo:tilt", "line:try", "play:solve", "revive", "mission:m_threads", "line:praise", "outro_next"],
+  "answers": [
+    { "id": "ans_roll", "kind": "correct", "via": "roll:web", "type": "몸 동작", "method_key": "tilt_yarn_wind_up", "anim": "a_roll_up",
+      "clue": { "anims": ["b_yarn"], "note": "실뭉치가 실 바로 앞에 놓여 있고, 맨손으로 누르면 데굴 반 바퀴 + '실뭉치가 데굴!'" } },
+    { "id": "ans_wind", "kind": "correct", "tool": "hand", "target": "window", "type": "자연", "method_key": "window_wind_blow", "anim": "a_wind",
+      "clue": { "anims": [], "note": "창문 그림에 창밖 나뭇잎·바람이 그려져 있음. 맨손으로 누르는 것 자체가 정답 (쉬운 길)" } },
+    { "id": "ans_end", "kind": "correct", "tool": "flashlight", "target": "thread_end", "type": "빛", "method_key": "flashlight_thread_end", "anim": "a_thread_end",
+      "clue": { "anims": ["b_corner"], "note": "탁자 밑 어두운 구석을 맨손으로 누르면 주인공이 들여다보며 '어두워서 하나도 안 보여!'" } },
+    { "id": "ans_lullaby", "kind": "hidden", "tool": "music_box", "target": "wheel", "type": "소리", "method_key": "music_box_lullaby_wheel", "anim": "a_lullaby",
+      "clue": { "anims": ["b_wheel_2"], "note": "물레를 두 번째 누르거나 25초 가만히 있으면 삐걱 소리 + 물레가 힘겹게 흔들 + '물레가 너무 빨리 돌아서 힘든가 봐.' 오르골은 실패를 누르면 데굴 굴러가며 나옴" } },
+    { "id": "sil_broom_fuzz", "kind": "silly", "tool": "broom", "target": "web", "anim": "s_broom_fuzz", "change": "빗자루가 실에 감긴 털뭉치 빗자루 그림으로 나타나 부르르 떨다 가방으로 돌아감" },
+    { "id": "sil_scissors_noodles", "kind": "silly", "tool": "scissors", "target": "web", "anim": "s_scissors_noodles", "change": "잘린 실이 국수 그림으로 바닥에 쌓이고 엉킨 실은 부르르 (새 실이 또 나옴)" },
+    { "id": "sil_flash_shadow", "kind": "silly", "tool": "flashlight", "target": "wheel", "anim": "s_flash_shadow", "change": "벽에 바큇살 그림자가 나타나 두 바퀴 빙글빙글 돌고 사라짐" },
+    { "id": "sil_music_birds", "kind": "silly", "tool": "music_box", "target": "window", "anim": "s_music_birds", "change": "창가에 새 두 마리가 나타나 음표와 함께 둥실 노래하다 사라짐" }
+  ],
+  "hints": [
+    { "look": "thread_end", "line": "vo_ch01_s3_hint_1" },
+    { "point": "thread_end", "line": "vo_ch01_s3_hint_2" },
+    { "glow": "flashlight" }
+  ],
+  "missions": [
+    {
+      "id": "m_threads",
+      "kind": "color",
+      "choices": [
+        { "id": "red", "img": "ch01_s3_obj_yarnball_tint", "tint": "#e8463c", "ask": "vo_ch01_s3_mission_red", "right": "vo_ch01_s3_mission_right_red" },
+        { "id": "blue", "img": "ch01_s3_obj_yarnball_tint", "tint": "#3c7be8", "ask": "vo_ch01_s3_mission_blue", "right": "vo_ch01_s3_mission_right_blue" },
+        { "id": "yellow", "img": "ch01_s3_obj_yarnball_tint", "tint": "#f2c230", "ask": "vo_ch01_s3_mission_yellow", "right": "vo_ch01_s3_mission_right_yellow" }
+      ]
+    }
+  ],
+  "anims": {
+    "d_tilt": [
+      { "do": "line", "id": "vo_ch01_s3_demo_tilt" },
+      { "do": "hand_tilt", "at": { "x": 1100, "y": 600 } },
+      { "do": "motion", "obj": "spider", "preset": "sway", "deg": 16, "period_sec": 0.8 },
+      { "do": "motion", "obj": "spool", "preset": "spin", "turns": 1, "period_sec": 1 }
+    ],
+    "a_roll_up": [
+      { "do": "line", "id": "vo_ch01_s3_answer_roll" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "motion", "obj": "yarnball", "preset": "grow", "scale": 1.5, "hold_sec": 2.5, "dur_sec": 0.6 },
+      { "do": "particles", "kind": "sparkle", "at": "web", "amount": "some" },
+      { "do": "hide", "obj": "web" },
+      { "do": "particles", "kind": "sparkle", "at": "web", "amount": "many" }
+    ],
+    "a_wind": [
+      { "do": "move_hero", "to": "window" },
+      { "do": "swap", "obj": "window", "img": "ch01_s3_obj_window_open" },
+      { "do": "sfx", "id": "sfx_magic_sparkle_01" },
+      { "do": "line", "id": "vo_ch01_s3_answer_wind" },
+      { "do": "particles", "kind": "petal", "at": "window", "amount": "some" },
+      { "do": "motion", "obj": "web", "preset": "sway", "deg": 12, "period_sec": 0.6 },
+      { "do": "particles", "kind": "petal", "at": "web", "amount": "many" },
+      { "do": "hide", "obj": "web" }
+    ],
+    "a_thread_end": [
+      { "do": "move_hero", "to": "thread_end" },
+      { "do": "tool_visit", "tool": "$tool", "at": "thread_end", "preset": "pop" },
+      { "do": "show", "obj": "thread_end", "preset": "pop" },
+      { "do": "line", "id": "vo_ch01_s3_answer_end" },
+      { "do": "motion", "obj": "$hero", "preset": "squash", "amount": 0.2 },
+      { "do": "motion", "obj": "web", "preset": "wiggle", "amp_px": 10, "dur_sec": 0.8 },
+      { "do": "particles", "kind": "sparkle", "at": "web", "amount": "many" },
+      { "do": "hide", "obj": "web" }
+    ],
+    "a_lullaby": [
+      { "do": "move_hero", "to": "wheel" },
+      { "do": "tool_visit", "tool": "$tool", "at": "wheel", "burst": "note" },
+      { "do": "particles", "kind": "note", "at": "wheel", "amount": "some" },
+      { "do": "line", "id": "vo_ch01_s3_hidden" },
+      { "do": "stop", "obj": "wheel_spin" },
+      { "do": "motion", "obj": "web", "preset": "squash", "amount": 0.3, "dur_sec": 0.8 },
+      { "do": "move", "obj": "web", "to": { "x": 1990, "y": 1000 } },
+      { "do": "hide", "obj": "web" }
+    ],
+    "s_broom_fuzz": [
+      { "do": "move_hero", "to": "web" },
+      { "do": "line", "id": "vo_ch01_s3_silly_fuzz" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
+      { "do": "tool_visit", "tool": "$tool", "at": "web", "img": "ch01_s3_obj_fuzzbroom", "preset": "wiggle" }
+    ],
+    "s_scissors_noodles": [
+      { "do": "move_hero", "to": "web" },
+      { "do": "line", "id": "vo_ch01_s3_silly_noodles" },
+      { "do": "tool_visit", "tool": "$tool", "at": "web", "preset": "squash" },
+      { "do": "show", "obj": "noodles", "preset": "pop" },
+      { "do": "motion", "obj": "web", "preset": "wiggle", "amp_px": 6, "dur_sec": 0.6 }
+    ],
+    "s_flash_shadow": [
+      { "do": "move_hero", "to": "wheel" },
+      { "do": "line", "id": "vo_ch01_s3_silly_shadow" },
+      { "do": "tool_visit", "tool": "$tool", "at": "wheel", "preset": "pop" },
+      { "do": "show", "obj": "wall_shadow", "preset": "pop" },
+      { "do": "motion", "obj": "wall_shadow", "preset": "spin", "turns": 2, "period_sec": 0.8 },
+      { "do": "wait", "len": "mid" },
+      { "do": "hide", "obj": "wall_shadow" }
+    ],
+    "s_music_birds": [
+      { "do": "move_hero", "to": "window" },
+      { "do": "line", "id": "vo_ch01_s3_silly_birds" },
+      { "do": "particles", "kind": "note", "at": "window", "amount": "some" },
+      { "do": "show", "obj": "birds", "preset": "pop" },
+      { "do": "motion", "obj": "birds", "preset": "bob", "amp_px": 16, "period_sec": 0.8 },
+      { "do": "hide", "obj": "birds" }
+    ],
+    "s_yarn_hat": [
+      { "do": "line", "id": "vo_ch01_s3_silly_hat" },
+      { "do": "sfx", "id": "sfx_silly_boing_01" },
+      { "do": "move", "obj": "yarnball", "to": "$hero" },
+      { "do": "wait", "len": "long" },
+      { "do": "move", "obj": "yarnball", "to": "$home" }
+    ],
+    "b_yarn": [
+      { "do": "motion", "obj": "yarnball", "preset": "spin", "turns": 0.5, "period_sec": 1 },
+      { "do": "line", "id": "vo_ch01_s3_bare_yarn" }
+    ],
+    "b_web": [
+      { "do": "motion", "obj": "web", "preset": "wiggle", "amp_px": 6, "dur_sec": 0.6 },
+      { "do": "line", "id": "vo_ch01_s3_bare_web" }
+    ],
+    "b_corner": [
+      { "do": "move_hero", "to": "thread_end" },
+      { "do": "motion", "obj": "$hero", "preset": "squash", "amount": 0.12 },
+      { "do": "line", "id": "vo_ch01_s3_bare_corner" }
+    ],
+    "b_wheel": [
+      { "do": "motion", "obj": "wheel", "preset": "wiggle", "amp_px": 4, "dur_sec": 0.6 },
+      { "do": "line", "id": "vo_ch01_s3_bare_wheel" }
+    ],
+    "b_wheel_2": [
+      { "do": "sfx", "id": "sfx_silly_creak_01" },
+      { "do": "motion", "obj": "wheel", "preset": "sway", "deg": 3, "period_sec": 0.5 },
+      { "do": "line", "id": "vo_ch01_s3_bare_wheel_2" }
+    ],
+    "k_spider": [
+      { "do": "motion", "obj": "spider", "preset": "sway", "deg": 14, "period_sec": 1 },
+      { "do": "line", "id": "vo_ch01_s3_prank_spider" }
+    ],
+    "k_spool_roll": [
+      { "do": "sfx", "id": "sfx_ui_pickup_01" },
+      { "do": "motion", "obj": "spool", "preset": "spin", "turns": 1, "period_sec": 0.8 },
+      { "do": "particles", "kind": "note", "at": "spool", "amount": "few" },
+      { "do": "line", "id": "vo_common_pickup" }
+    ]
+  }
+}

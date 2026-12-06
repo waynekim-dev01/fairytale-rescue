@@ -134,7 +134,7 @@ class DrawConnect implements InteractionPlugin {
     }
     if (this.stopped || !this.ctx.scene.scene.isActive()) return;
     this.judging = s;
-    const solved = await this.ctx.drawAnswer(anchorId);
+    const solved = await this.ctx.viaAnswer(`draw:${anchorId}`);
     if (solved) this.kept.add(s.id);
     else if (!this.kept.has(s.id)) this.scheduleFade(s);
     if (this.judging === s) this.judging = undefined;

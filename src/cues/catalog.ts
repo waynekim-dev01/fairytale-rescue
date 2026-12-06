@@ -14,6 +14,17 @@ export const ObjRef = z.union([Id, z.literal('$target')]);
 export const MotionRef = z.union([Id, z.literal('$target'), z.literal('$hero')]);
 /** 도구 칸: 도구 ID 또는 "$tool"(지금 쓴 도구, v0.15) */
 export const ToolRef = z.union([Id, z.literal('$tool')]);
+/**
+ * 옮길 곳 (v0.18 move): 자리 {x,y}, 물체 ID·"$target"(그 물체 자리 — 주인공이면 그 물체 앞 바닥),
+ * "$hero"(주인공 머리 위), "$home"(처음 자리)
+ */
+export const MoveTo = z.union([
+  Pos,
+  Id,
+  z.literal('$target'),
+  z.literal('$hero'),
+  z.literal('$home'),
+]);
 
 /** 움직임 큐: 프리셋 이름 + 조절값 숫자만 허용 */
 export const MotionCue = z
@@ -44,6 +55,17 @@ export const Cue = z.union([
     z.strictObject({ do: z.literal('take_tool'), tool: Id }),
     // 그리기 시범: 가리키는 손이 path를 따라 선을 그어 보이고 사라짐 (그림 3차). 정답 자리는 피해서
     z.strictObject({ do: z.literal('hand_draw'), path: z.array(Pos).min(2) }),
+    // 물체·주인공 옮기기 (v0.18 1-1 열쇠 꾸러미·바구니·고양이). with는 같이 옮겨지는 것(바구니에 탄 주인공)
+    z.strictObject({
+      do: z.literal('move'),
+      obj: MotionRef,
+      to: MoveTo,
+      with: MotionRef.optional(),
+    }),
+    // 주인공 크기 바꾸기 (v0.18 1-1 작아지는 물약). 1이면 원래대로
+    z.strictObject({ do: z.literal('hero_scale'), scale: z.number().min(0.2).max(1.5) }),
+    // 그 물체를 눌렀을 때 나오는 연출 바꾸기 — 잠든 → 깬 뒤 (v0.18 1-5)
+    z.strictObject({ do: z.literal('set_tap'), obj: Id, anim: Id }),
     // 쓴 도구가 대상 자리에 나타나 프리셋대로 움직이고(burst 파티클) 가방 칸으로 톡 돌아감 (v0.15)
     z.strictObject({
       do: z.literal('tool_visit'),
@@ -51,7 +73,13 @@ export const Cue = z.union([
       at: ObjRef,
       preset: z.string().optional(),
       burst: z.enum(PARTICLE_KINDS).optional(),
+      /** 도구 그림 대신 다녀오는 그림 (v0.18 1-3 털뭉치 빗자루) */
+      img: AssetId.optional(),
     }),
+    // 멈춘 장면에서도 움직이던 물체(restless)를 천천히 멈춤 (v0.18 1-3 물레)
+    z.strictObject({ do: z.literal('stop'), obj: Id }),
+    // 기울이기 시범: 손이 태블릿을 쥐고 좌우로 갸웃 (v0.18 1-3)
+    z.strictObject({ do: z.literal('hand_tilt'), at: Pos }),
   ]),
 ]);
 export type Cue = z.infer<typeof Cue>;
@@ -73,6 +101,11 @@ export const CUE_NAMES = [
   'take_tool',
   'hand_draw',
   'tool_visit',
+  'set_tap',
+  'move',
+  'hero_scale',
+  'stop',
+  'hand_tilt',
 ] as const;
 
 /**
@@ -90,4 +123,8 @@ export const VISIBLE_CUES = [
   'revive',
   'style_drawing',
   'hand_draw',
+  'move',
+  'hero_scale',
+  'stop',
+  'hand_tilt',
 ] as const;

@@ -10,7 +10,7 @@ import { playLogger } from '../storage/play-log';
 import { resetProgress } from '../storage/save';
 import { theme } from '../ui/theme';
 import { textButton } from '../ui/widgets';
-import { devState, LABEL_MODE_NAMES } from './dev-state';
+import { devState, LABEL_MODE_NAMES, SUBTITLE_MODE_NAMES } from './dev-state';
 
 /**
  * 형 메뉴 (형만 아는 숨은 버튼) — 시작 화면 왼쪽 위 구석을 3초 길게 누르면 열린다.
@@ -138,6 +138,20 @@ export function openDevMenu(scene: Phaser.Scene): void {
       },
     ),
     textButton(scene, col[1] ?? 0, row[1] ?? 0, bw, bh, '닫기', font, close),
+    // 자막: 소리 없을 때만 ↔ 늘 (기획안 v0.19 — 형이 대사를 확인할 때 "늘")
+    textButton(
+      scene,
+      col[1] ?? 0,
+      row[3] ?? 0,
+      bw,
+      bh,
+      `자막: ${SUBTITLE_MODE_NAMES[devState.subtitleMode]}`,
+      font,
+      () => {
+        devState.setSubtitleMode(devState.subtitleMode === 'always' ? 'fallback_only' : 'always');
+        reopen();
+      },
+    ),
     textButton(scene, col[0] ?? 0, row[2] ?? 0, bw, bh, '기록 내려받기', font, () => {
       void (async () => {
         await playLogger()?.flush();
