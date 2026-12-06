@@ -26,15 +26,24 @@ export class TurnScreen extends Phaser.Scene {
     const k = timeScale();
     this.ensureGradient();
     // 넘기는 동안 손가락은 여기서 끝 (아래 화면으로 안 감)
-    this.add.zone(0, 0, W, H).setOrigin(0).setInteractive();
+    const blocker = this.add.zone(0, 0, W, H).setOrigin(0).setInteractive();
+    let finished = false;
     const finish = () => {
-      data.onDone();
-      this.scene.stop();
-      // 사진은 이 화면이 닫힌 뒤에 지운다 (그리는 중에 지우면 Phaser가 빈 그림을 그리다 멈춤)
+      if (finished) return;
+      finished = true;
+      // 손가락은 바로 아래 화면으로 — 이 화면이 실제로 닫히기 전에도 가로채지 않게
+      blocker.disableInteractive();
+      this.input.enabled = false;
+      // "다 넘김"은 이 화면이 정말 닫힌 뒤에 알린다 (느린 기기에서 닫히기 전 틈에 누른 손가락이 사라지지 않게)
       const textures = this.textures;
-      window.setTimeout(() => {
-        if (textures.exists(data.key)) textures.remove(data.key);
-      }, 0);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        data.onDone();
+        // 사진은 이 화면이 닫힌 뒤에 지운다 (그리는 중에 지우면 Phaser가 빈 그림을 그리다 멈춤)
+        window.setTimeout(() => {
+          if (textures.exists(data.key)) textures.remove(data.key);
+        }, 0);
+      });
+      this.scene.stop();
     };
     if (!this.textures.exists(data.key)) {
       finish();

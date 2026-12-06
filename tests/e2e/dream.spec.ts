@@ -64,10 +64,9 @@ test.describe('1-5 공주의 꿈', () => {
     expect(said(ev)).toContain('vo_ch01_s5_princess_silly');
     expect(said(ev)).not.toContain('vo_ch01_s5_princess_thanks');
 
-    // 주문: 두 번 누르고, 마지막은 기다리면 저절로
-    await page.waitForTimeout(400);
-    await g.tapAt(1300, 700);
-    await page.waitForTimeout(300);
+    // 주문: 첫 덩어리는 눌러서, 나머지는 기다리면 저절로 (config spell.auto_sec)
+    // — 누르는 간격에 기대지 않게 (느린 GitHub 컴퓨터에서는 두 번째 누르기 전에 저절로 켜질 수 있음)
+    await expect.poll(() => g.step(), { timeout: 300_000 }).toBe('chant');
     await g.tapAt(1300, 700);
     await page.waitForFunction(
       () => (window as unknown as W).__ftr.game.scene.isActive('end'),
@@ -79,7 +78,7 @@ test.describe('1-5 공주의 꿈', () => {
     const end = await g.events();
     expect(end.filter((e) => e.ev === 'spell').map((e) => [e.n, e.auto])).toEqual([
       [1, false],
-      [2, false],
+      [2, true],
       [3, true],
     ]);
     expect(said(end)).toEqual(
