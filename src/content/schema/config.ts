@@ -87,6 +87,16 @@ export const GameConfigSchema = z.strictObject({
     move_sec: pos,
     press_sec: pos,
   }),
+  transition: z.strictObject({
+    page_sec: pos,
+    rest_sec: nonneg,
+    fade_sec: pos,
+    page_shade: ratio,
+    shadow_px: pos,
+    shadow_alpha: ratio,
+    lift_scale: z.number().min(1).max(1.2),
+    test_time_scale: z.number().gt(0).max(1),
+  }),
   tilt: z.strictObject({
     sensor_wait_sec: pos,
     dead_deg: nonneg,
@@ -233,6 +243,8 @@ export const GameConfigSchema = z.strictObject({
     min_show_sec: pos,
     tail_sec: nonneg,
     sec_per_char: pos,
+    mode: z.enum(['fallback_only', 'always']),
+    voice_start_wait_sec: pos,
   }),
   lines: z.strictObject({
     warn_chars: count,

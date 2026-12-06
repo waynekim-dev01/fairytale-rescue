@@ -10,7 +10,11 @@ const V1 = {
   settings: { dev_labels: false, dev_fps: true },
   progress: {},
 };
-const defaults = { dev_label_mode: 'scene' as const, dev_fps: false };
+const defaults = {
+  dev_label_mode: 'scene' as const,
+  dev_fps: false,
+  dev_subtitle_mode: 'fallback_only' as const,
+};
 
 describe('저장 버전 변환 (설계안 10절)', () => {
   it('지금 번호는 5', () => {
@@ -94,6 +98,20 @@ describe('저장 버전 변환 (설계안 10절)', () => {
     };
     expect(migrate(v5)).toMatchObject({ from: 5, changed: false, data: v5 });
     expect(migrate({ ...v5, save_version: 6 })).toMatchObject({ from: 6, changed: false });
+  });
+
+  it('자막 설정(v0.19): 저장된 "늘"은 그대로, 없거나 모르는 값이면 기본(소리 없을 때만)', () => {
+    const keep = normalize(
+      { save_version: 5, settings: { dev_subtitle_mode: 'always' } },
+      defaults,
+    );
+    expect(keep.settings.dev_subtitle_mode).toBe('always');
+    expect(keep.save_version).toBe(5);
+    const odd = normalize({ save_version: 5, settings: { dev_subtitle_mode: 'loud' } }, defaults);
+    expect(odd.settings.dev_subtitle_mode).toBe('fallback_only');
+    expect(normalize({ save_version: 5 }, defaults).settings.dev_subtitle_mode).toBe(
+      'fallback_only',
+    );
   });
 
   it('읽은 진행을 정리: 모양이 틀린 칸은 버리고, 같은 도장은 한 번만', () => {
