@@ -100,8 +100,21 @@ export class Game {
   }
 
   async tapAt(x: number, y: number): Promise<void> {
+    await this.settle();
     const [sx, sy] = await this.toScreen(x, y);
     await this.page.mouse.click(sx, sy);
+  }
+
+  /**
+   * 화면 전환(책장 넘기기·흐려짐, 기획안 v0.19)이 끝날 때까지 — 넘기는 동안은 터치가 막혀서
+   * 누르면 사라진다. 시험 빌드는 전환 시간이 짧다 (config transition.test_time_scale)
+   */
+  async settle(): Promise<void> {
+    await this.page.waitForFunction(
+      () => !(window as unknown as { __ftr: { turning?: () => boolean } }).__ftr.turning?.(),
+      null,
+      { timeout: WAIT_MS },
+    );
   }
 
   /** 지금 켜진 화면 */
@@ -258,6 +271,7 @@ export class Game {
 
   /** 게임 좌표 from → to 로 손가락 끌기 */
   async dragPoints(from: Pos, to: Pos): Promise<void> {
+    await this.settle();
     const { mouse } = this.page;
     await mouse.move(...(await this.toScreen(from.x, from.y)));
     await mouse.down();
@@ -437,6 +451,7 @@ export class Game {
 
   /** 가방 도구를 손가락으로 끌어다 놓기 (기획안 v0.15): to = 게임 좌표 */
   async dragTool(tool: string, to: Pos): Promise<void> {
+    await this.settle();
     const from = await this.toolPos(tool);
     const { mouse } = this.page;
     await mouse.move(...(await this.toScreen(from.x, from.y)));

@@ -12,6 +12,7 @@ import { sayThenGo } from '../ui/say-then';
 import { theme } from '../ui/theme';
 import { ensureTexture, imageButton, ripple } from '../ui/widgets';
 import type { MapReturn } from './map-screen';
+import { afterTurn, changeScreen } from './transition';
 
 /**
  * 장면 끝 화면 (설계안 5·5-1절): "해냈어!" + 이 장소의 찾은 방법 도장 칸.
@@ -72,8 +73,9 @@ export class EndScreen extends Phaser.Scene {
       h * 0.72,
       bs,
       'ui_btn_replay',
+      // 같은 장면 다시 하기는 짧게 흐려졌다 나타나기만 (매번 넘기면 지루함, 기획안 v0.19)
       sayThenGo(this, COMMON_LINES.btnReplay, () =>
-        this.scene.start('scene', { sceneId: this.ret.sceneId }),
+        changeScreen(this, 'scene', { sceneId: this.ret.sceneId }, 'fade'),
       ),
       cap('다시 하기'),
     );
@@ -83,8 +85,9 @@ export class EndScreen extends Phaser.Scene {
       h * 0.72,
       bs,
       'ui_btn_map',
+      // 지도로 돌아갈 땐 책장을 거꾸로 (기획안 v0.19)
       sayThenGo(this, COMMON_LINES.btnMap, () =>
-        this.scene.start('map', { chapterId: s?.chapter, from: this.ret }),
+        changeScreen(this, 'map', { chapterId: s?.chapter, from: this.ret }, 'page-back'),
       ),
       cap('지도로'),
     );
@@ -117,17 +120,21 @@ export class EndScreen extends Phaser.Scene {
     if (this.chapterFirst) {
       const sx = stamp.scaleX;
       stamp.setScale(sx * 2.4).setAlpha(0);
-      this.tweens.add({
-        targets: stamp,
-        scale: sx,
-        alpha: 1,
-        delay: 600,
-        duration: 420,
-        ease: 'Back.easeIn',
-        onComplete: () => {
-          playSfx(ENGINE_SFX.win);
-          burst(this, this.fx, 'sparkle', stamp.x, stamp.y, 'many');
-        },
+      // 책장을 다 넘긴 뒤에 도장 "쾅" (기획안 v0.19)
+      void afterTurn().then(() => {
+        if (!this.scene.isActive()) return;
+        this.tweens.add({
+          targets: stamp,
+          scale: sx,
+          alpha: 1,
+          delay: 600,
+          duration: 420,
+          ease: 'Back.easeIn',
+          onComplete: () => {
+            playSfx(ENGINE_SFX.win);
+            burst(this, this.fx, 'sparkle', stamp.x, stamp.y, 'many');
+          },
+        });
       });
     }
   }

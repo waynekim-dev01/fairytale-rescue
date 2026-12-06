@@ -41,6 +41,14 @@ export type GameEvent =
   | { ev: 'sticker'; id: string; x: number; y: number; silly: boolean; n: number }
   /** 주문 덩어리 하나에 불이 켜짐 (v0.18 1-5): auto = 기다려서 저절로 */
   | { ev: 'spell'; n: number; auto: boolean }
+  /** 화면 전환 (기획안 v0.19): 책장 넘기기·흐려졌다 나타나기 */
+  | {
+      ev: 'transition';
+      kind: 'page' | 'fade';
+      dir: 'forward' | 'back';
+      to: string;
+      state: 'start' | 'end';
+    }
   /** 기울여 굴리기 (v0.18): 센서로 할지 끌기로 할지 정함, 너무 세게 */
   | { ev: 'tilt'; mode?: 'sensor' | 'drag'; strong?: boolean }
   /** 챕터 결말 (v0.18 1-5): 결말 그림을 찍고 챕터 도장 */

@@ -29,6 +29,7 @@ import { StillAlive, type StillHost } from '../scene/still-alive';
 import { progress, writeSave } from '../storage/save';
 import { theme } from '../ui/theme';
 import { ensureTexture, ripple } from '../ui/widgets';
+import { afterTurn, changeScreen } from './transition';
 
 interface PlaceView {
   data: MapPlace;
@@ -170,6 +171,16 @@ export class MapScreen extends Phaser.Scene {
 
     // 성 쪽 물감 길: 이미 깬 만큼은 바로 (PR-A2)
     this.paintTrails(justCleared, false);
+    // 책장을 다 넘기고 조금 쉰 뒤에 지도 연출·첫 말 (기획안 v0.19)
+    void afterTurn().then(() => {
+      if (this.scene.isActive()) this.arrive(justCleared);
+    });
+  }
+
+  /** 지도에 도착한 뒤: 방금 깬 장소 색 번짐, 지도 첫 말, 챕터 완성 */
+  private arrive(justCleared: number | undefined): void {
+    const { design_width: W, design_height: H } = config.screen;
+    const ui = this.layers.ui;
     // 방금 처음 깬 장소: 그 자리부터 색이 번지고, 성 쪽 길이 자란다
     if (justCleared !== undefined) {
       this.time.delayedCall(300, () => {
@@ -484,7 +495,8 @@ export class MapScreen extends Phaser.Scene {
     progress().map_here[this.chapter.id] = no;
     void writeSave();
     this.time.delayedCall(mc.start_delay_sec * 1000, () => {
-      if (this.scene.isActive()) this.scene.start('scene', { sceneId: scene.id });
+      // 책장을 넘겨 장면으로 (기획안 v0.19)
+      if (this.scene.isActive()) changeScreen(this, 'scene', { sceneId: scene.id }, 'page-forward');
     });
   }
 

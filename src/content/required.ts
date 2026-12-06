@@ -44,6 +44,8 @@ export const ENGINE_SFX = {
   drawDrop: 'sfx_silly_plop_01',
   /** 카드 맞춤·연타 성공·미션 맞힘 */
   win: 'sfx_magic_sparkle_01',
+  /** 화면 전환 책장 넘기기 (기획안 v0.19) */
+  page: 'sfx_ui_page_01',
 } as const;
 
 /** 공용 대사 (content/lines/common.csv). 장면 JSON에서는 바꿀 수 없는 엔진 반응. */

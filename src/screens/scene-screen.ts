@@ -19,6 +19,7 @@ import { progress, writeSave } from '../storage/save';
 import { sayThenGo } from '../ui/say-then';
 import { theme } from '../ui/theme';
 import { imageButton } from '../ui/widgets';
+import { afterTurn, changeScreen } from './transition';
 
 /**
  * 장면 화면 (설계안 5절). 장면 JSON을 그리고, flow 목록대로 진행한다.
@@ -83,6 +84,14 @@ export class SceneScreen extends Phaser.Scene {
     // 다시 하는 장면이면 문제 설명을 줄인다 (기획안 4장) — 기기에 저장된 진행으로
     const replay = progress().scenes[this.story.id]?.cleared === true;
     events.emit({ ev: 'scene_start', scene: this.story.id, replay });
+    // 책장을 다 넘기고 조금 쉰 뒤에 첫 대사 (기획안 v0.19) — 그동안 장면은 색 빠진 채 거의 멈춰 있음
+    void afterTurn().then(() => {
+      if (!this.stopped) this.runStory(replay);
+    });
+  }
+
+  /** 장면 흐름 (여는 말 → 놀이 → 끝) */
+  private runStory(replay: boolean): void {
     void runFlow(
       this.story.flow,
       {
@@ -124,8 +133,14 @@ export class SceneScreen extends Phaser.Scene {
         new_stamp: got.newStamp,
         first_clear: got.firstClear,
       });
+      // 챕터 끝(결말 장면)은 책장을 넘겨, 그 밖은 짧게 흐려졌다 나타나며 끝 화면으로 (기획안 v0.19)
       const go = (ending?: string) =>
-        this.scene.start('end', { sceneId: this.story.id, ...got, ending, chapterFirst });
+        changeScreen(
+          this,
+          'end',
+          { sceneId: this.story.id, ...got, ending, chapterFirst },
+          this.story.ending ? 'page-forward' : 'fade',
+        );
       if (this.story.ending) this.endingShot(go);
       else go();
     });
@@ -177,10 +192,16 @@ export class SceneScreen extends Phaser.Scene {
       'ui_btn_map',
       sayThenGo(this, COMMON_LINES.btnMap, () => {
         events.emit({ ev: 'scene_exit', scene: this.story.id });
-        this.scene.start('map', {
-          chapterId: this.story.chapter,
-          from: { sceneId: this.story.id, firstClear: false, newStamp: false },
-        });
+        // 지도로 돌아갈 땐 책장을 거꾸로 (기획안 v0.19)
+        changeScreen(
+          this,
+          'map',
+          {
+            chapterId: this.story.chapter,
+            from: { sceneId: this.story.id, firstClear: false, newStamp: false },
+          },
+          'page-back',
+        );
       }),
     );
     for (const b of [listen, exit]) {

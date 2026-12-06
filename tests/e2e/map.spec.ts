@@ -101,5 +101,21 @@ test('1-4를 누르고 뛰는 중에 탭하면 바로 도착해서 장면 시작
   expect((await g.events()).find((e) => e.ev === 'scene_start')).toMatchObject({
     scene: 'ch01_s4_dragon',
   });
+  // 지도 → 장면은 책장을 앞으로 넘김 (기획안 v0.19), 다 넘긴 뒤에 첫 대사
+  await g.settle();
+  const ev = await g.events();
+  const turned = ev.findIndex(
+    (e) => e.ev === 'transition' && e.to === 'scene' && e.state === 'end',
+  );
+  expect(ev[turned]).toMatchObject({ kind: 'page', dir: 'forward' });
+  await expect
+    .poll(async () =>
+      (await g.events()).some((e) => e.ev === 'line' && e.id === 'vo_ch01_s4_intro'),
+    )
+    .toBe(true);
+  const firstLine = (await g.events()).findIndex(
+    (e) => e.ev === 'line' && e.id === 'vo_ch01_s4_intro',
+  );
+  expect(firstLine).toBeGreaterThan(turned);
   g.expectClean();
 });
